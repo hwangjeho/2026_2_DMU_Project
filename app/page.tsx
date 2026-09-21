@@ -20,7 +20,7 @@ export default function Home() {
                 <span className="block text-indigo-400">당신의 서비스를 보여주세요.</span>
               </h1>
               <p className="max-w-xl text-lg leading-8 text-slate-300">
-                깔끔한 디자인과 빠른 사용자 경험을 중심으로, 첫 화면에서 브랜드와 가치를 바로 전달할 수 있도록 구성하였습니다.
+                깔끔한 디자인과 빠른 사용자 경험을 중심으로, 첫 화면에서 브랜드와 가치를 바로 전달할 수 있도록 구성했습니다.
               </p>
             </div>
 
