@@ -14,6 +14,6 @@
  */
 const CONFIG = {
   APP_NAME: 'MySNS',
-  SUPABASE_URL: '',
-  SUPABASE_KEY: '',
+  SUPABASE_URL: 'https://yccuexkvulyzpgzgvalf.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_BjASt2DMR4MgFV-b2KqIuw_19eMSb51',
 };
