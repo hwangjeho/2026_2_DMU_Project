@@ -13,7 +13,7 @@
  * 두 값을 비워 두면 "데모 모드"로 실행됩니다. (데이터가 이 브라우저 localStorage에만 저장)
  */
 const CONFIG = {
-  APP_NAME: 'MySNS',
+  APP_NAME: 'TalkTop',
   SUPABASE_URL: 'https://yccuexkvulyzpgzgvalf.supabase.co',
   SUPABASE_KEY: 'sb_publishable_BjASt2DMR4MgFV-b2KqIuw_19eMSb51',
 };
