@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <title>MySNS</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/apps.css">
+</head>
+<body>
+  <!-- 첫 로딩 표시 (로그인 상태 확인 중) -->
+  <div id="boot" class="boot"><div class="spinner"></div></div>
+
+  <!-- ===================== 로그인 / 회원가입 (잠금 화면 스타일) ===================== -->
+  <main id="auth-screen" class="auth-screen" hidden>
+    <div class="lock-clock" aria-hidden="true">
+      <div class="lock-time" data-clock="time"></div>
+      <div class="lock-date" data-clock="date"></div>
+    </div>
+
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="auth-brand">
+        <div class="brand-logo" data-app-initial>M</div>
+        <h1 id="auth-title" class="brand-name" data-app-name>MySNS</h1>
+        <p class="auth-sub">친구들과 오늘의 이야기를 나눠보세요</p>
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="로그인 또는 회원가입">
+        <button type="button" role="tab" id="tab-login" aria-controls="login-form" aria-selected="true" data-auth-tab="login">로그인</button>
+        <button type="button" role="tab" id="tab-signup" aria-controls="signup-form" aria-selected="false" data-auth-tab="signup">회원가입</button>
+      </div>
+
+      <form id="login-form" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
+        <label class="field">
+          <span>이메일</span>
+          <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label class="field">
+          <span>비밀번호</span>
+          <input name="password" type="password" autocomplete="current-password" placeholder="비밀번호" required>
+        </label>
+        <p class="form-msg" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">로그인</button>
+      </form>
+
+      <form id="signup-form" class="auth-form" role="tabpanel" aria-labelledby="tab-signup" hidden novalidate>
+        <label class="field">
+          <span>닉네임</span>
+          <input name="username" type="text" autocomplete="nickname" placeholder="2~20자" maxlength="20" required>
+        </label>
+        <label class="field">
+          <span>이메일</span>
+          <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label class="field">
+          <span>비밀번호</span>
+          <input name="password" type="password" autocomplete="new-password" placeholder="6자 이상" required>
+        </label>
+        <label class="field">
+          <span>비밀번호 확인</span>
+          <input name="passwordConfirm" type="password" autocomplete="new-password" placeholder="한 번 더 입력" required>
+        </label>
+        <p class="form-msg" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">가입하기</button>
+      </form>
+
+      <p id="demo-notice" class="notice" hidden>
+        <b>데모 모드</b> — Supabase가 아직 연결되지 않아 계정과 글이 이 브라우저에만 저장돼요.
+        <code>js/config.js</code>를 채우면 실제 DB를 사용합니다.
+      </p>
+    </section>
+  </main>
+
+  <!-- ===================== 로그인 후: PC = 데스크탑 / 모바일 = 폰 홈 화면 ===================== -->
+  <div id="shell" class="shell" hidden>
+    <!-- 모바일 전용 상태 표시줄 -->
+    <div class="statusbar" aria-hidden="true">
+      <span data-clock="time"></span>
+      <span class="statusbar-icons"><i data-icon="signal"></i><i data-icon="wifi"></i><i data-icon="battery"></i></span>
+    </div>
+
+    <!-- 바탕화면(PC) / 홈 화면(모바일) -->
+    <section class="home" aria-label="홈">
+      <div class="widget">
+        <div class="widget-time" data-clock="time"></div>
+        <div class="widget-date" data-clock="date"></div>
+        <p class="widget-greeting">안녕하세요, <b data-profile-name></b>님</p>
+        <button class="btn btn-primary btn-sm" type="button" data-open="compose"><i data-icon="pen"></i>새 글 쓰기</button>
+      </div>
+      <nav id="app-grid" class="app-grid" aria-label="앱"></nav>
+    </section>
+
+    <!-- 열린 앱 창이 들어가는 곳 -->
+    <div id="window-layer" class="window-layer"></div>
+
+    <!-- PC 전용 작업표시줄 -->
+    <footer class="taskbar">
+      <button id="start-btn" class="start-btn" type="button" title="시작" aria-label="시작 메뉴" aria-controls="start-menu" aria-expanded="false">
+        <i data-icon="grid"></i>
+      </button>
+      <div id="taskbar-apps" class="taskbar-apps"></div>
+      <div class="taskbar-tray">
+        <button class="tray-user" type="button" data-open="profile" title="내 프로필">
+          <span data-profile-avatar="xs"></span>
+          <span class="tray-user-name" data-profile-name></span>
+        </button>
+        <div class="tray-clock">
+          <span data-clock="time12"></span>
+          <span data-clock="short-date"></span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- PC 전용 시작 메뉴 -->
+    <div id="start-menu" class="start-menu" hidden>
+      <div class="start-user">
+        <span data-profile-avatar="md"></span>
+        <div class="start-user-text">
+          <strong data-profile-name></strong>
+          <span data-profile-email></span>
+        </div>
+      </div>
+      <p class="start-caption">앱</p>
+      <div id="start-apps" class="start-apps"></div>
+      <div class="start-footer">
+        <button class="btn btn-ghost btn-sm" type="button" data-logout><i data-icon="logout"></i>로그아웃</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 앱 창 틀. PC에서는 창, 모바일에서는 전체화면 앱으로 보입니다 -->
+  <template id="tpl-window">
+    <article class="window" role="dialog">
+      <header class="window-titlebar">
+        <button class="win-back" type="button" aria-label="뒤로"><i data-icon="back"></i></button>
+        <span class="window-icon"></span>
+        <h2 class="window-title"></h2>
+        <div class="window-controls">
+          <button type="button" data-action="minimize" title="최소화" aria-label="최소화"><i data-icon="minimize"></i></button>
+          <button type="button" data-action="maximize" title="최대화" aria-label="최대화"><i data-icon="maximize"></i></button>
+          <button type="button" data-action="close" title="닫기" aria-label="닫기"><i data-icon="close"></i></button>
+        </div>
+      </header>
+      <div class="window-body"></div>
+      <div class="window-resize" aria-hidden="true"></div>
+      <button class="home-indicator" type="button" aria-label="홈 화면으로"></button>
+    </article>
+  </template>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <!-- Supabase 라이브러리 (전역 변수 supabase) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/shell.js"></script>
+  <script src="js/auth.js"></script>
+
+  <!-- 앱: 여기 적힌 순서대로 바탕화면/홈 화면에 나타납니다 -->
+  <script src="js/apps/feed.js"></script>
+  <script src="js/apps/compose.js"></script>
+  <script src="js/apps/search.js"></script>
+  <script src="js/apps/profile.js"></script>
+  <script src="js/apps/settings.js"></script>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

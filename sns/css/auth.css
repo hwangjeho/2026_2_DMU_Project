@@ -1,0 +1,63 @@
+/* =========================================================
+   로그인 / 회원가입 — 잠금 화면처럼 시계 + 가운데 카드
+   ========================================================= */
+
+.auth-screen {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  background: rgba(8, 10, 24, 0.25);
+}
+
+/* 내용이 화면보다 길어도 위가 잘리지 않게 위아래 auto 여백으로 가운데 정렬 */
+.lock-clock { margin-top: auto; text-align: center; color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.25); }
+.auth-card { margin-bottom: auto; }
+
+.lock-time { font-size: clamp(56px, 9vw, 88px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lock-date { margin-top: 10px; font-size: 18px; font-weight: 500; }
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 380px;
+  padding: 28px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-strong);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.brand-logo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.6);
+}
+.brand-name { font-size: 22px; font-weight: 800; }
+.auth-sub { font-size: 14px; color: var(--text-2); }
+
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+
+@media (max-width: 767px) {
+  .auth-screen { gap: 24px; }
+  .lock-time { font-size: 64px; }
+  .lock-date { font-size: 16px; }
+  .auth-card { padding: 24px 20px; }
+}
