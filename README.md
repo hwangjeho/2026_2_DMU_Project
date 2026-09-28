@@ -2,7 +2,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## 내 프로젝트
 
-First, run the development server:
+First, run the development server!!!!:
 
 ```bash
 npm run dev
