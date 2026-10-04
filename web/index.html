@@ -10,7 +10,8 @@
   <meta property="og:title" content="냉장고 퍼먹기 | 자취생 냉장고 파먹기 레시피 추천" />
   <meta property="og:description" content="냉장고 속 재료만 체크하면 오늘의 한 끼를 골라드려요." />
   <meta property="og:locale" content="ko_KR" />
-  <meta name="theme-color" content="#23794d" />
+  <meta name="theme-color" content="#f3f4f1" />
+  <script src="js/theme.js"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2323794d'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23fbfbf9'/%3E%3Crect x='20' y='6' width='2' height='4' rx='1' fill='%23fbfbf9'/%3E%3Crect x='20' y='18' width='2' height='6' rx='1' fill='%23fbfbf9'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
@@ -35,7 +36,13 @@
         <a class="nav-link" href="/recipes"><i class="ph ph-book-open-text" aria-hidden="true"></i><span class="nav-text">전체 레시피</span></a>
         <button type="button" class="nav-link" data-view="favorites"><i class="ph ph-heart" aria-hidden="true"></i><span class="nav-text">즐겨찾기</span><span id="fav-count" class="nav-count" hidden>0</span></button>
       </nav>
-      <div id="auth-area" class="auth-area"></div>
+      <div class="topbar-actions">
+        <div id="theme-switch" class="theme-switch">
+          <button type="button" id="theme-btn" class="btn-icon" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="테마 바꾸기" title="테마 바꾸기"><i class="ph ph-palette" aria-hidden="true"></i></button>
+          <div id="theme-menu" class="theme-menu" role="menu" aria-label="테마" hidden></div>
+        </div>
+        <div id="auth-area" class="auth-area"></div>
+      </div>
     </div>
   </header>
 

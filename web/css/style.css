@@ -16,7 +16,7 @@
   --text-faint: #646b66;
   --accent: #23794d;
   --accent-hover: #1c6640;
-  --accent-soft: #dfeee5;
+  --accent-soft: #e4f1e9;
   --on-accent: #fbfbf9;
   --warn: #a3471c;
   --warn-soft: #f6e6db;
@@ -36,8 +36,10 @@
   color-scheme: light;
 }
 
+/* 시스템 설정(data-theme 없음)일 때 기기가 다크 모드면 다크 색 사용 */
+/* 시스템 설정(data-theme 없음)일 때 기기가 다크 모드면 다크 색 사용 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     --bg: #111412;
     --surface: #181c19;
     --surface-2: #232824;
@@ -58,6 +60,7 @@
   }
 }
 
+/* 직접 고른 테마 (라이트는 맨 위 :root 기본값) */
 :root[data-theme="dark"] {
   --bg: #111412;
   --surface: #181c19;
@@ -76,6 +79,132 @@
   --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
   --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.5);
   color-scheme: dark;
+}
+
+/* 토마토: 밝은 바탕 + 토마토 빨강 */
+:root[data-theme="tomato"] {
+  --bg: #f5f3f2;
+  --surface: #fcfbfa;
+  --surface-2: #efe8e6;
+  --line: #e2d9d6;
+  --text: #241b19;
+  --text-sub: #5c514e;
+  --text-faint: #6b5f5c;
+  --accent: #b3372a;
+  --accent-hover: #992e22;
+  --accent-soft: #f7e2dd;
+  --on-accent: #fdf8f6;
+  --warn: #875200;
+  --warn-soft: #f6ead5;
+  --shadow-sm: 0 1px 2px rgb(36 27 25 / 0.06);
+  --shadow: 0 1px 2px rgb(36 27 25 / 0.05), 0 10px 28px rgb(36 27 25 / 0.07);
+  --shadow-lg: 0 2px 6px rgb(36 27 25 / 0.06), 0 24px 60px rgb(36 27 25 / 0.16);
+  color-scheme: light;
+}
+
+/* 블루베리: 어두운 남색 + 블루베리 파랑 */
+:root[data-theme="blueberry"] {
+  --bg: #0f1220;
+  --surface: #161a2b;
+  --surface-2: #20263b;
+  --line: #2d344d;
+  --text: #e7e9f3;
+  --text-sub: #a9b0c8;
+  --text-faint: #9399b4;
+  --accent: #82a8ff;
+  --accent-hover: #9cbaff;
+  --accent-soft: #1d2a4e;
+  --on-accent: #0b1230;
+  --warn: #f0a47c;
+  --warn-soft: #3b2622;
+  --shadow-sm: none;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/* 흑임자: 어두운 먹색 + 호박색 */
+:root[data-theme="sesame"] {
+  --bg: #141312;
+  --surface: #1c1b19;
+  --surface-2: #272522;
+  --line: #37342f;
+  --text: #ece8e2;
+  --text-sub: #b1aba2;
+  --text-faint: #9b958c;
+  --accent: #e0a449;
+  --accent-hover: #ebb566;
+  --accent-soft: #3a2d18;
+  --on-accent: #1c1406;
+  --warn: #ee8f7b;
+  --warn-soft: #3d231d;
+  --shadow-sm: none;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/* 토마토 다크: 따뜻한 먹색 + 밝은 토마토색 */
+:root[data-theme="tomato-dark"] {
+  --bg: #171211;
+  --surface: #1f1817;
+  --surface-2: #2a2220;
+  --line: #3b302d;
+  --text: #f0e8e6;
+  --text-sub: #bbaca8;
+  --text-faint: #a5958f;
+  --accent: #f17a63;
+  --accent-hover: #f6917d;
+  --accent-soft: #3e1f19;
+  --on-accent: #230c07;
+  --warn: #e2b45e;
+  --warn-soft: #3a2e16;
+  --shadow-sm: none;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/* 블루베리 라이트: 푸른 흰 바탕 + 짙은 블루베리 파랑 */
+:root[data-theme="blueberry-light"] {
+  --bg: #f2f3f8;
+  --surface: #fbfbfe;
+  --surface-2: #e8eaf3;
+  --line: #d6daea;
+  --text: #171a2b;
+  --text-sub: #4f5570;
+  --text-faint: #5f6580;
+  --accent: #3156c4;
+  --accent-hover: #2848a8;
+  --accent-soft: #e2e8fa;
+  --on-accent: #fbfbfe;
+  --warn: #a3471c;
+  --warn-soft: #f6e6db;
+  --shadow-sm: 0 1px 2px rgb(23 26 43 / 0.06);
+  --shadow: 0 1px 2px rgb(23 26 43 / 0.05), 0 10px 28px rgb(23 26 43 / 0.07);
+  --shadow-lg: 0 2px 6px rgb(23 26 43 / 0.06), 0 24px 60px rgb(23 26 43 / 0.16);
+  color-scheme: light;
+}
+
+/* 흑임자 라이트: 깨 빛깔 회백색 + 검은깨 먹색 */
+:root[data-theme="sesame-light"] {
+  --bg: #f4f3f1;
+  --surface: #fcfcfb;
+  --surface-2: #ebe9e5;
+  --line: #dcd8d2;
+  --text: #1c1a17;
+  --text-sub: #57524b;
+  --text-faint: #67615a;
+  --accent: #2f2b26;
+  --accent-hover: #1c1a17;
+  --accent-soft: #e9e5df;
+  --on-accent: #fcfcfb;
+  --warn: #b0392b;
+  --warn-soft: #f7e1dd;
+  --shadow-sm: 0 1px 2px rgb(28 26 23 / 0.06);
+  --shadow: 0 1px 2px rgb(28 26 23 / 0.05), 0 10px 28px rgb(28 26 23 / 0.07);
+  --shadow-lg: 0 2px 6px rgb(28 26 23 / 0.06), 0 24px 60px rgb(28 26 23 / 0.16);
+  color-scheme: light;
 }
 
 /* ================= 기본 ================= */
@@ -217,7 +346,58 @@ small { color: var(--text-faint); font-weight: 400; }
   font-variant-numeric: tabular-nums;
 }
 
-.auth-area { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.auth-area { display: flex; align-items: center; gap: 8px; }
+
+/* 테마 메뉴 (상단 바 오른쪽) */
+.theme-switch { position: relative; }
+.theme-menu {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  top: calc(100% + 8px);
+  right: 0;
+  width: 296px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.theme-menu-title { padding: 6px 10px 4px; font-size: 0.8rem; font-weight: 650; color: var(--text-faint); }
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-input);
+  background: none;
+  font-size: 0.93rem;
+  font-weight: 550;
+  text-align: left;
+}
+.theme-option:hover, .theme-option:focus-visible { background: var(--surface-2); outline: none; }
+.theme-option[aria-checked="true"] { font-weight: 700; }
+.theme-option .ph-check { margin-left: auto; color: var(--accent); visibility: hidden; }
+.theme-option[aria-checked="true"] .ph-check { visibility: visible; }
+
+/* 맛별 한 줄: 이름 | 라이트 | 다크 */
+.theme-row { display: grid; grid-template-columns: 72px 1fr 1fr; gap: 4px; align-items: center; margin-top: 2px; }
+.theme-row-name { padding-left: 10px; font-size: 0.86rem; font-weight: 650; color: var(--text-sub); }
+.theme-row .theme-option { min-height: 38px; gap: 8px; padding: 0 10px; border: 1px solid transparent; font-size: 0.88rem; }
+.theme-row .theme-option[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.theme-row .swatch { width: 18px; height: 18px; }
+/* 테마 미리보기: 왼쪽 위 바탕색 / 오른쪽 아래 강조색 */
+.swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: linear-gradient(135deg, var(--sw-bg) 50%, var(--sw-accent) 50%);
+}
 .user-email { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; color: var(--text-sub); }
 .demo-badge {
   display: inline-flex;
@@ -690,7 +870,7 @@ dialog::backdrop { background: rgb(17 20 18 / 0.5); }
   font-variant-numeric: tabular-nums;
   box-shadow: var(--shadow-lg);
 }
-.cook-timer.ring { background: var(--warn); color: #fffaf6; }
+.cook-timer.ring { background: var(--warn); color: var(--bg); }
 .cook-timer-btn { height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.18); color: inherit; font-size: 0.9rem; font-weight: 700; }
 
 /* ================= 로그인 ================= */
@@ -755,6 +935,7 @@ dialog::backdrop { background: rgb(17 20 18 / 0.5); }
   /* 결과가 바뀌었음을 알려주는 카드 등장 */
   .cards > li { animation: rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 28ms); }
   .dd-panel:not([hidden]) { animation: drop 0.22s var(--ease); }
+  .theme-menu:not([hidden]) { animation: drop 0.2s var(--ease); }
   dialog[open] { animation: pop 0.3s var(--ease); }
   .cook-dialog[open] { animation: fade 0.25s var(--ease); }
   .toast:not([hidden]) { animation: toast-in 0.3s var(--ease); }

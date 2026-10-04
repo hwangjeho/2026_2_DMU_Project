@@ -79,7 +79,8 @@ function head({ title, description, url, type = 'website', ld }) {
   <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="ko_KR" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#23794d" />
+  <meta name="theme-color" content="#f3f4f1" />
+  <script src="/js/theme.js"></script>
   <link rel="icon" href="${FAVICON}" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
@@ -109,6 +110,12 @@ function topbar(active) {
         ${link('/', 'magnifying-glass', '요리 찾기', 'home')}
         ${link('/recipes', 'book-open-text', '전체 레시피', 'recipes')}
       </nav>
+      <div class="topbar-actions">
+        <div id="theme-switch" class="theme-switch">
+          <button type="button" id="theme-btn" class="btn-icon" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="테마 바꾸기" title="테마 바꾸기"><i class="ph ph-palette" aria-hidden="true"></i></button>
+          <div id="theme-menu" class="theme-menu" role="menu" aria-label="테마" hidden></div>
+        </div>
+      </div>
     </div>
   </header>`;
 }

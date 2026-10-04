@@ -43,7 +43,10 @@
 - **모서리**: 버튼·칩·탭·태그는 알약형, 입력창·목록 항목·아이콘 타일은 12px, 카드·패널·팝업은 16px
 - **글꼴**: [Wanted Sans](https://github.com/wanteddev/wanted-sans) (가변, 글자 범위별 분할 로딩)
 - **아이콘**: [Phosphor Icons](https://phosphoricons.com) (`@phosphor-icons/web`). 화면에 이모지는 쓰지 않음
-- **라이트/다크**: 시스템 설정을 따르며 모든 색은 `web/css/style.css` 맨 위 CSS 변수로 관리
+- **테마 9가지**: 시스템 설정(기기 따라가기) + 기본(초록), 토마토(빨강), 블루베리(파랑), 흑임자(먹색, 다크는 호박색)를 각각 라이트/다크로
+  - 상단 바 오른쪽 팔레트 버튼으로 바꾸고, 고른 테마는 브라우저에 저장됨 ([`web/js/theme.js`](web/js/theme.js))
+  - 색 값은 `web/css/style.css` 위쪽 `:root[data-theme="…"]` 블록에 있음. 모든 테마에서 글자 대비 4.5:1 이상
+  - 새 테마를 추가하려면 style.css에 블록 하나, theme.js의 `THEMES`에 한 줄(`group`, `mode` 포함)을 넣으면 메뉴에 자동으로 묶여 나옴
 - **움직임**: 결과 카드 등장, 팝업 열림, 버튼 누름 피드백만. `prefers-reduced-motion`이면 모두 꺼짐
 - 글꼴과 아이콘은 jsDelivr CDN에서 불러옵니다. (빌드 도구 없이 동작하도록 하기 위함)
 
@@ -113,7 +116,8 @@ web/                    ← 실제 웹사이트 (이 폴더만 배포됨)
 │  ├─ recipe-core.js    계량 · 칼로리 · 타이머 계산 (앱 · 레시피 페이지 · 생성기가 같이 씀)
 │  ├─ store.js          로그인 · 즐겨찾기 (Supabase / 데모 모드)
 │  ├─ main.js           앱 동작 (추천 → 필터 → 레시피 → 요리 모드 → 즐겨찾기)
-│  └─ recipe-page.js    레시피 페이지의 인분 바꾸기 · 공유
+│  ├─ recipe-page.js    레시피 페이지의 인분 바꾸기 · 공유
+│  └─ theme.js          테마 바꾸기 (모든 페이지 <head>에서 먼저 실행)
 └─ (생성됨) recipe/*.html, recipes.html, sitemap.xml, robots.txt
 ```
 
