@@ -335,8 +335,7 @@ main.wrap { padding-bottom: 48px; }
   flex-wrap: wrap;
   margin-top: 14px;
 }
-.switch { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
-.switch input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.pantry-note { margin: 0; font-size: 0.85rem; color: var(--text-sub); }
 
 /* ---------- 결과 ---------- */
 .empty { text-align: center; color: var(--text-sub); padding: 36px 0; }
@@ -506,7 +505,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 .ing-table { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .ing-row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto 64px;
+  grid-template-columns: 34px minmax(0, 1fr) auto 64px;
   align-items: center;
   gap: 8px;
   padding: 7px 2px;
@@ -517,6 +516,13 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 .ing-row.has .ing-mark { color: var(--accent); }
 .ing-row.lack { color: var(--text-sub); }
 .ing-row.lack .ing-mark { color: var(--warn); }
+.ing-row.basic .ing-mark {
+  font-size: 0.7rem;
+  padding: 1px 0;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-sub);
+}
 .ing-amount { font-weight: 700; color: var(--text); white-space: nowrap; }
 .ing-kcal { font-size: 0.8rem; color: var(--text-sub); text-align: right; }
 
@@ -587,6 +593,6 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
   .fav-actions { width: 100%; justify-content: flex-start; }
   .dialog-inner { padding: 20px 16px; }
   .kcal-tag { margin-left: 0; }
-  .ing-row { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  .ing-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
   .ing-kcal { display: none; }
 }

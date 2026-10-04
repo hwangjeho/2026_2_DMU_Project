@@ -4,7 +4,7 @@
 const ALMOST_LIMIT = 2; // 필수 재료가 이 개수 이하로 부족하면 "조금만 더" 목록에 표시
 const MAX_SERVINGS = 10;
 const MEAL_KCAL = 700; // 성인 한 끼 기준 (하루 약 2,000~2,500kcal ÷ 3)
-const LS = { selected: 'fridge:selected', pantry: 'fridge:pantry', servings: 'fridge:servings' };
+const LS = { selected: 'fridge:selected', servings: 'fridge:servings' };
 
 const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
 const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
@@ -17,7 +17,6 @@ RECIPES.forEach((r) => {
 
 const state = {
   selected: new Set(load(LS.selected, []).filter((id) => ING[id])),
-  pantry: load(LS.pantry, true),
   servings: clampServings(load(LS.servings, 1)),
   cuisine: 'all',
   activeCat: CATEGORIES[0].id,
@@ -67,11 +66,9 @@ function info(id) {
   return ING[id] || ALWAYS[id];
 }
 
-// 가진 재료인지 (물 같은 항상-있는 재료, 기본 양념 옵션 포함)
+// 가진 재료인지 (물 · 기본 양념처럼 항상 있다고 보는 재료 포함)
 function has(id) {
-  if (ALWAYS[id]) return true;
-  if (state.pantry && PANTRY.includes(id)) return true;
-  return state.selected.has(id);
+  return Boolean(ALWAYS[id]) || state.selected.has(id);
 }
 
 /* ================= 계량 · 칼로리 ================= */
@@ -122,8 +119,8 @@ function matchRecipes() {
   for (const recipe of RECIPES) {
     const required = recipe.lines.filter((l) => !l.opt && !ALWAYS[l.id]);
     const missing = required.filter((l) => !has(l.id)).map((l) => l.id);
-    // 기본 양념만으로 걸리는 요리는 빼기 위해, 직접 고른 주재료가 하나 이상 쓰여야 함
-    const used = required.filter((l) => state.selected.has(l.id) && !PANTRY.includes(l.id)).length;
+    // 기본 양념만으로 걸리는 요리는 빼기 위해, 직접 고른 재료가 하나 이상 쓰여야 함
+    const used = required.filter((l) => state.selected.has(l.id)).length;
     const extra = recipe.lines.filter((l) => l.opt && state.selected.has(l.id)).length;
     if (!used) continue;
 
@@ -308,13 +305,6 @@ $('#cuisine-tabs').addEventListener('click', (e) => {
   renderResults();
 });
 
-$('#pantry-toggle').checked = state.pantry;
-$('#pantry-toggle').addEventListener('change', (e) => {
-  state.pantry = e.target.checked;
-  save(LS.pantry, state.pantry);
-  renderResults();
-});
-
 $('#reset-btn').addEventListener('click', () => {
   state.selected.clear();
   onSelectionChange();
@@ -340,10 +330,13 @@ function renderRecipe() {
 
   const row = (l) => {
     const i = info(l.id);
-    const ok = has(l.id);
+    // 기본 양념 · 물은 고른 재료가 아니므로 ✓ 대신 "기본"으로 표시
+    const [cls, mark, label] = ALWAYS[l.id]
+      ? ['basic', '기본', '기본 재료']
+      : has(l.id) ? ['has', '✓', '있음'] : ['lack', '✗', '없음'];
     return `
-      <li class="ing-row ${ok ? 'has' : 'lack'}">
-        <span class="ing-mark" aria-label="${ok ? '있음' : '없음'}">${ok ? '✓' : '✗'}</span>
+      <li class="ing-row ${cls}">
+        <span class="ing-mark" aria-label="${label}">${mark}</span>
         <span class="ing-name">${i.emoji} ${i.name}${l.note ? ` <small>(${l.note})</small>` : ''}</span>
         <span class="ing-amount">${amount(l, servings)}</span>
         <span class="ing-kcal">${l.kcal ? `${Math.round(l.kcal * servings)}kcal` : '-'}</span>

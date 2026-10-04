@@ -62,14 +62,9 @@ const INGREDIENTS = [
   { id: 'tofu', name: '두부', emoji: '⬜', cat: 'processed' },
   { id: 'fishcake', name: '어묵', emoji: '🍢', cat: 'processed' },
 
-  { id: 'soy', name: '간장', emoji: '🍶', cat: 'sauce' },
   { id: 'gochujang', name: '고추장', emoji: '🌶️', cat: 'sauce' },
   { id: 'doenjang', name: '된장', emoji: '🟤', cat: 'sauce' },
   { id: 'gochugaru', name: '고춧가루', emoji: '🌶️', cat: 'sauce' },
-  { id: 'sugar', name: '설탕', emoji: '🍬', cat: 'sauce' },
-  { id: 'salt', name: '소금', emoji: '🧂', cat: 'sauce' },
-  { id: 'pepper', name: '후추', emoji: '⚫', cat: 'sauce' },
-  { id: 'oil', name: '식용유', emoji: '🛢️', cat: 'sauce' },
   { id: 'sesameoil', name: '참기름', emoji: '🥄', cat: 'sauce' },
   { id: 'vinegar', name: '식초', emoji: '🧴', cat: 'sauce' },
   { id: 'oyster', name: '굴소스', emoji: '🦪', cat: 'sauce' },
@@ -79,12 +74,15 @@ const INGREDIENTS = [
   { id: 'tomatosauce', name: '토마토 파스타소스', emoji: '🥫', cat: 'sauce' },
 ];
 
-// 집에 대부분 있는 기본 양념 — "기본 양념은 있어요"를 켜면 선택하지 않아도 가진 것으로 침
-const PANTRY = ['salt', 'sugar', 'soy', 'oil', 'pepper'];
-
-// 재료 목록에는 없지만 레시피에 쓰이는 것 (항상 있다고 봄)
+// 항상 집에 있다고 보는 것 — 드롭다운에 나오지 않고, 선택하지 않아도 레시피 추천에 쓰임
+// (기본 양념을 여기서 빼고 INGREDIENTS로 옮기면 다시 직접 선택하는 재료가 됨)
 const ALWAYS = {
   water: { id: 'water', name: '물', emoji: '💧' },
+  salt: { id: 'salt', name: '소금', emoji: '🧂' },
+  sugar: { id: 'sugar', name: '설탕', emoji: '🍬' },
+  soy: { id: 'soy', name: '간장', emoji: '🍶' },
+  oil: { id: 'oil', name: '식용유', emoji: '🛢️' },
+  pepper: { id: 'pepper', name: '후추', emoji: '⚫' },
 };
 
 const CUISINES = [
