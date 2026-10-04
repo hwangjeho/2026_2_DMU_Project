@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 편집 도구가 남긴 임시 파일
+*.tmp.*
+sed??????
