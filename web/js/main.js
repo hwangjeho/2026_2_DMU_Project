@@ -1,24 +1,24 @@
-// 냉장고 퍼먹기 — 재료 선택 → 요리 추천 → 레시피(인분 · 칼로리) → 즐겨찾기
-// data.js(재료·요리), store.js(로그인·즐겨찾기)를 사용합니다.
+// 냉장고 퍼먹기 — 재료 선택 → 요리 추천(필터) → 레시피(인분 · 칼로리 · 공유) → 요리 모드 → 즐겨찾기
+// data.js(재료·요리), recipe-core.js(계량·칼로리 계산), store.js(로그인·즐겨찾기)를 사용합니다.
 
 const ALMOST_LIMIT = 2; // 필수 재료가 이 개수 이하로 부족하면 "조금만 더" 목록에 표시
 const MAX_SERVINGS = 10;
-const MEAL_KCAL = 700; // 성인 한 끼 기준 (하루 약 2,000~2,500kcal ÷ 3)
 const LS = { selected: 'fridge:selected', servings: 'fridge:servings' };
 
-const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
-const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
-const CUISINE = Object.fromEntries(CUISINES.map((c) => [c.id, c]));
-
-// items 배열을 다루기 쉬운 객체로 변환
-RECIPES.forEach((r) => {
-  r.lines = r.items.map(([id, qty, unit, kcal, opt = false, note = '']) => ({ id, qty, unit, kcal, opt, note }));
-});
+// 결과 필터 (여러 개를 고르면 모두 만족하는 요리만)
+const FILTERS = [
+  { id: 'quick', label: '⏱ 10분 컷', test: (r) => r.time <= 10 },
+  { id: 'easy', label: '👌 쉬움', test: (r) => r.level === 1 },
+  { id: 'onepan', label: '🧽 설거지 적게', title: '조리도구 하나로 끝나는 요리', test: (r) => r.tools.length === 1 },
+  { id: 'nofire', label: '🔌 불 없이', title: '전자레인지만 쓰거나 불이 필요 없는 요리', test: (r) => r.tools.every((t) => t === 'micro' || t === 'none') },
+  { id: 'diet', label: '🥗 500kcal 이하', title: '1인분 칼로리 기준', test: (r) => kcalPerServing(r, has) <= 500 },
+];
 
 const state = {
   selected: new Set(load(LS.selected, []).filter((id) => ING[id])),
   servings: clampServings(load(LS.servings, 1)),
   cuisine: 'all',
+  filters: new Set(),
   activeCat: CATEGORIES[0].id,
   view: 'search',
   favorites: new Map(), // recipe_id → 즐겨찾기 행
@@ -59,56 +59,12 @@ function toast(message) {
   el.textContent = message;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (el.hidden = true), 2400);
-}
-
-function info(id) {
-  return ING[id] || ALWAYS[id];
+  toastTimer = setTimeout(() => (el.hidden = true), 2600);
 }
 
 // 가진 재료인지 (물 · 기본 양념처럼 항상 있다고 보는 재료 포함)
 function has(id) {
   return Boolean(ALWAYS[id]) || state.selected.has(id);
-}
-
-/* ================= 계량 · 칼로리 ================= */
-const FRAC = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
-const NATIVE = ['', '한', '두', '세', '네', '다섯'];
-
-function fmtNumber(n) {
-  const whole = Math.floor(n);
-  const frac = FRAC[+(n - whole).toFixed(2)] || '';
-  return (whole ? String(whole) : '') + frac || '0';
-}
-
-// 1인분 양 × 인분 → "종이컵 1½컵", "밥숟가락 2", "한 꼬집", "3개" …
-function amount(line, servings) {
-  if (!line.qty) return line.unit; // 약간, 넉넉히
-  let q = line.qty * servings;
-  if (line.unit === '꼬집') {
-    q = Math.max(1, Math.round(q));
-    return q < NATIVE.length ? `${NATIVE[q]} 꼬집` : `${q}꼬집`;
-  }
-  const n = fmtNumber(Math.max(0.25, Math.round(q * 4) / 4));
-  if (line.unit === '종이컵') return `종이컵 ${n}컵`;
-  if (line.unit === '밥숟가락' || line.unit === '티스푼') return `${line.unit} ${n}`;
-  return `${n}${line.unit}`;
-}
-
-// 1인분 칼로리: 필수 재료 + 내가 가진 선택 재료
-function kcalPerServing(recipe) {
-  const sum = recipe.lines.reduce((acc, l) => acc + (!l.opt || has(l.id) ? l.kcal : 0), 0);
-  return Math.round(sum / 10) * 10;
-}
-
-function kcalLevel(kcal) {
-  if (kcal <= 450) return { label: '가벼운 한 끼', cls: 'light' };
-  if (kcal <= 800) return { label: '적당한 한 끼', cls: 'normal' };
-  return { label: '든든한 한 끼 · 고칼로리', cls: 'heavy' };
-}
-
-function levelText(level) {
-  return ['', '쉬움', '보통', '어려움'][level];
 }
 
 /* ================= 추천 로직 ================= */
@@ -134,6 +90,10 @@ function matchRecipes() {
   return { ready, almost };
 }
 
+function passFilters(recipe) {
+  return FILTERS.every((f) => !state.filters.has(f.id) || f.test(recipe));
+}
+
 /* ================= 재료 드롭다운 ================= */
 const dd = {
   trigger: $('#dd-trigger'),
@@ -141,6 +101,7 @@ const dd = {
   search: $('#dd-search'),
   cats: $('#dd-cats'),
   items: $('#dd-items'),
+  list: [],
 };
 
 function openDropdown(open) {
@@ -184,7 +145,7 @@ function renderDropdown() {
             </label>
           </li>`).join('')}
       </ul>` : '<p class="none">찾는 재료가 없어요.</p>'}`;
-  dd._list = list;
+  dd.list = list;
 }
 
 dd.trigger.addEventListener('click', () => openDropdown(dd.panel.hidden));
@@ -206,7 +167,7 @@ dd.items.addEventListener('change', (e) => {
 
 dd.items.addEventListener('click', (e) => {
   if (!e.target.closest('[data-action="toggle-all"]')) return;
-  const ids = dd._list.map((i) => i.id);
+  const ids = dd.list.map((i) => i.id);
   const allOn = ids.every((id) => state.selected.has(id));
   ids.forEach((id) => (allOn ? state.selected.delete(id) : state.selected.add(id)));
   onSelectionChange();
@@ -253,11 +214,19 @@ function renderSelected() {
 }
 
 function renderResults() {
-  const { ready, almost } = matchRecipes();
   const nothing = state.selected.size === 0;
   $('#empty-state').hidden = !nothing;
   $('#results').hidden = nothing;
   if (nothing) return;
+
+  const all = matchRecipes();
+  const ready = all.ready.filter((r) => passFilters(r.recipe));
+  const almost = all.almost.filter((r) => passFilters(r.recipe));
+
+  $('#filter-chips').innerHTML = FILTERS.map((f) => {
+    const on = state.filters.has(f.id);
+    return `<button type="button" class="chip-filter ${on ? 'on' : ''}" data-filter="${f.id}" aria-pressed="${on}" ${f.title ? `title="${f.title}"` : ''}>${f.label}</button>`;
+  }).join('');
 
   const counts = { all: ready.length };
   CUISINES.forEach((c) => (counts[c.id] = ready.filter((r) => r.recipe.cuisine === c.id).length));
@@ -269,12 +238,13 @@ function renderResults() {
   const pick = (list) => list.filter((r) => state.cuisine === 'all' || r.recipe.cuisine === state.cuisine);
   const readyShown = pick(ready);
   const almostShown = pick(almost);
+  const none = state.filters.size
+    ? '조건에 맞는 요리가 없어요. 필터를 줄여보세요.'
+    : '아직 바로 만들 수 있는 요리가 없어요. 재료를 더 골라보세요.';
 
   $('#ready-count').textContent = readyShown.length;
   $('#almost-count').textContent = almostShown.length;
-  $('#ready-list').innerHTML = readyShown.length
-    ? readyShown.map(cardHTML).join('')
-    : '<li class="none">아직 바로 만들 수 있는 요리가 없어요. 재료를 더 골라보세요.</li>';
+  $('#ready-list').innerHTML = readyShown.length ? readyShown.map(cardHTML).join('') : `<li class="none">${none}</li>`;
   $('#almost-list').innerHTML = almostShown.length
     ? almostShown.map(cardHTML).join('')
     : '<li class="none">해당하는 요리가 없어요.</li>';
@@ -290,13 +260,23 @@ function cardHTML({ recipe, missing }) {
           <span class="card-name">${recipe.name}${fav ? ' <span class="star" title="즐겨찾기">★</span>' : ''}</span>
           <span class="card-meta">
             <span class="badge cuisine-${recipe.cuisine}">${CUISINE[recipe.cuisine].name}</span>
-            ⏱ ${recipe.time}분 · ${levelText(recipe.level)} · 1인분 약 ${kcalPerServing(recipe)}kcal
+            ⏱ ${recipe.time}분 · ${levelText(recipe.level)} · 1인분 약 ${kcalPerServing(recipe, has)}kcal
           </span>
+          <span class="card-tools">${toolsText(recipe)}</span>
           ${missing.length ? `<span class="card-missing">부족: ${missing.map((id) => info(id).name).join(', ')}</span>` : ''}
         </span>
       </button>
     </li>`;
 }
+
+$('#filter-chips').addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-filter]');
+  if (!chip) return;
+  const id = chip.dataset.filter;
+  if (state.filters.has(id)) state.filters.delete(id);
+  else state.filters.add(id);
+  renderResults();
+});
 
 $('#cuisine-tabs').addEventListener('click', (e) => {
   const tab = e.target.closest('[data-cuisine]');
@@ -323,7 +303,7 @@ function openRecipe(id, servings = state.servings) {
 function renderRecipe() {
   const { id, servings } = state.dialog;
   const r = RECIPE[id];
-  const per = kcalPerServing(r);
+  const per = kcalPerServing(r, has);
   const lvl = kcalLevel(per);
   const gauge = Math.min(100, (per / (MEAL_KCAL * 1.5)) * 100);
   const fav = state.favorites.get(id);
@@ -345,18 +325,11 @@ function renderRecipe() {
   const required = r.lines.filter((l) => !l.opt);
   const optional = r.lines.filter((l) => l.opt);
 
-  // 조리 순서의 {재료id}를 인분에 맞춘 양으로 바꿈
-  const lineOf = Object.fromEntries(r.lines.map((l) => [l.id, l]));
-  const step = (s) => s.replace(/\{(\w+)\}/g, (_, key) => {
-    const l = lineOf[key];
-    return l ? `<b class="${l.opt && !has(key) ? 'amt-opt' : 'amt'}">${amount(l, servings)}</b>` : '';
-  });
-
   $('#recipe-body').innerHTML = `
     <header class="r-head">
       <span class="r-emoji" aria-hidden="true">${r.emoji}</span>
       <div>
-        <p class="r-sub"><span class="badge cuisine-${r.cuisine}">${CUISINE[r.cuisine].name}</span> ⏱ ${r.time}분 · ${levelText(r.level)}</p>
+        <p class="r-sub"><span class="badge cuisine-${r.cuisine}">${CUISINE[r.cuisine].name}</span> ⏱ ${r.time}분 · ${levelText(r.level)} · ${toolsText(r)}</p>
         <h2 id="recipe-title">${r.name}</h2>
       </div>
     </header>
@@ -367,10 +340,15 @@ function renderRecipe() {
         <output aria-live="polite"><strong>${servings}</strong>인분</output>
         <button type="button" data-action="servings" data-delta="1" aria-label="1인분 늘리기" ${servings >= MAX_SERVINGS ? 'disabled' : ''}>+</button>
       </div>
-      <button type="button" class="fav-btn ${fav ? 'on' : ''}" data-action="toggle-fav" aria-pressed="${Boolean(fav)}">
-        ${fav ? '★ 즐겨찾기됨' : '☆ 즐겨찾기'}
-      </button>
+      <div class="r-actions">
+        <button type="button" class="icon-btn" data-action="share" data-id="${id}">🔗 공유</button>
+        <button type="button" class="fav-btn ${fav ? 'on' : ''}" data-action="toggle-fav" aria-pressed="${Boolean(fav)}">
+          ${fav ? '★ 즐겨찾기됨' : '☆ 즐겨찾기'}
+        </button>
+      </div>
     </div>
+
+    <button type="button" class="primary-btn cook-start" data-action="cook">👨‍🍳 요리 모드로 따라하기</button>
 
     <section class="kcal-box kcal-${lvl.cls}" aria-label="칼로리">
       <div class="kcal-nums">
@@ -391,7 +369,7 @@ function renderRecipe() {
     <p class="measure-help">밥숟가락 = 집에서 쓰는 숟가락 · 종이컵 = 자판기 종이컵 한 컵 · 꼬집 = 엄지와 검지로 집은 만큼</p>
 
     <h3>만드는 법</h3>
-    <ol class="steps">${r.steps.map((s) => `<li>${step(s)}</li>`).join('')}</ol>
+    <ol class="steps">${r.steps.map((s) => `<li>${stepHTML(r, s, servings, (k) => !has(k))}</li>`).join('')}</ol>
 
     <aside class="tip">
       <p class="tip-title">👨‍🍳 ${CUISINE[r.cuisine].name} 셰프의 팁</p>
@@ -404,6 +382,196 @@ recipeDialog.addEventListener('click', (e) => {
 });
 recipeDialog.addEventListener('close', () => (state.dialog = null));
 
+/* ================= 공유 ================= */
+async function shareRecipe(id) {
+  const r = RECIPE[id];
+  if (location.protocol === 'file:') {
+    toast('공유 링크는 배포된 사이트나 npm run dev 로 열었을 때 만들 수 있어요.');
+    return;
+  }
+  const url = `${location.origin}/recipe/${id}`;
+  const data = { title: `${r.name} 레시피 | 냉장고 퍼먹기`, text: `${r.name} · ${r.time}분 · 1인분 약 ${kcalPerServing(r)}kcal`, url };
+  if (navigator.share) {
+    try {
+      await navigator.share(data);
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return; // 사용자가 공유 창을 닫음
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('🔗 링크를 복사했어요. 카톡에 붙여넣으면 미리보기가 떠요!');
+  } catch {
+    window.prompt('아래 링크를 복사하세요', url);
+  }
+}
+
+/* ================= 요리 모드 ================= */
+const cook = {
+  dialog: $('#cook-dialog'),
+  step: 0,
+  timer: null, // { end, total, interval }
+  wakeLock: null,
+  audio: null,
+};
+
+function openCook() {
+  if (!state.dialog) return;
+  cook.step = 0;
+  renderCook();
+  cook.dialog.showModal();
+  requestWakeLock();
+}
+
+function renderCook() {
+  const { id, servings } = state.dialog;
+  const r = RECIPE[id];
+  const total = r.steps.length;
+  const i = cook.step;
+  const timers = stepTimers(r.steps[i]);
+  const used = r.lines.filter((l) => !l.opt || has(l.id));
+
+  $('#cook-body').innerHTML = `
+    <header class="cook-head">
+      <div>
+        <p class="cook-name">${r.emoji} ${r.name} · ${servings}인분</p>
+        <p class="cook-count"><strong>${i + 1}</strong> / ${total} 단계</p>
+      </div>
+      <button type="button" class="close-btn" data-cook="close" aria-label="요리 모드 끝내기">✕</button>
+    </header>
+    <div class="cook-progress" aria-hidden="true"><div style="width:${((i + 1) / total) * 100}%"></div></div>
+
+    <p class="cook-step">${stepHTML(r, r.steps[i], servings, (k) => !has(k))}</p>
+
+    ${timers.length ? `
+      <div class="cook-timers">
+        ${timers.map((sec) => `<button type="button" class="timer-btn" data-cook="timer" data-sec="${sec}">⏱ ${fmtDuration(sec)} 타이머</button>`).join('')}
+      </div>` : ''}
+
+    <details class="cook-ings">
+      <summary>재료 보기 (${servings}인분)</summary>
+      <ul>${used.map((l) => `<li>${info(l.id).emoji} ${info(l.id).name} <b>${amount(l, servings)}</b></li>`).join('')}</ul>
+    </details>
+
+    <nav class="cook-nav">
+      <button type="button" class="ghost-btn big" data-cook="prev" ${i === 0 ? 'disabled' : ''}>◀ 이전</button>
+      ${i < total - 1
+        ? '<button type="button" class="primary-btn big" data-cook="next">다음 ▶</button>'
+        : '<button type="button" class="primary-btn big" data-cook="done">완성! 🎉</button>'}
+    </nav>`;
+  renderWake();
+}
+
+function renderWake() {
+  $('#cook-wake').textContent = cook.wakeLock ? '💡 요리하는 동안 화면이 꺼지지 않아요' : '';
+}
+
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator) || cook.wakeLock) return;
+  try {
+    cook.wakeLock = await navigator.wakeLock.request('screen');
+    cook.wakeLock.addEventListener('release', () => {
+      cook.wakeLock = null;
+      renderWake();
+    });
+  } catch {
+    cook.wakeLock = null; // 지원하지 않거나 배터리 절약 모드
+  }
+  renderWake();
+}
+
+// 다른 앱에 다녀오면 화면 꺼짐 방지가 풀리므로 다시 요청
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cook.dialog.open) requestWakeLock();
+});
+
+function startTimer(sec) {
+  stopTimer();
+  // 알람 소리는 사용자가 누른 순간에 오디오를 열어둬야 나중에 재생됨
+  try {
+    cook.audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    cook.audio.resume();
+  } catch {
+    cook.audio = null;
+  }
+  cook.timer = { end: Date.now() + sec * 1000, total: sec, interval: setInterval(tickTimer, 250) };
+  tickTimer();
+}
+
+function tickTimer() {
+  const t = cook.timer;
+  const left = Math.max(0, Math.ceil((t.end - Date.now()) / 1000));
+  const bar = $('#cook-timer');
+  bar.hidden = false;
+  bar.classList.toggle('ring', left === 0);
+  $('#cook-timer-text').textContent = left ? `⏱ ${fmtClock(left)}` : '⏰ 시간 끝!';
+  $('#cook-timer-btn').textContent = left ? '취소' : '확인';
+  if (left === 0 && t.interval) {
+    clearInterval(t.interval);
+    t.interval = null;
+    ringAlarm();
+  }
+}
+
+function stopTimer() {
+  if (cook.timer?.interval) clearInterval(cook.timer.interval);
+  cook.timer = null;
+  $('#cook-timer').hidden = true;
+}
+
+function ringAlarm() {
+  navigator.vibrate?.([300, 150, 300, 150, 300]);
+  const ctx = cook.audio;
+  if (!ctx) return;
+  for (let k = 0; k < 3; k++) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const at = ctx.currentTime + k * 0.4;
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.25, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.3);
+  }
+}
+
+function moveCook(delta) {
+  const total = RECIPE[state.dialog.id].steps.length;
+  const next = cook.step + delta;
+  if (next < 0 || next >= total) return;
+  cook.step = next;
+  renderCook();
+}
+
+cook.dialog.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-cook]');
+  if (!btn) return;
+  switch (btn.dataset.cook) {
+    case 'prev': moveCook(-1); break;
+    case 'next': moveCook(1); break;
+    case 'timer': startTimer(Number(btn.dataset.sec)); break;
+    case 'stop-timer': stopTimer(); break;
+    case 'close': cook.dialog.close(); break;
+    case 'done':
+      cook.dialog.close();
+      toast('🎉 완성! 맛있게 드세요.');
+      break;
+  }
+});
+
+cook.dialog.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') moveCook(1);
+  if (e.key === 'ArrowLeft') moveCook(-1);
+});
+
+cook.dialog.addEventListener('close', () => {
+  stopTimer();
+  cook.wakeLock?.release();
+  cook.wakeLock = null;
+});
+
 /* ================= 즐겨찾기 ================= */
 async function refreshFavorites() {
   try {
@@ -413,14 +581,10 @@ async function refreshFavorites() {
     state.favorites = new Map();
     toast(`즐겨찾기를 불러오지 못했어요: ${err.message}`);
   }
-  renderFavCount();
+  $('#fav-count').textContent = state.favorites.size;
   renderResults();
   renderFavorites();
   if (state.dialog) renderRecipe();
-}
-
-function renderFavCount() {
-  $('#fav-count').textContent = state.favorites.size;
 }
 
 async function toggleFavorite() {
@@ -600,6 +764,12 @@ document.addEventListener('click', async (e) => {
       save(LS.servings, state.servings);
       renderRecipe();
       break;
+    case 'cook':
+      openCook();
+      break;
+    case 'share':
+      shareRecipe(id);
+      break;
     case 'toggle-fav':
       el.disabled = true;
       await toggleFavorite();
@@ -638,12 +808,22 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+// 레시피 페이지에서 넘어온 링크: /?recipe=kimchi-fried-rice&servings=2&cook=1
+function openFromLink() {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('recipe');
+  if (!RECIPE[id]) return;
+  openRecipe(id, params.get('servings') || state.servings);
+  if (params.get('cook') === '1') openCook();
+}
+
 /* ================= 시작 ================= */
 async function start() {
   renderSelected();
   renderResults();
   renderFavorites();
   setView('search');
+  openFromLink();
 
   try {
     await Store.init();

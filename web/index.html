@@ -3,8 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>냉장고 퍼먹기</title>
-  <meta name="description" content="냉장고에 있는 재료를 고르면 한식·양식·중식·일식 셰프 레시피를 인분과 칼로리까지 맞춰 추천해 드려요." />
+  <title>냉장고 퍼먹기 – 자취생 냉장고 파먹기 레시피 추천</title>
+  <meta name="description" content="냉장고에 있는 재료를 고르면 지금 만들 수 있는 자취 요리를 추천해 드려요. 한식·양식·중식·일식 54가지 레시피, 종이컵·밥숟가락 계량, 인분별 칼로리까지." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="냉장고 퍼먹기" />
+  <meta property="og:title" content="냉장고 퍼먹기 – 자취생 냉장고 파먹기 레시피 추천" />
+  <meta property="og:description" content="냉장고 속 재료만 체크하면 오늘의 한 끼를 골라드려요." />
+  <meta property="og:locale" content="ko_KR" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -69,6 +74,7 @@
         </div>
 
         <div id="results" hidden>
+          <div id="filter-chips" class="filters" aria-label="조건 필터"></div>
           <div id="cuisine-tabs" class="tabs" aria-label="요리 종류"></div>
 
           <h3 class="result-head">지금 바로 만들 수 있어요 <span id="ready-count" class="count">0</span></h3>
@@ -86,6 +92,11 @@
       <div id="fav-list"></div>
     </section>
   </main>
+
+  <footer class="site-footer wrap">
+    <a href="/recipes">📖 전체 레시피 모아보기</a>
+    <span>칼로리는 대략적인 추정치예요.</span>
+  </footer>
 
   <!-- 레시피 상세 -->
   <dialog id="recipe-dialog" aria-labelledby="recipe-title">
@@ -112,11 +123,24 @@
     </form>
   </dialog>
 
+  <!-- 요리 모드 (전체 화면) -->
+  <dialog id="cook-dialog" class="cook-dialog" aria-label="요리 모드">
+    <div class="cook-inner">
+      <div id="cook-body"></div>
+      <p id="cook-wake" class="cook-wake"></p>
+    </div>
+    <div id="cook-timer" class="cook-timer" role="timer" aria-live="polite" hidden>
+      <span id="cook-timer-text"></span>
+      <button type="button" id="cook-timer-btn" class="cook-timer-btn" data-cook="stop-timer">취소</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/recipe-core.js"></script>
   <script src="js/store.js"></script>
   <script src="js/main.js"></script>
 </body>

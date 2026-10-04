@@ -2,23 +2,32 @@
 
 냉장고에 있는 재료를 고르면 한식·양식·중식·일식 레시피를 추천해 주는 웹입니다.
 인분에 맞춘 계량과 대략적인 칼로리도 함께 보여줍니다.
-빌드 도구 없이 순수 HTML/CSS/JS로 동작하고, 즐겨찾기는 Supabase에 저장합니다.
+순수 HTML/CSS/JS로 동작하고, 즐겨찾기는 Supabase에 저장합니다.
 
 ## 기능
 
 - **재료 고르기 (드롭다운)**
-  - "재료 고르기" 버튼 → 카테고리(육류·해산물·계란/유제품·채소·밥/면/빵·가공식품/반찬·양념/소스) → 체크박스로 재료 선택
+  - "재료 고르기" 버튼 → 카테고리(육류·해산물·계란/유제품·콩/두부류·채소·밥/면/빵·가공식품/반찬·양념/소스) → 체크박스로 재료 선택
   - 재료 검색, 카테고리별 전체 선택, 고른 재료 태그(✕로 빼기)
   - 기본 양념(소금·설탕·간장·식용유·후추)은 목록에 없고 항상 있다고 봄. 레시피에는 "기본"으로 표시
     (`data.js`의 `ALWAYS`에서 관리. 고추장·케첩·전분가루 같은 나머지 양념·소스는 직접 선택)
-- **추천 요리** — 한식 15 · 양식 6 · 중식 6 · 일식 6, 총 33가지
+- **추천 요리** — 한식 28 · 양식 9 · 중식 8 · 일식 9, 총 54가지
   - 지금 바로 만들 수 있는 요리 / 필수 재료가 1~2개만 부족한 요리
-  - 한식 · 양식 · 중식 · 일식 탭으로 거르기
+  - **자취방 맞춤 필터**: ⏱ 10분 컷 · 👌 쉬움 · 🧽 설거지 적게(조리도구 1개) · 🔌 불 없이(전자레인지만) · 🥗 500kcal 이하
+  - 한식 · 양식 · 중식 · 일식 탭, 카드마다 쓰는 조리도구 표시
 - **레시피**
   - 계량은 종이컵 · 밥숟가락 · 티스푼 · 꼬집 · 개 · 줌 단위만 사용 (ml, g 없음)
   - 1~10인분 선택 → 재료 양과 조리 순서 속 계량이 함께 바뀜
-  - 1인분 / 전체 칼로리, 한 끼 권장량(700kcal) 대비 게이지
-  - 요리마다 셰프의 팁
+  - 1인분 / 전체 칼로리, 한 끼 권장량(700kcal) 대비 게이지, 요리마다 셰프의 팁
+  - 🔗 공유: 휴대폰은 공유 창(카톡 등), PC는 링크 복사
+- **👨‍🍳 요리 모드**
+  - 한 단계씩 큰 글씨로 보기 (◀ ▶ 버튼, 키보드 ← →)
+  - 조리 순서 속 "3분", "1분 30초" 같은 시간이 **타이머 버튼**이 됨 → 끝나면 알람 소리 + 진동
+  - 요리하는 동안 **화면이 꺼지지 않음** (Wake Lock 지원 브라우저, https 또는 localhost에서만)
+- **레시피별 페이지** (`/recipe/kimchi-fried-rice` 등, 구글 검색 노출용)
+  - 페이지마다 제목·설명, 카톡/SNS 미리보기(Open Graph), 구글 레시피 구조화 데이터(JSON-LD)
+  - 인분 바꾸기, 공유, "요리 모드로 따라하기", 비슷한 재료로 만드는 요리 추천
+  - 전체 레시피 목록(`/recipes`), `sitemap.xml`, `robots.txt`
 - **즐겨찾기** (Supabase)
   - 이메일 회원가입 / 로그인
   - 레시피를 인분, 그때 고른 재료와 함께 저장
@@ -28,10 +37,12 @@
 
 ```bash
 npm install      # 처음 한 번만
-npm run dev      # → http://localhost:3000
+npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000
 ```
 
-Node.js 없이 `web/index.html`을 더블클릭해서 열어도 동작합니다.
+- `npm run build`만 따로 실행하면 레시피 페이지만 다시 만듭니다. (`web/js/data.js`를 고친 뒤 실행)
+- 만들어지는 파일(`web/recipe/`, `web/recipes.html`, `web/sitemap.xml`, `web/robots.txt`)은 git에 올리지 않습니다. Vercel이 배포할 때마다 새로 만듭니다.
+- `web/index.html`을 더블클릭해서 열어도 재료 선택·추천·요리 모드는 동작합니다. 공유 링크, 레시피 페이지, 화면 꺼짐 방지는 `npm run dev`나 배포된 사이트에서만 동작합니다.
 
 `web/js/config.js`가 비어 있으면 **데모 모드**로 동작합니다. 로그인 없이 즐겨찾기가 이 브라우저(localStorage)에만 저장됩니다.
 
@@ -53,31 +64,52 @@ Node.js 없이 `web/index.html`을 더블클릭해서 열어도 동작합니다.
 ## 배포 (Vercel)
 
 GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으로 배포합니다.
-[`vercel.json`](vercel.json)이 배포 폴더를 `web/`으로 지정합니다. `supabase/`, `package.json` 등은 사이트에 공개되지 않습니다.
+[`vercel.json`](vercel.json)이 배포할 때 `npm run build`를 실행하고, `web/` 폴더를 사이트로 올립니다.
+`/recipe/aglio`처럼 `.html` 없는 주소(cleanUrls)를 씁니다. `supabase/`, `scripts/`, `package.json` 등은 사이트에 공개되지 않습니다.
+
+### 사이트 주소 (검색 노출 · 공유 미리보기에 쓰임)
+
+레시피 페이지의 대표 주소(canonical), 미리보기 이미지 주소, sitemap에는 **사이트의 전체 주소**가 들어갑니다.
+
+- 기본값: Vercel 운영 주소(`https://프로젝트이름.vercel.app`)를 자동으로 씁니다.
+- 도메인을 연결했다면: Vercel 프로젝트 → **Settings → Environment Variables**에 `SITE_URL` = `https://내도메인.com`을 추가하고 다시 배포하세요.
+
+### 구글 검색에 등록하기
+
+1. [Google Search Console](https://search.google.com/search-console)에서 사이트(도메인)를 추가하고 소유권을 확인합니다.
+2. **Sitemaps** 메뉴에 `https://내주소/sitemap.xml`을 제출합니다.
+3. [리치 결과 테스트](https://search.google.com/test/rich-results)에 레시피 페이지 주소를 넣어 "레시피"로 인식되는지 확인합니다.
+
+검색 결과에 실제로 반영되기까지는 보통 며칠에서 몇 주가 걸립니다.
 
 ## 폴더 구조
 
 ```
-package.json           npm run dev (로컬 서버)
-vercel.json            Vercel 배포 설정
-supabase/schema.sql    즐겨찾기 테이블 + RLS 정책 (SQL Editor에서 실행)
-web/                   ← 실제 웹사이트 (이 폴더만 배포됨)
-├─ index.html          화면 뼈대 (재료 드롭다운, 추천 결과, 즐겨찾기, 레시피/로그인 팝업)
-├─ css/style.css       색상 토큰(라이트/다크), 레이아웃, 모바일 규칙(파일 아래쪽)
-└─ js/
-   ├─ config.js        Supabase URL / 키
-   ├─ data.js          재료 · 카테고리 · 레시피(계량 · 칼로리 · 셰프 팁)  ← 데이터는 여기만
-   ├─ store.js         로그인 · 즐겨찾기 (Supabase / 데모 모드)
-   └─ main.js          재료 선택 → 요리 추천 → 레시피 화면 → 즐겨찾기
+package.json            npm run dev / npm run build
+vercel.json             Vercel 배포 설정 (빌드 명령, 배포 폴더, cleanUrls)
+scripts/build.mjs       레시피별 페이지 · 전체 목록 · sitemap · robots 생성기
+supabase/schema.sql     즐겨찾기 테이블 + RLS 정책 (SQL Editor에서 실행)
+web/                    ← 실제 웹사이트 (이 폴더만 배포됨)
+├─ index.html           앱 화면 (재료 드롭다운, 추천·필터, 즐겨찾기, 레시피·요리 모드·로그인 팝업)
+├─ og.png               공유 미리보기 이미지 (1200×630)
+├─ css/style.css        색상 토큰(라이트/다크), 레이아웃, 모바일 규칙
+├─ js/
+│  ├─ config.js         Supabase URL / 키
+│  ├─ data.js           재료 · 카테고리 · 레시피(계량 · 칼로리 · 조리도구 · 셰프 팁)  ← 데이터는 여기만
+│  ├─ recipe-core.js    계량 · 칼로리 · 타이머 계산 (앱 · 레시피 페이지 · 생성기가 같이 씀)
+│  ├─ store.js          로그인 · 즐겨찾기 (Supabase / 데모 모드)
+│  ├─ main.js           앱 동작 (추천 → 필터 → 레시피 → 요리 모드 → 즐겨찾기)
+│  └─ recipe-page.js    레시피 페이지의 인분 바꾸기 · 공유
+└─ (생성됨) recipe/*.html, recipes.html, sitemap.xml, robots.txt
 ```
 
 ## 레시피 추가하기
 
-[`web/js/data.js`](web/js/data.js)의 `RECIPES`에 항목을 넣으면 화면에 바로 반영됩니다.
+[`web/js/data.js`](web/js/data.js)의 `RECIPES`에 항목을 넣고 `npm run build`를 실행하면 앱과 레시피 페이지에 반영됩니다.
 
 ```js
 {
-  id: 'corn-cheese', name: '콘치즈', emoji: '🌽', cuisine: 'western', time: 10, level: 1,
+  id: 'corn-cheese', name: '콘치즈', emoji: '🌽', cuisine: 'western', time: 10, level: 1, tools: ['micro'],
   items: [
     // [재료 id, 1인분 양, 단위, 1인분 kcal, 선택 재료 여부, 메모]
     ['corn', 0.5, '종이컵', 80],
@@ -86,7 +118,7 @@ web/                   ← 실제 웹사이트 (이 폴더만 배포됨)
     ['sugar', 0.5, '밥숟가락', 20, OPT],
   ],
   steps: [
-    // {재료 id} 자리에 인분에 맞춘 양이 들어감
+    // {재료 id} 자리에 인분에 맞춘 양이 들어감. "2분" 같은 시간은 요리 모드에서 타이머 버튼이 됨
     '콘({corn})의 물기를 빼고 마요네즈({mayo}), 설탕({sugar})과 섞는다.',
     '피자치즈({mozz})를 올려 전자레인지에 2분 돌린다.',
   ],
@@ -94,13 +126,14 @@ web/                   ← 실제 웹사이트 (이 폴더만 배포됨)
 },
 ```
 
+- `id`는 레시피 페이지 주소(`/recipe/corn-cheese`)가 되니 영문 소문자와 `-`만 쓰세요.
 - 재료 id는 `INGREDIENTS`에 있어야 합니다. 새 재료(`corn` 등)는 `INGREDIENTS`에 먼저 추가하세요.
+- `tools`: `'pan'` 프라이팬, `'pot'` 냄비, `'micro'` 전자레인지, `'none'` 불 없이. 필터에 쓰입니다.
 - 양이 0이면 인분과 관계없이 단위 글자를 그대로 보여줍니다. (`['pepper', 0, '약간', 0, OPT]`)
 - 칼로리는 일반적인 식품 영양 정보를 바탕으로 한 대략적인 추정치입니다.
 
 ## 다음 단계 아이디어
 
-- 레시피 데이터를 Supabase로 옮기고 사용자가 직접 레시피 등록
-- 하루 식단 기록 (먹은 요리 칼로리 합계)
-- 유통기한 임박 재료를 우선 소진하는 추천
-- 1인분 예상 비용 표시
+- "이것만 사면" 장보기 힌트 (부족한 재료 하나로 열리는 요리 수)
+- "오늘 뭐 먹지?" 랜덤 뽑기
+- 레시피마다 다른 공유 미리보기 이미지

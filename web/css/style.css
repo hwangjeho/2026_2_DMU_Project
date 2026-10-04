@@ -596,3 +596,140 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
   .ing-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
   .ing-kcal { display: none; }
 }
+
+/* ---------- 결과 필터 ---------- */
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.chip-filter {
+  border: 1px dashed var(--border);
+  background: transparent;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+  color: var(--text-sub);
+}
+.chip-filter.on {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+.card-tools { font-size: 0.78rem; color: var(--text-sub); }
+
+/* ---------- 레시피 상세: 공유 · 요리 모드 버튼 ---------- */
+.r-actions { display: flex; gap: 6px; }
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+.primary-btn.cook-start { display: block; width: 100%; margin-bottom: 14px; padding: 12px; font-size: 1rem; text-align: center; text-decoration: none; }
+
+/* ---------- 요리 모드 ---------- */
+.cook-dialog {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+.cook-inner {
+  max-width: 720px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 20px 20px 96px;
+  display: flex;
+  flex-direction: column;
+}
+#cook-body { flex: 1; display: flex; flex-direction: column; }
+.cook-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cook-head .close-btn { position: static; flex: none; }
+.cook-name { margin: 0; color: var(--text-sub); font-weight: 600; }
+.cook-count { margin: 2px 0 0; font-size: 1.1rem; }
+.cook-count strong { font-size: 1.6rem; color: var(--accent); }
+.cook-progress { height: 6px; border-radius: 999px; background: var(--surface-2); margin: 14px 0 28px; overflow: hidden; }
+.cook-progress div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.cook-step { font-size: clamp(1.35rem, 4.5vw, 1.9rem); line-height: 1.6; font-weight: 600; margin: 0 0 24px; }
+.cook-timers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.timer-btn {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.cook-ings { margin-top: auto; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.cook-ings summary { cursor: pointer; font-weight: 600; }
+.cook-ings ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; font-size: 0.92rem; }
+.cook-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 16px; }
+.big { padding: 16px; font-size: 1.1rem; border-radius: 12px; }
+.ghost-btn.big { font-size: 1.05rem; }
+.cook-wake { margin: 12px 0 0; text-align: center; font-size: 0.82rem; color: var(--text-sub); min-height: 1.2em; }
+
+.cook-timer {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 20px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+.cook-timer.ring { background: var(--warn); color: #fff; animation: pulse 0.8s ease-in-out infinite alternate; }
+.cook-timer-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: rgb(255 255 255 / 0.2);
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+@keyframes pulse { to { transform: translateX(-50%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .cook-timer.ring { animation: none; } }
+
+/* ---------- 푸터 ---------- */
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  padding-bottom: 32px;
+  font-size: 0.85rem;
+  color: var(--text-sub);
+}
+.site-footer a { color: var(--accent); font-weight: 600; }
+
+/* ---------- 레시피 페이지 (/recipe/…) · 전체 레시피 (/recipes) ---------- */
+.logo-link { color: inherit; text-decoration: none; }
+a.primary-btn, a.ghost-btn { display: inline-block; text-decoration: none; }
+.header-row > a.primary-btn { flex: none; }
+.breadcrumb { margin-top: 12px; font-size: 0.85rem; color: var(--text-sub); }
+.breadcrumb a { color: var(--text-sub); }
+.recipe-page h1#recipe-title { font-size: 1.6rem; }
+.r-desc { margin: 12px 0 0; color: var(--text-sub); }
+.recipe-page .r-controls { margin-top: 16px; }
+.recipe-page h2 { font-size: 1.05rem; margin: 22px 0 8px; }
+.recipe-page h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+a.card { color: inherit; text-decoration: none; }
+.recipe-index h2 { font-size: 1.1rem; margin: 22px 0 10px; }
+.recipe-index h2:first-of-type { margin-top: 0; }
+
+@media (max-width: 767px) {
+  .cook-inner { padding: 16px 16px 96px; }
+  .cook-nav { grid-template-columns: 1fr 1.6fr; }
+  .r-controls { align-items: stretch; }
+}

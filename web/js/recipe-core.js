@@ -1,0 +1,102 @@
+// 레시피 계산 공통 도구 — 앱 화면(main.js), 레시피 페이지(recipe-page.js),
+// 페이지 생성기(scripts/build.mjs)가 함께 씁니다. data.js 다음에 불러와야 합니다.
+
+const TOOLS = {
+  pan: { name: '프라이팬', emoji: '🍳' },
+  pot: { name: '냄비', emoji: '🍲' },
+  micro: { name: '전자레인지', emoji: '🔌' },
+  none: { name: '불 없이', emoji: '🔪' },
+};
+
+const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
+const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
+const CUISINE = Object.fromEntries(CUISINES.map((c) => [c.id, c]));
+
+// items 배열을 다루기 쉬운 객체로 변환
+RECIPES.forEach((r) => {
+  r.lines = r.items.map(([id, qty, unit, kcal, opt = false, note = '']) => ({ id, qty, unit, kcal, opt, note }));
+});
+
+function info(id) {
+  return ING[id] || ALWAYS[id];
+}
+
+function levelText(level) {
+  return ['', '쉬움', '보통', '어려움'][level];
+}
+
+function toolsText(recipe) {
+  return recipe.tools.map((t) => `${TOOLS[t].emoji} ${TOOLS[t].name}`).join(' · ');
+}
+
+/* ---------- 계량 ---------- */
+const FRAC = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+const NATIVE = ['', '한', '두', '세', '네', '다섯'];
+
+function fmtNumber(n) {
+  const whole = Math.floor(n);
+  const frac = FRAC[+(n - whole).toFixed(2)] || '';
+  return (whole ? String(whole) : '') + frac || '0';
+}
+
+// 1인분 양 × 인분 → "종이컵 1½컵", "밥숟가락 2", "한 꼬집", "3개" …
+function amount(line, servings) {
+  if (!line.qty) return line.unit; // 약간, 넉넉히
+  let q = line.qty * servings;
+  if (line.unit === '꼬집') {
+    q = Math.max(1, Math.round(q));
+    return q < NATIVE.length ? `${NATIVE[q]} 꼬집` : `${q}꼬집`;
+  }
+  const n = fmtNumber(Math.max(0.25, Math.round(q * 4) / 4));
+  if (line.unit === '종이컵') return `종이컵 ${n}컵`;
+  if (line.unit === '밥숟가락' || line.unit === '티스푼') return `${line.unit} ${n}`;
+  return `${n}${line.unit}`;
+}
+
+/* ---------- 칼로리 ---------- */
+// 1인분 칼로리: 필수 재료 + (has로 확인되는) 가진 선택 재료
+function kcalPerServing(recipe, has = () => false) {
+  const sum = recipe.lines.reduce((acc, l) => acc + (!l.opt || has(l.id) ? l.kcal : 0), 0);
+  return Math.round(sum / 10) * 10;
+}
+
+const MEAL_KCAL = 700; // 성인 한 끼 기준 (하루 약 2,000~2,500kcal ÷ 3)
+
+function kcalLevel(kcal) {
+  if (kcal <= 450) return { label: '가벼운 한 끼', cls: 'light' };
+  if (kcal <= 800) return { label: '적당한 한 끼', cls: 'normal' };
+  return { label: '든든한 한 끼 · 고칼로리', cls: 'heavy' };
+}
+
+/* ---------- 조리 순서 ---------- */
+// {재료id} → 인분에 맞춘 양. data-line은 인분을 바꿀 때 다시 계산하는 데 쓰임
+function stepHTML(recipe, step, servings, isMissing = () => false) {
+  return step.replace(/\{(\w+)\}/g, (_, key) => {
+    const i = recipe.lines.findIndex((l) => l.id === key);
+    if (i < 0) return '';
+    const l = recipe.lines[i];
+    return `<b class="${l.opt && isMissing(key) ? 'amt-opt' : 'amt'}" data-line="${i}">${amount(l, servings)}</b>`;
+  });
+}
+
+// 문장 속 시간 → 타이머 후보(초). "1~2분"은 긴 쪽, "1분 30초"는 90초
+function stepTimers(step) {
+  const found = [];
+  const re = /(\d+)(?:\s*~\s*(\d+))?\s*분(?:\s*(\d+)\s*초)?|(\d+)\s*초/g;
+  for (const m of step.replace(/\{\w+\}/g, '').matchAll(re)) {
+    const sec = m[4] ? Number(m[4]) : Number(m[2] || m[1]) * 60 + Number(m[3] || 0);
+    if (sec > 0 && !found.includes(sec)) found.push(sec);
+  }
+  return found;
+}
+
+function fmtDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  if (!m) return `${s}초`;
+  return s ? `${m}분 ${s}초` : `${m}분`;
+}
+
+function fmtClock(sec) {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}

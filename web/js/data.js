@@ -4,7 +4,10 @@
 //   · 단위: 종이컵 / 밥숟가락 / 티스푼 / 꼬집 / 개 · 장 · 줌 · 쪽 · 대 등 (ml, g 같은 단위는 쓰지 않음)
 //   · 양이 0이면 인분과 상관없이 단위 글자 그대로 표시 (예: ['pepper', 0, '약간', 0, OPT])
 //   · steps 안의 {재료 id}는 인분에 맞춘 양으로 바뀜 (예: '간장({soy})' → '간장(밥숟가락 1)')
+//   · tools: 쓰는 조리도구 — 'pan' 프라이팬, 'pot' 냄비, 'micro' 전자레인지, 'none' 불 없이 (필터에 쓰임)
+//   · steps 안의 "3분", "1분 30초" 같은 시간은 요리 모드에서 타이머 버튼이 됨
 // - 칼로리는 일반적인 식품 영양 정보를 바탕으로 한 대략적인 추정치입니다.
+// - 이 파일을 고친 뒤 `npm run build`를 실행하면 레시피별 페이지(web/recipe/)가 다시 만들어집니다.
 
 const OPT = true;
 
@@ -12,6 +15,7 @@ const CATEGORIES = [
   { id: 'meat', name: '육류', emoji: '🥩' },
   { id: 'seafood', name: '해산물', emoji: '🦐' },
   { id: 'egg', name: '계란 · 유제품', emoji: '🥚' },
+  { id: 'bean', name: '콩 · 두부류', emoji: '🥜' },
   { id: 'veg', name: '채소', emoji: '🥬' },
   { id: 'grain', name: '밥 · 면 · 빵', emoji: '🍚' },
   { id: 'processed', name: '가공식품 · 반찬', emoji: '🥫' },
@@ -25,12 +29,20 @@ const INGREDIENTS = [
 
   { id: 'shrimp', name: '냉동새우', emoji: '🦐', cat: 'seafood' },
   { id: 'squid', name: '오징어', emoji: '🦑', cat: 'seafood' },
+  { id: 'laver', name: '김 (김밥김 · 구운김)', emoji: '🟩', cat: 'seafood' },
 
   { id: 'egg', name: '계란', emoji: '🥚', cat: 'egg' },
   { id: 'milk', name: '우유', emoji: '🥛', cat: 'egg' },
   { id: 'cheese', name: '슬라이스 치즈', emoji: '🧀', cat: 'egg' },
   { id: 'mozz', name: '피자치즈', emoji: '🧀', cat: 'egg' },
   { id: 'butter', name: '버터', emoji: '🧈', cat: 'egg' },
+
+  { id: 'tofu', name: '두부', emoji: '⬜', cat: 'bean' },
+  { id: 'softtofu', name: '순두부', emoji: '🥣', cat: 'bean' },
+  { id: 'yubu', name: '유부 (유부초밥용)', emoji: '🟫', cat: 'bean' },
+  { id: 'natto', name: '낫또', emoji: '🥢', cat: 'bean' },
+  { id: 'soymilk', name: '두유', emoji: '🧃', cat: 'bean' },
+  { id: 'beansprout', name: '콩나물', emoji: '🌱', cat: 'bean' },
 
   { id: 'onion', name: '양파', emoji: '🧅', cat: 'veg' },
   { id: 'greenonion', name: '대파', emoji: '🌿', cat: 'veg' },
@@ -39,11 +51,14 @@ const INGREDIENTS = [
   { id: 'carrot', name: '당근', emoji: '🥕', cat: 'veg' },
   { id: 'zucchini', name: '애호박', emoji: '🥒', cat: 'veg' },
   { id: 'cabbage', name: '양배추', emoji: '🥬', cat: 'veg' },
-  { id: 'beansprout', name: '콩나물', emoji: '🌱', cat: 'veg' },
   { id: 'paprika', name: '파프리카', emoji: '🥗', cat: 'veg' },
   { id: 'mushroom', name: '버섯', emoji: '🍄', cat: 'veg' },
   { id: 'tomato', name: '토마토', emoji: '🍅', cat: 'veg' },
   { id: 'chili', name: '청양고추', emoji: '🌶️', cat: 'veg' },
+  { id: 'cucumber', name: '오이', emoji: '🥒', cat: 'veg' },
+  { id: 'spinach', name: '시금치', emoji: '🍃', cat: 'veg' },
+  { id: 'chive', name: '부추', emoji: '🌿', cat: 'veg' },
+  { id: 'radish', name: '무', emoji: '⚪', cat: 'veg' },
 
   { id: 'rice', name: '밥', emoji: '🍚', cat: 'grain' },
   { id: 'ramen', name: '라면', emoji: '🍜', cat: 'grain' },
@@ -53,14 +68,18 @@ const INGREDIENTS = [
   { id: 'bread', name: '식빵', emoji: '🍞', cat: 'grain' },
   { id: 'tteok', name: '떡볶이떡', emoji: '🍡', cat: 'grain' },
   { id: 'flour', name: '부침가루', emoji: '🌾', cat: 'grain' },
+  { id: 'dangmyeon', name: '당면', emoji: '🍜', cat: 'grain' },
+  { id: 'tortilla', name: '또띠아', emoji: '🌮', cat: 'grain' },
 
   { id: 'kimchi', name: '김치', emoji: '🥬', cat: 'processed' },
   { id: 'spam', name: '스팸', emoji: '🥫', cat: 'processed' },
   { id: 'tuna', name: '참치캔', emoji: '🐟', cat: 'processed' },
   { id: 'sausage', name: '비엔나소시지', emoji: '🌭', cat: 'processed' },
   { id: 'bacon', name: '베이컨', emoji: '🥓', cat: 'processed' },
-  { id: 'tofu', name: '두부', emoji: '⬜', cat: 'processed' },
   { id: 'fishcake', name: '어묵', emoji: '🍢', cat: 'processed' },
+  { id: 'ham', name: '햄 (김밥햄 · 슬라이스햄)', emoji: '🍖', cat: 'processed' },
+  { id: 'crabstick', name: '맛살', emoji: '🦀', cat: 'processed' },
+  { id: 'dumpling', name: '냉동만두', emoji: '🥟', cat: 'processed' },
 
   { id: 'gochujang', name: '고추장', emoji: '🌶️', cat: 'sauce' },
   { id: 'doenjang', name: '된장', emoji: '🟤', cat: 'sauce' },
@@ -72,6 +91,7 @@ const INGREDIENTS = [
   { id: 'mayo', name: '마요네즈', emoji: '🥚', cat: 'sauce' },
   { id: 'starch', name: '전분가루', emoji: '🌾', cat: 'sauce' },
   { id: 'tomatosauce', name: '토마토 파스타소스', emoji: '🥫', cat: 'sauce' },
+  { id: 'curry', name: '카레 (가루 · 고형)', emoji: '🍛', cat: 'sauce' },
 ];
 
 // 항상 집에 있다고 보는 것 — 드롭다운에 나오지 않고, 선택하지 않아도 레시피 추천에 쓰임
@@ -96,7 +116,7 @@ const CUISINES = [
 const RECIPES = [
   /* ===================== 한식 ===================== */
   {
-    id: 'kimchi-fried-rice', name: '김치볶음밥', emoji: '🍛', cuisine: 'korean', time: 15, level: 1,
+    id: 'kimchi-fried-rice', name: '김치볶음밥', emoji: '🍛', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
     items: [
       ['rice', 1, '공기', 300],
       ['kimchi', 0.5, '종이컵', 15],
@@ -118,21 +138,21 @@ const RECIPES = [
     tip: '밥은 불을 끈 상태에서 섞어야 눌어붙지 않고 고루 비벼져요. 설탕 조금이 신 김치의 날카로운 맛을 둥글게 잡아줍니다.',
   },
   {
-    id: 'kimchi-stew', name: '김치찌개', emoji: '🍲', cuisine: 'korean', time: 25, level: 2,
+    id: 'kimchi-stew', name: '두부 김치찌개', emoji: '🍲', cuisine: 'korean', time: 25, level: 2, tools: ['pot'],
     items: [
       ['kimchi', 1, '종이컵', 30],
       ['tofu', 0.5, '모', 120],
-      ['greenonion', 0.5, '대', 8],
-      ['gochugaru', 0.5, '밥숟가락', 8],
       ['sugar', 0.25, '밥숟가락', 10],
+      ['oil', 0.5, '밥숟가락', 40],
       ['water', 2, '종이컵', 0],
-      ['pork', 1, '줌', 220, OPT, '손바닥 크기'],
+      ['greenonion', 0.5, '대', 8, OPT],
+      ['gochugaru', 0.5, '밥숟가락', 8, OPT],
       ['tuna', 0.5, '캔', 75, OPT],
       ['garlic', 2, '쪽', 8, OPT],
       ['salt', 0, '약간', 0, OPT],
     ],
     steps: [
-      '냄비에 김치({kimchi})와 돼지고기({pork})를 넣고 중불에서 5분 볶는다.',
+      '냄비에 식용유({oil})를 두르고 김치({kimchi})를 중불에서 5분 볶는다.',
       '물({water})을 붓고 고춧가루({gochugaru}), 설탕({sugar}), 다진 마늘({garlic})을 넣어 15분 끓인다.',
       '두부({tofu})를 숭덩숭덩 썰어 넣는다. 참치({tuna})를 쓴다면 이때 넣는다.',
       '대파({greenonion})를 넣고 5분 더 끓인 뒤, 싱거우면 소금({salt})으로 간을 맞춘다.',
@@ -140,7 +160,51 @@ const RECIPES = [
     tip: '김치는 충분히 볶아야 신맛이 부드러워지고 국물이 깊어져요. 김치 국물 2~3숟가락을 더하면 맛이 확 살아납니다.',
   },
   {
-    id: 'doenjang-stew', name: '된장찌개', emoji: '🍲', cuisine: 'korean', time: 20, level: 2,
+    id: 'pork-kimchi-stew', name: '돼지고기 김치찌개', emoji: '🍲', cuisine: 'korean', time: 30, level: 2, tools: ['pot'],
+    items: [
+      ['pork', 1, '줌', 220, false, '앞다리살 · 목살'],
+      ['kimchi', 1, '종이컵', 30],
+      ['sugar', 0.25, '밥숟가락', 10],
+      ['oil', 0.5, '밥숟가락', 40],
+      ['water', 2, '종이컵', 0],
+      ['greenonion', 0.5, '대', 8, OPT],
+      ['gochugaru', 0.5, '밥숟가락', 8, OPT],
+      ['tofu', 0.5, '모', 120, OPT],
+      ['onion', 0.25, '개', 10, OPT],
+      ['garlic', 2, '쪽', 8, OPT],
+      ['chili', 1, '개', 3, OPT],
+      ['soy', 0.5, '밥숟가락', 4, OPT],
+    ],
+    steps: [
+      '돼지고기({pork})는 한입 크기로, 김치({kimchi})는 큼직하게 썬다.',
+      '냄비에 식용유({oil})를 두르고 돼지고기를 볶다가 겉이 하얗게 익으면 김치와 설탕({sugar})을 넣고 5분 더 볶는다.',
+      '물({water}), 고춧가루({gochugaru}), 다진 마늘({garlic})을 넣고 중불에서 15분 끓인다.',
+      '양파({onion}), 두부({tofu}), 청양고추({chili})를 넣고 5분 끓인 뒤 대파({greenonion})를 올리고, 싱거우면 간장({soy})으로 간을 맞춘다.',
+    ],
+    tip: '돼지고기 기름에 김치를 볶아야 국물이 진해져요. 비계가 붙은 앞다리살이나 목살을 쓰면 훨씬 맛있습니다.',
+  },
+  {
+    id: 'dubu-kimchi', name: '두부김치', emoji: '🍽️', cuisine: 'korean', time: 15, level: 1, tools: ['pot', 'pan'],
+    items: [
+      ['tofu', 0.5, '모', 120],
+      ['kimchi', 1, '종이컵', 30],
+      ['sugar', 0.5, '밥숟가락', 20],
+      ['oil', 0.5, '밥숟가락', 40],
+      ['pork', 0.5, '줌', 110, OPT],
+      ['gochugaru', 0.25, '밥숟가락', 4, OPT],
+      ['greenonion', 0.25, '대', 4, OPT],
+      ['sesameoil', 0.5, '밥숟가락', 40, OPT],
+    ],
+    steps: [
+      '두부({tofu})를 소금 조금 넣은 끓는 물에 3분 데친 뒤 도톰하게 썬다.',
+      '팬에 식용유({oil})를 두르고 돼지고기({pork})를 볶다가 잘게 썬 김치({kimchi}), 설탕({sugar}), 고춧가루({gochugaru})를 넣고 5분 볶는다.',
+      '대파({greenonion})와 참기름({sesameoil})을 넣고 불을 끈다.',
+      '접시에 두부를 둘러 담고 가운데에 볶은 김치를 올린다.',
+    ],
+    tip: '두부는 데쳐야 속까지 따뜻하고 단단해져서 잘 부서지지 않아요. 신 김치일수록 설탕을 조금 더 넣어 균형을 맞추세요.',
+  },
+  {
+    id: 'doenjang-stew', name: '된장찌개', emoji: '🍲', cuisine: 'korean', time: 20, level: 2, tools: ['pot'],
     items: [
       ['doenjang', 1.5, '밥숟가락', 45],
       ['tofu', 0.5, '모', 120],
@@ -162,7 +226,7 @@ const RECIPES = [
     tip: '된장은 오래 끓이면 향이 날아가요. 불 끄기 직전에 된장을 반 숟가락 더 풀면 구수한 향이 살아납니다.',
   },
   {
-    id: 'jeyuk', name: '제육볶음', emoji: '🥩', cuisine: 'korean', time: 25, level: 2,
+    id: 'jeyuk', name: '제육볶음', emoji: '🥩', cuisine: 'korean', time: 25, level: 2, tools: ['pan'],
     items: [
       ['pork', 1.5, '줌', 330, false, '손바닥 크기'],
       ['onion', 0.5, '개', 20],
@@ -187,7 +251,7 @@ const RECIPES = [
     tip: '설탕을 고기에 먼저 버무리면 고기가 훨씬 부드러워져요. 센불로 짧게 볶아야 물이 생기지 않습니다.',
   },
   {
-    id: 'tteokbokki', name: '떡볶이', emoji: '🍢', cuisine: 'korean', time: 20, level: 1,
+    id: 'tteokbokki', name: '떡볶이', emoji: '🍢', cuisine: 'korean', time: 20, level: 1, tools: ['pan'],
     items: [
       ['tteok', 1, '종이컵', 230],
       ['fishcake', 1, '장', 70],
@@ -209,7 +273,7 @@ const RECIPES = [
     tip: '고춧가루를 함께 쓰면 고추장만 쓸 때보다 텁텁함이 줄고 색이 고와져요. 다이어트 중이라면 설탕은 반만 넣어도 충분합니다.',
   },
   {
-    id: 'egg-soup', name: '계란국', emoji: '🥣', cuisine: 'korean', time: 10, level: 1,
+    id: 'egg-soup', name: '계란국', emoji: '🥣', cuisine: 'korean', time: 10, level: 1, tools: ['pot'],
     items: [
       ['egg', 2, '개', 150],
       ['greenonion', 0.5, '대', 8],
@@ -228,7 +292,7 @@ const RECIPES = [
     tip: '계란을 넣고 바로 저으면 국물이 탁해져요. 몽글몽글하게 익은 다음에 한 번만 살살 저어주세요.',
   },
   {
-    id: 'spam-mayo', name: '스팸마요덮밥', emoji: '🍱', cuisine: 'korean', time: 15, level: 1,
+    id: 'spam-mayo', name: '스팸마요덮밥', emoji: '🍱', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
     items: [
       ['rice', 1, '공기', 300],
       ['spam', 0.25, '캔', 150],
@@ -248,7 +312,7 @@ const RECIPES = [
     tip: '스팸을 끓는 물에 10초 데치면 짠맛과 기름기가 빠져 훨씬 담백해져요.',
   },
   {
-    id: 'tuna-mayo', name: '참치마요덮밥', emoji: '🐟', cuisine: 'korean', time: 10, level: 1,
+    id: 'tuna-mayo', name: '참치마요덮밥', emoji: '🐟', cuisine: 'korean', time: 10, level: 1, tools: ['micro'],
     items: [
       ['rice', 1, '공기', 300],
       ['tuna', 1, '캔', 150],
@@ -261,14 +325,15 @@ const RECIPES = [
     ],
     steps: [
       '참치({tuna})는 체에 받쳐 기름을 꾹 짠다.',
-      '참치에 간장({soy}), 설탕({sugar}), 후추({pepper})를 넣고 마른 팬에 1분 볶아 수분을 날린다.',
+      '참치에 간장({soy}), 설탕({sugar}), 후추({pepper})를 넣고 전자레인지에 1분 돌려 수분을 날린다.',
       '양파({onion})를 잘게 다져 찬물에 5분 담가 매운맛을 뺀다.',
-      '밥({rice}) 위에 참치, 양파, 스크램블한 계란({egg})을 올리고 마요네즈({mayo})를 뿌린다.',
+      '계란({egg})은 컵에 풀어 전자레인지에 1분 돌린 뒤 포크로 부숴 스크램블을 만든다.',
+      '밥({rice}) 위에 참치, 양파, 계란을 올리고 마요네즈({mayo})를 뿌린다.',
     ],
-    tip: '참치를 한 번 볶으면 비린내가 날아가고 간이 쏙 배요. 김가루가 있다면 꼭 뿌려보세요.',
+    tip: '참치를 전자레인지에 한 번 돌리면 비린내가 날아가고 간이 쏙 배요. 불 없이 10분이면 끝나는 자취 메뉴예요.',
   },
   {
-    id: 'budae', name: '자취생 부대찌개', emoji: '🥘', cuisine: 'korean', time: 20, level: 2,
+    id: 'budae', name: '자취생 부대찌개', emoji: '🥘', cuisine: 'korean', time: 20, level: 2, tools: ['pot'],
     items: [
       ['ramen', 1, '봉', 500],
       ['spam', 0.25, '캔', 150],
@@ -291,7 +356,7 @@ const RECIPES = [
     tip: '라면 스프는 한 번에 다 넣지 말고 맛을 보며 조금씩 넣으세요. 국물 맛의 중심은 양념장이에요.',
   },
   {
-    id: 'fishcake-stirfry', name: '어묵볶음', emoji: '🍢', cuisine: 'korean', time: 10, level: 1,
+    id: 'fishcake-stirfry', name: '어묵볶음', emoji: '🍢', cuisine: 'korean', time: 10, level: 1, tools: ['pan'],
     items: [
       ['fishcake', 2, '장', 140],
       ['onion', 0.25, '개', 10],
@@ -311,7 +376,7 @@ const RECIPES = [
     tip: '양념에 물을 한 숟가락 섞으면 어묵이 딱딱해지지 않고 촉촉하게 윤기가 나요.',
   },
   {
-    id: 'kimchi-jeon', name: '김치전', emoji: '🥞', cuisine: 'korean', time: 15, level: 1,
+    id: 'kimchi-jeon', name: '김치전', emoji: '🥞', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
     items: [
       ['kimchi', 0.5, '종이컵', 15],
       ['flour', 0.5, '종이컵', 175],
@@ -330,7 +395,7 @@ const RECIPES = [
     tip: '반죽 물은 얼음물을 쓰고 너무 많이 젓지 마세요. 그래야 글루텐이 덜 생겨 바삭하게 부쳐집니다.',
   },
   {
-    id: 'egg-rice', name: '간장계란밥', emoji: '🍳', cuisine: 'korean', time: 5, level: 1,
+    id: 'egg-rice', name: '간장계란밥', emoji: '🍳', cuisine: 'korean', time: 5, level: 1, tools: ['pan'],
     items: [
       ['rice', 1, '공기', 300],
       ['egg', 1, '개', 75],
@@ -349,7 +414,7 @@ const RECIPES = [
     tip: '노른자가 터지지 않은 반숙이어야 노른자가 소스 역할을 해줘요.',
   },
   {
-    id: 'beansprout-soup', name: '콩나물국', emoji: '🥣', cuisine: 'korean', time: 15, level: 1,
+    id: 'beansprout-soup', name: '콩나물국', emoji: '🥣', cuisine: 'korean', time: 15, level: 1, tools: ['pot'],
     items: [
       ['beansprout', 1, '줌', 15],
       ['garlic', 1, '쪽', 4],
@@ -369,7 +434,7 @@ const RECIPES = [
     tip: '뚜껑은 처음부터 덮든지 아예 열어두든지 하나만 정하세요. 중간에 열면 비린내가 납니다.',
   },
   {
-    id: 'bibim-noodle', name: '비빔국수', emoji: '🍜', cuisine: 'korean', time: 10, level: 1,
+    id: 'bibim-noodle', name: '비빔국수', emoji: '🍜', cuisine: 'korean', time: 10, level: 1, tools: ['pot'],
     items: [
       ['somen', 1, '줌', 320, false, '500원 동전 굵기'],
       ['gochujang', 1, '밥숟가락', 40],
@@ -389,7 +454,7 @@ const RECIPES = [
     tip: '면을 찬물에 비벼 헹궈야 겉의 전분이 빠져 쫄깃해져요. 양념장은 미리 만들어 두면 맛이 더 어우러집니다.',
   },
   {
-    id: 'sausage-veg', name: '소시지야채볶음', emoji: '🌭', cuisine: 'korean', time: 15, level: 1,
+    id: 'sausage-veg', name: '소시지야채볶음', emoji: '🌭', cuisine: 'korean', time: 15, level: 1, tools: ['pot', 'pan'],
     items: [
       ['sausage', 1, '줌', 180],
       ['onion', 0.25, '개', 10],
@@ -407,10 +472,237 @@ const RECIPES = [
     ],
     tip: '소시지를 한 번 데치면 기름기가 빠지고 소스가 겉에 더 잘 묻어요.',
   },
+  {
+    id: 'sundubu', name: '순두부찌개', emoji: '🍲', cuisine: 'korean', time: 20, level: 2, tools: ['pot'],
+    items: [
+      ['softtofu', 1, '봉', 170],
+      ['gochugaru', 1, '밥숟가락', 15],
+      ['oil', 1, '밥숟가락', 80],
+      ['soy', 0.5, '밥숟가락', 4],
+      ['water', 1, '종이컵', 0],
+      ['garlic', 2, '쪽', 8, OPT],
+      ['greenonion', 0.5, '대', 8, OPT],
+      ['egg', 1, '개', 75, OPT],
+      ['pork', 0.5, '줌', 110, OPT],
+      ['shrimp', 5, '마리', 50, OPT],
+      ['onion', 0.25, '개', 10, OPT],
+      ['salt', 0, '약간', 0, OPT],
+    ],
+    steps: [
+      '냄비에 식용유({oil}), 송송 썬 대파({greenonion}), 다진 마늘({garlic})을 넣고 약불에서 볶는다.',
+      '돼지고기({pork})나 새우({shrimp}), 양파({onion})를 넣고 볶다가 고춧가루({gochugaru})를 넣고 30초 더 볶아 고추기름을 낸다.',
+      '물({water})과 간장({soy})을 넣고 끓으면 순두부({softtofu})를 숟가락으로 큼직하게 떠 넣는다.',
+      '5분 끓인 뒤 소금({salt})으로 간하고, 계란({egg})을 깨 넣고 불을 끈다.',
+    ],
+    tip: '고춧가루를 기름에 먼저 볶는 게 식당 맛의 비결이에요. 순두부는 크게 떠 넣어야 부드러운 식감이 살아요.',
+  },
+  {
+    id: 'dubu-jorim', name: '두부조림', emoji: '🥘', cuisine: 'korean', time: 20, level: 1, tools: ['pan'],
+    items: [
+      ['tofu', 0.5, '모', 120],
+      ['soy', 1.5, '밥숟가락', 12],
+      ['gochugaru', 0.5, '밥숟가락', 8],
+      ['sugar', 0.5, '밥숟가락', 20],
+      ['oil', 1, '밥숟가락', 80],
+      ['water', 0.25, '종이컵', 0],
+      ['garlic', 1, '쪽', 4, OPT],
+      ['onion', 0.25, '개', 10, OPT],
+      ['greenonion', 0.25, '대', 4, OPT],
+      ['sesameoil', 0.25, '밥숟가락', 20, OPT],
+    ],
+    steps: [
+      '두부({tofu})를 손가락 한 마디 두께로 썰어 키친타월로 물기를 닦는다.',
+      '팬에 식용유({oil})를 두르고 두부를 앞뒤로 노릇하게 굽는다.',
+      '간장({soy}), 고춧가루({gochugaru}), 설탕({sugar}), 다진 마늘({garlic}), 물({water})을 섞어 양념장을 만든다.',
+      '두부 위에 채썬 양파({onion})와 양념장을 끼얹고 중약불에서 5분 조린 뒤 대파({greenonion}), 참기름({sesameoil})을 올린다.',
+    ],
+    tip: '두부를 먼저 노릇하게 구워야 조려도 부서지지 않고 양념이 겉에 잘 붙어요.',
+  },
+  {
+    id: 'soymilk-noodle', name: '두유 콩국수', emoji: '🍜', cuisine: 'korean', time: 10, level: 1, tools: ['pot'],
+    items: [
+      ['somen', 1, '줌', 320, false, '500원 동전 굵기'],
+      ['soymilk', 1.5, '종이컵', 150, false, '무가당이면 더 좋음'],
+      ['salt', 1, '꼬집', 0],
+      ['cucumber', 0.25, '개', 5, OPT],
+      ['tomato', 0.5, '개', 15, OPT],
+      ['sugar', 0, '약간', 0, OPT],
+    ],
+    steps: [
+      '소면({somen})을 3분 삶아 찬물에 박박 비벼 헹군다.',
+      '차갑게 둔 두유({soymilk})에 소금({salt})을 넣어 간한다. 단맛을 좋아하면 설탕({sugar})을 조금 넣는다.',
+      '그릇에 면을 담고 두유를 부은 뒤 채썬 오이({cucumber})와 토마토({tomato})를 올린다.',
+    ],
+    tip: '두유는 꼭 차갑게 해서 쓰세요. 얼음 몇 조각을 띄우면 콩국수 집 느낌이 납니다.',
+  },
+  {
+    id: 'dumpling-soup', name: '만둣국', emoji: '🥟', cuisine: 'korean', time: 15, level: 1, tools: ['pot'],
+    items: [
+      ['dumpling', 6, '개', 300],
+      ['greenonion', 0.5, '대', 8],
+      ['soy', 0.5, '밥숟가락', 4],
+      ['salt', 1, '꼬집', 0],
+      ['water', 2.5, '종이컵', 0],
+      ['garlic', 1, '쪽', 4, OPT],
+      ['egg', 1, '개', 75, OPT],
+      ['tteok', 0.5, '종이컵', 115, OPT, '떡만둣국'],
+      ['laver', 1, '장', 10, OPT],
+    ],
+    steps: [
+      '냄비에 물({water})과 다진 마늘({garlic})을 넣고 끓인다.',
+      '끓으면 냉동만두({dumpling})와 떡({tteok})을 넣고 만두가 떠오를 때까지 5분 끓인다.',
+      '간장({soy}), 소금({salt})으로 간하고 풀어둔 계란({egg})을 둘러 붓는다.',
+      '대파({greenonion})를 넣고 그릇에 담아 김({laver})을 부숴 올린다.',
+    ],
+    tip: '만두는 꼭 끓는 물에 넣어야 피가 풀어지지 않아요. 떡은 물에 10분 불려두면 금방 익습니다.',
+  },
+  {
+    id: 'gimbap', name: '김밥', emoji: '🍙', cuisine: 'korean', time: 30, level: 2, tools: ['pan'],
+    items: [
+      ['rice', 1, '공기', 300],
+      ['laver', 2, '장', 20],
+      ['salt', 1, '꼬집', 0],
+      ['sesameoil', 0.5, '밥숟가락', 40, OPT],
+      ['ham', 1, '줄', 50, OPT],
+      ['egg', 1, '개', 75, OPT],
+      ['crabstick', 1, '줄', 30, OPT],
+      ['cucumber', 0.25, '개', 5, OPT],
+      ['spinach', 1, '줌', 10, OPT],
+      ['carrot', 0.25, '개', 10, OPT],
+      ['tuna', 0.5, '캔', 75, OPT],
+      ['mayo', 0.5, '밥숟가락', 40, OPT],
+      ['oil', 0.5, '밥숟가락', 40, OPT],
+    ],
+    steps: [
+      '밥({rice})에 참기름({sesameoil}), 소금({salt})을 넣고 밥알이 으깨지지 않게 섞는다.',
+      '계란({egg})은 도톰하게 부쳐 길게 썰고, 햄({ham})·맛살({crabstick})·채썬 당근({carrot})은 식용유({oil})에 살짝 볶는다.',
+      '시금치({spinach})는 끓는 물에 10초 데쳐 물기를 짜고, 오이({cucumber})는 길게 썬다. 참치({tuna})는 기름을 빼고 마요네즈({mayo})와 섞는다.',
+      '김({laver})의 거친 면에 밥을 얇게 펴고 재료를 올린 뒤 앞에서부터 꾹꾹 눌러 만다.',
+      '칼에 참기름을 살짝 바르고 한입 크기로 썬다.',
+    ],
+    tip: '밥은 김의 ⅔만 덮고 위쪽은 비워두세요. 그래야 끝이 잘 붙고 옆구리가 터지지 않아요.',
+  },
+  {
+    id: 'japchae', name: '잡채', emoji: '🍝', cuisine: 'korean', time: 40, level: 3, tools: ['pot', 'pan'],
+    items: [
+      ['dangmyeon', 1, '줌', 175],
+      ['onion', 0.25, '개', 10],
+      ['carrot', 0.25, '개', 10],
+      ['soy', 2, '밥숟가락', 16],
+      ['sugar', 1, '밥숟가락', 40],
+      ['sesameoil', 1, '밥숟가락', 80],
+      ['oil', 1, '밥숟가락', 80],
+      ['pork', 0.5, '줌', 110, OPT],
+      ['spinach', 1, '줌', 10, OPT],
+      ['mushroom', 1, '줌', 10, OPT],
+      ['paprika', 0.5, '개', 15, OPT],
+      ['garlic', 1, '쪽', 4, OPT],
+      ['egg', 1, '개', 75, OPT, '지단용'],
+    ],
+    steps: [
+      '당면({dangmyeon})을 미지근한 물에 30분 불린다.',
+      '양파({onion}), 당근({carrot}), 파프리카({paprika}), 버섯({mushroom}), 돼지고기({pork})는 가늘게 채썰어 식용유({oil})에 각각 볶는다. 시금치({spinach})는 살짝 데친다.',
+      '끓는 물에 불린 당면을 6분 삶아 건진다.',
+      '팬에 당면, 간장({soy}), 설탕({sugar}), 다진 마늘({garlic})을 넣고 2분 볶아 간이 배게 한다.',
+      '볶은 재료를 모두 넣고 참기름({sesameoil})을 둘러 버무린다. 계란({egg})은 얇게 부쳐 채썰어 올린다.',
+    ],
+    tip: '당면을 양념과 함께 팬에서 한 번 볶아야 간이 속까지 배고 잘 불지 않아요.',
+  },
+  {
+    id: 'gyeran-jjim', name: '전자레인지 계란찜', emoji: '🥚', cuisine: 'korean', time: 5, level: 1, tools: ['micro'],
+    items: [
+      ['egg', 2, '개', 150],
+      ['water', 0.5, '종이컵', 0],
+      ['salt', 1, '꼬집', 0],
+      ['greenonion', 0.25, '대', 4, OPT],
+      ['sesameoil', 0.25, '밥숟가락', 20, OPT],
+    ],
+    steps: [
+      '계란({egg})에 물({water}), 소금({salt})을 넣고 곱게 푼다.',
+      '전자레인지용 그릇에 담고 랩을 씌운 뒤 젓가락으로 구멍을 2~3개 뚫는다.',
+      '전자레인지에 1분 돌린 뒤 꺼내서 한 번 저어준다.',
+      '1분 30초 더 돌리고 대파({greenonion})와 참기름({sesameoil})을 올린다.',
+    ],
+    tip: '한 번에 오래 돌리면 넘치고 질겨져요. 중간에 한 번 저어주는 게 부드러운 계란찜의 비결이에요. 2인분 이상이면 30초씩 더 돌리세요.',
+  },
+  {
+    id: 'beef-radish-soup', name: '소고기뭇국', emoji: '🥣', cuisine: 'korean', time: 30, level: 2, tools: ['pot'],
+    items: [
+      ['beef', 0.5, '줌', 110, false, '국거리'],
+      ['radish', 1, '토막', 20, false, '손바닥만 한 크기'],
+      ['garlic', 1, '쪽', 4],
+      ['soy', 1, '밥숟가락', 8],
+      ['sesameoil', 0.5, '밥숟가락', 40],
+      ['salt', 1, '꼬집', 0],
+      ['water', 2.5, '종이컵', 0],
+      ['greenonion', 0.25, '대', 4, OPT],
+    ],
+    steps: [
+      '무({radish})는 납작하게 썰고 소고기({beef})는 한입 크기로 썬다.',
+      '냄비에 참기름({sesameoil})을 두르고 소고기를 볶다가 무를 넣고 2분 더 볶는다.',
+      '물({water})을 붓고 20분 끓이며 거품을 걷어낸다.',
+      '다진 마늘({garlic}), 간장({soy}), 소금({salt})으로 간하고 대파({greenonion})를 넣는다.',
+    ],
+    tip: '무를 고기와 함께 참기름에 먼저 볶으면 국물이 훨씬 달고 구수해져요.',
+  },
+  {
+    id: 'buchu-jeon', name: '부추전', emoji: '🥞', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
+    items: [
+      ['chive', 1, '줌', 15],
+      ['flour', 0.5, '종이컵', 175],
+      ['water', 0.5, '종이컵', 0],
+      ['oil', 1.5, '밥숟가락', 120],
+      ['onion', 0.25, '개', 10, OPT],
+      ['chili', 1, '개', 3, OPT],
+      ['squid', 0.25, '마리', 40, OPT],
+      ['shrimp', 5, '마리', 50, OPT],
+    ],
+    steps: [
+      '부추({chive})는 손가락 길이로 썰고 양파({onion}), 청양고추({chili})는 채썬다.',
+      '부침가루({flour})와 찬물({water})을 섞고, 채소와 잘게 썬 오징어({squid})나 새우({shrimp})를 넣어 버무린다.',
+      '팬에 식용유({oil})를 넉넉히 두르고 반죽을 얇게 펴 중불에서 앞뒤로 바삭하게 부친다.',
+    ],
+    tip: '반죽은 부추를 겨우 묶어줄 만큼만 적게 넣어야 바삭해요. 간장에 식초를 조금 섞은 양념장을 곁들이세요.',
+  },
+  {
+    id: 'oi-muchim', name: '오이무침', emoji: '🥒', cuisine: 'korean', time: 15, level: 1, tools: ['none'],
+    items: [
+      ['cucumber', 1, '개', 20],
+      ['gochugaru', 0.5, '밥숟가락', 8],
+      ['vinegar', 1, '밥숟가락', 0],
+      ['sugar', 0.5, '밥숟가락', 20],
+      ['salt', 1, '꼬집', 0],
+      ['garlic', 1, '쪽', 4, OPT],
+      ['onion', 0.25, '개', 10, OPT],
+      ['sesameoil', 0.25, '밥숟가락', 20, OPT],
+    ],
+    steps: [
+      '오이({cucumber})를 반달 모양으로 얇게 썰어 소금({salt})에 10분 절인 뒤 물기를 꼭 짠다.',
+      '고춧가루({gochugaru}), 식초({vinegar}), 설탕({sugar}), 다진 마늘({garlic})을 섞어 양념을 만든다.',
+      '오이와 채썬 양파({onion})를 양념에 버무리고 참기름({sesameoil})을 두른다.',
+    ],
+    tip: '오이를 절여 물기를 빼야 양념이 묽어지지 않아요. 먹기 직전에 무쳐야 아삭합니다.',
+  },
+  {
+    id: 'spinach-namul', name: '시금치나물', emoji: '🥬', cuisine: 'korean', time: 10, level: 1, tools: ['pot'],
+    items: [
+      ['spinach', 2, '줌', 20],
+      ['garlic', 1, '쪽', 4],
+      ['sesameoil', 0.5, '밥숟가락', 40],
+      ['salt', 1, '꼬집', 0],
+      ['soy', 0.25, '밥숟가락', 2, OPT],
+    ],
+    steps: [
+      '끓는 물에 소금을 조금 넣고 시금치({spinach})를 뿌리부터 넣어 30초만 데친다.',
+      '찬물에 헹궈 물기를 꼭 짜고 먹기 좋게 썬다.',
+      '다진 마늘({garlic}), 소금({salt}), 간장({soy}), 참기름({sesameoil})을 넣고 조물조물 무친다.',
+    ],
+    tip: '시금치는 30초면 충분해요. 오래 데치면 물러지고 색이 탁해집니다.',
+  },
 
   /* ===================== 양식 ===================== */
   {
-    id: 'aglio', name: '알리오올리오', emoji: '🍝', cuisine: 'western', time: 15, level: 2,
+    id: 'aglio', name: '알리오올리오', emoji: '🍝', cuisine: 'western', time: 15, level: 2, tools: ['pot', 'pan'],
     items: [
       ['pasta', 1, '줌', 350, false, '500원 동전 굵기'],
       ['garlic', 5, '쪽', 20],
@@ -431,7 +723,7 @@ const RECIPES = [
     tip: '마늘은 차가운 기름에서부터 약불로 익혀야 타지 않고 향이 기름에 배어요. 면수의 전분이 오일 소스를 크리미하게 만들어 줍니다.',
   },
   {
-    id: 'cream-pasta', name: '우유 크림파스타', emoji: '🍝', cuisine: 'western', time: 20, level: 2,
+    id: 'cream-pasta', name: '우유 크림파스타', emoji: '🍝', cuisine: 'western', time: 20, level: 2, tools: ['pot', 'pan'],
     items: [
       ['pasta', 1, '줌', 350, false, '500원 동전 굵기'],
       ['milk', 1, '종이컵', 115],
@@ -455,7 +747,7 @@ const RECIPES = [
     tip: '우유는 센불에서 끓이면 분리되니 약불을 지켜주세요. 슬라이스 치즈가 생크림 없이도 소스를 걸쭉하게 잡아주는 비밀 재료예요.',
   },
   {
-    id: 'tomato-pasta', name: '토마토 파스타', emoji: '🍅', cuisine: 'western', time: 20, level: 1,
+    id: 'tomato-pasta', name: '토마토 파스타', emoji: '🍅', cuisine: 'western', time: 20, level: 1, tools: ['pot', 'pan'],
     items: [
       ['pasta', 1, '줌', 350, false, '500원 동전 굵기'],
       ['tomatosauce', 0.5, '종이컵', 70],
@@ -477,7 +769,7 @@ const RECIPES = [
     tip: '시판 소스에 생토마토를 하나만 더해도 맛이 훨씬 신선해져요. 면수는 소스가 면에 착 달라붙게 해줍니다.',
   },
   {
-    id: 'french-toast', name: '프렌치토스트', emoji: '🍞', cuisine: 'western', time: 10, level: 1,
+    id: 'french-toast', name: '프렌치토스트', emoji: '🍞', cuisine: 'western', time: 10, level: 1, tools: ['pan'],
     items: [
       ['bread', 2, '장', 200],
       ['egg', 1, '개', 75],
@@ -494,7 +786,7 @@ const RECIPES = [
     tip: '소금 한 꼬집이 단맛을 더 또렷하게 살려줘요. 센불은 겉만 타니 약불에서 천천히 구우세요.',
   },
   {
-    id: 'omelette', name: '치즈 오믈렛', emoji: '🍳', cuisine: 'western', time: 10, level: 2,
+    id: 'omelette', name: '치즈 오믈렛', emoji: '🍳', cuisine: 'western', time: 10, level: 2, tools: ['pan'],
     items: [
       ['egg', 3, '개', 225],
       ['butter', 1, '밥숟가락', 75],
@@ -514,7 +806,7 @@ const RECIPES = [
     tip: '불이 세면 겉이 질겨져요. 윗면이 아직 촉촉할 때 접어야 속이 부드럽습니다.',
   },
   {
-    id: 'bacon-potato', name: '베이컨 감자볶음', emoji: '🥔', cuisine: 'western', time: 20, level: 1,
+    id: 'bacon-potato', name: '베이컨 감자볶음', emoji: '🥔', cuisine: 'western', time: 20, level: 1, tools: ['micro', 'pan'],
     items: [
       ['potato', 1, '개', 110],
       ['bacon', 2, '줄', 80],
@@ -532,10 +824,71 @@ const RECIPES = [
     ],
     tip: '감자를 자주 뒤집지 않는 게 핵심이에요. 한 면이 충분히 노릇해질 때까지 기다려 주세요.',
   },
+  {
+    id: 'ham-cheese-toast', name: '햄치즈 토스트', emoji: '🥪', cuisine: 'western', time: 10, level: 1, tools: ['pan'],
+    items: [
+      ['bread', 2, '장', 200],
+      ['ham', 2, '장', 60],
+      ['cheese', 1, '장', 60],
+      ['butter', 1, '밥숟가락', 75],
+      ['egg', 1, '개', 75, OPT],
+      ['milk', 0.25, '종이컵', 29, OPT],
+      ['sugar', 0, '약간', 0, OPT],
+    ],
+    steps: [
+      '식빵({bread}) 사이에 햄({ham})과 치즈({cheese})를 넣는다.',
+      '계란({egg})과 우유({milk})를 섞은 물이 있으면 샌드위치 겉면을 살짝 적신다.',
+      '약불에 버터({butter})를 녹이고 뒤집개로 눌러가며 앞뒤로 노릇하게 굽는다.',
+      '반으로 잘라 취향에 따라 설탕({sugar})을 뿌린다.',
+    ],
+    tip: '약불에서 뚜껑을 덮고 구우면 겉은 바삭하고 속 치즈는 쭉 늘어나요.',
+  },
+  {
+    id: 'tortilla-pizza', name: '또띠아 피자', emoji: '🍕', cuisine: 'western', time: 15, level: 1, tools: ['pan'],
+    items: [
+      ['tortilla', 1, '장', 150],
+      ['tomatosauce', 0.25, '종이컵', 35],
+      ['mozz', 1, '줌', 90],
+      ['ham', 2, '장', 60, OPT],
+      ['sausage', 0.5, '줌', 90, OPT],
+      ['onion', 0.25, '개', 10, OPT],
+      ['paprika', 0.25, '개', 8, OPT],
+      ['mushroom', 1, '줌', 10, OPT],
+    ],
+    steps: [
+      '또띠아({tortilla})에 파스타소스({tomatosauce})를 얇게 펴 바른다.',
+      '햄({ham}), 소시지({sausage}), 양파({onion}), 파프리카({paprika}), 버섯({mushroom})을 잘게 썰어 올린다.',
+      '피자치즈({mozz})를 듬뿍 올린다.',
+      '약불 팬에서 뚜껑을 덮고 7분, 또는 에어프라이어 180도에서 6분 굽는다.',
+    ],
+    tip: '토핑은 물기가 적은 것으로 조금만 올려야 또띠아가 눅눅해지지 않고 바삭해요.',
+  },
+  {
+    id: 'potato-soup', name: '감자 수프', emoji: '🥣', cuisine: 'western', time: 25, level: 2, tools: ['pot'],
+    items: [
+      ['potato', 1, '개', 110],
+      ['onion', 0.5, '개', 20],
+      ['milk', 1, '종이컵', 115],
+      ['butter', 1, '밥숟가락', 75],
+      ['water', 0.5, '종이컵', 0],
+      ['salt', 1, '꼬집', 0],
+      ['cheese', 1, '장', 60, OPT],
+      ['bread', 1, '장', 100, OPT, '곁들임'],
+      ['pepper', 0, '약간', 0, OPT],
+    ],
+    steps: [
+      '감자({potato})와 양파({onion})를 얇게 썬다.',
+      '냄비에 버터({butter})를 녹이고 양파를 갈색이 될 때까지 약불로 볶다가 감자를 넣는다.',
+      '물({water})을 붓고 감자가 으깨질 만큼 10분 익힌다.',
+      '포크로 감자를 으깨고 우유({milk}), 치즈({cheese})를 넣어 약불에서 걸쭉해질 때까지 저어준다.',
+      '소금({salt}), 후추({pepper})로 간하고 구운 식빵({bread})을 곁들인다.',
+    ],
+    tip: '믹서가 없어도 감자를 충분히 익혀 으깨면 부드러워요. 양파를 오래 볶을수록 단맛이 깊어집니다.',
+  },
 
   /* ===================== 중식 ===================== */
   {
-    id: 'tomato-egg', name: '토마토달걀볶음', emoji: '🍅', cuisine: 'chinese', time: 10, level: 1,
+    id: 'tomato-egg', name: '토마토달걀볶음', emoji: '🍅', cuisine: 'chinese', time: 10, level: 1, tools: ['pan'],
     items: [
       ['tomato', 1, '개', 30],
       ['egg', 2, '개', 150],
@@ -554,7 +907,7 @@ const RECIPES = [
     tip: '계란은 완전히 익히지 말고 촉촉할 때 꺼내세요. 토마토 즙과 만나면서 마저 익습니다.',
   },
   {
-    id: 'egg-fried-rice', name: '중식 계란볶음밥', emoji: '🍚', cuisine: 'chinese', time: 10, level: 1,
+    id: 'egg-fried-rice', name: '중식 계란볶음밥', emoji: '🍚', cuisine: 'chinese', time: 10, level: 1, tools: ['pan'],
     items: [
       ['rice', 1, '공기', 300],
       ['egg', 1, '개', 75],
@@ -577,7 +930,7 @@ const RECIPES = [
     tip: '찬밥이나 식힌 밥을 써야 밥알이 고슬고슬해요. 갓 지은 밥이라면 접시에 넓게 펼쳐 김을 먼저 날려주세요.',
   },
   {
-    id: 'mapo-tofu', name: '자취생 마파두부', emoji: '🌶️', cuisine: 'chinese', time: 20, level: 2,
+    id: 'mapo-tofu', name: '자취생 마파두부', emoji: '🌶️', cuisine: 'chinese', time: 20, level: 2, tools: ['pot', 'pan'],
     items: [
       ['tofu', 0.5, '모', 120],
       ['greenonion', 0.5, '대', 8],
@@ -602,7 +955,7 @@ const RECIPES = [
     tip: '중식 두반장 대신 된장과 고춧가루로 집에서 비슷한 맛을 낼 수 있어요. 고춧가루는 반드시 약불에서 볶아야 타지 않습니다.',
   },
   {
-    id: 'shrimp-oyster', name: '새우 굴소스 채소볶음', emoji: '🦐', cuisine: 'chinese', time: 15, level: 1,
+    id: 'shrimp-oyster', name: '새우 굴소스 채소볶음', emoji: '🦐', cuisine: 'chinese', time: 15, level: 1, tools: ['pan'],
     items: [
       ['shrimp', 8, '마리', 80],
       ['cabbage', 1, '줌', 10],
@@ -624,7 +977,7 @@ const RECIPES = [
     tip: '중식 볶음은 불 세기가 생명이에요. 재료를 미리 다 썰어두고 센불에서 2~3분 안에 끝내세요.',
   },
   {
-    id: 'jjamppong-ramen', name: '짬뽕라면', emoji: '🍜', cuisine: 'chinese', time: 15, level: 2,
+    id: 'jjamppong-ramen', name: '짬뽕라면', emoji: '🍜', cuisine: 'chinese', time: 15, level: 2, tools: ['pot'],
     items: [
       ['ramen', 1, '봉', 500],
       ['cabbage', 1, '줌', 10],
@@ -647,7 +1000,7 @@ const RECIPES = [
     tip: '채소를 센불에 볶아 불향을 입히는 게 짬뽕 맛의 핵심이에요. 스프를 다 넣으면 짜니 ⅔만 넣어보세요.',
   },
   {
-    id: 'gochu-japchae', name: '고추잡채', emoji: '🌶️', cuisine: 'chinese', time: 20, level: 2,
+    id: 'gochu-japchae', name: '고추잡채', emoji: '🌶️', cuisine: 'chinese', time: 20, level: 2, tools: ['pan'],
     items: [
       ['pork', 1, '줌', 220, false, '손바닥 크기'],
       ['paprika', 1, '개', 30],
@@ -667,10 +1020,46 @@ const RECIPES = [
     ],
     tip: '고기에 전분을 묻혀 볶으면 겉이 코팅돼 육즙이 빠지지 않아요. 채소는 아삭함이 남도록 짧게 볶으세요.',
   },
+  {
+    id: 'chive-egg', name: '부추계란볶음', emoji: '🍳', cuisine: 'chinese', time: 10, level: 1, tools: ['pan'],
+    items: [
+      ['chive', 1, '줌', 15],
+      ['egg', 2, '개', 150],
+      ['oil', 1, '밥숟가락', 80],
+      ['salt', 1, '꼬집', 0],
+      ['garlic', 1, '쪽', 4, OPT],
+      ['oyster', 0.5, '밥숟가락', 8, OPT],
+    ],
+    steps: [
+      '부추({chive})를 손가락 길이로 썬다.',
+      '계란({egg})에 소금({salt})을 넣고 풀어, 식용유({oil})를 두른 팬에서 크게 휘저어 반쯤 익으면 덜어낸다.',
+      '같은 팬에 다진 마늘({garlic})과 부추를 넣고 센불에서 20초만 볶는다.',
+      '계란을 다시 넣고 굴소스({oyster})를 넣어 재빨리 섞는다.',
+    ],
+    tip: '부추는 금방 숨이 죽으니 센불에 짧게 볶으세요. 중국 가정식 부추계란볶음의 핵심은 속도예요.',
+  },
+  {
+    id: 'gun-mandu', name: '군만두', emoji: '🥟', cuisine: 'chinese', time: 10, level: 1, tools: ['pan'],
+    items: [
+      ['dumpling', 6, '개', 300],
+      ['oil', 1, '밥숟가락', 80],
+      ['water', 3, '밥숟가락', 0],
+      ['soy', 1, '밥숟가락', 8, OPT, '찍어 먹는 장'],
+      ['vinegar', 1, '밥숟가락', 0, OPT],
+      ['gochugaru', 0.25, '밥숟가락', 4, OPT],
+    ],
+    steps: [
+      '팬에 식용유({oil})를 두르고 냉동만두({dumpling})를 올려 중불에서 바닥이 노릇해질 때까지 굽는다.',
+      '물({water})을 붓고 뚜껑을 덮어 3분간 쪄낸다.',
+      '뚜껑을 열고 물기가 날아갈 때까지 1~2분 더 구워 바닥을 바삭하게 만든다.',
+      '간장({soy}), 식초({vinegar}), 고춧가루({gochugaru})를 섞어 찍어 먹는다.',
+    ],
+    tip: '굽고, 찌고, 다시 굽는 순서가 바닥은 바삭하고 속은 촉촉한 교자 스타일의 비법이에요.',
+  },
 
   /* ===================== 일식 ===================== */
   {
-    id: 'oyakodon', name: '오야코동', emoji: '🍗', cuisine: 'japanese', time: 20, level: 2,
+    id: 'oyakodon', name: '오야코동', emoji: '🍗', cuisine: 'japanese', time: 20, level: 2, tools: ['pan'],
     items: [
       ['rice', 1, '공기', 300],
       ['chicken', 1, '줌', 150, false, '한입 크기'],
@@ -690,7 +1079,7 @@ const RECIPES = [
     tip: '계란은 흰자와 노른자가 덜 섞이게 가볍게만 풀어야 마블 무늬가 살아요. 반숙일 때 불을 끄는 게 포인트입니다.',
   },
   {
-    id: 'gyudon', name: '규동', emoji: '🥩', cuisine: 'japanese', time: 20, level: 1,
+    id: 'gyudon', name: '규동', emoji: '🥩', cuisine: 'japanese', time: 20, level: 1, tools: ['pan'],
     items: [
       ['rice', 1, '공기', 300],
       ['beef', 1, '줌', 220, false, '불고기용'],
@@ -710,7 +1099,7 @@ const RECIPES = [
     tip: '고기는 오래 끓이면 질겨져요. 색이 변하면 바로 불을 끄세요.',
   },
   {
-    id: 'yaki-udon', name: '야키우동', emoji: '🍜', cuisine: 'japanese', time: 15, level: 1,
+    id: 'yaki-udon', name: '야키우동', emoji: '🍜', cuisine: 'japanese', time: 15, level: 1, tools: ['pan'],
     items: [
       ['udon', 1, '봉', 260],
       ['cabbage', 1, '줌', 10],
@@ -732,7 +1121,7 @@ const RECIPES = [
     tip: '면을 넣은 뒤 자주 뒤적이면 끊어져요. 집게로 들어 올리듯 섞어주세요.',
   },
   {
-    id: 'okonomiyaki', name: '오코노미야키', emoji: '🥞', cuisine: 'japanese', time: 20, level: 2,
+    id: 'okonomiyaki', name: '오코노미야키', emoji: '🥞', cuisine: 'japanese', time: 20, level: 2, tools: ['pan'],
     items: [
       ['cabbage', 2, '줌', 20],
       ['flour', 0.5, '종이컵', 175],
@@ -754,7 +1143,7 @@ const RECIPES = [
     tip: '양배추가 반죽보다 많아야 폭신해요. 시판 오코노미 소스 대신 케첩과 굴소스를 1:1로 섞으면 비슷한 맛이 납니다.',
   },
   {
-    id: 'tamagoyaki', name: '타마고야키', emoji: '🥚', cuisine: 'japanese', time: 15, level: 2,
+    id: 'tamagoyaki', name: '타마고야키', emoji: '🥚', cuisine: 'japanese', time: 15, level: 2, tools: ['pan'],
     items: [
       ['egg', 3, '개', 225],
       ['sugar', 1, '밥숟가락', 40],
@@ -773,7 +1162,7 @@ const RECIPES = [
     tip: '일본식 계란말이는 단맛이 포인트예요. 설탕 때문에 쉽게 타니 불은 끝까지 약불로 유지하세요.',
   },
   {
-    id: 'nikujaga', name: '니쿠자가 (소고기 감자조림)', emoji: '🥔', cuisine: 'japanese', time: 30, level: 2,
+    id: 'nikujaga', name: '니쿠자가 (소고기 감자조림)', emoji: '🥔', cuisine: 'japanese', time: 30, level: 2, tools: ['pot'],
     items: [
       ['beef', 0.5, '줌', 110, false, '불고기용'],
       ['potato', 1, '개', 110],
@@ -791,5 +1180,59 @@ const RECIPES = [
       '종이호일로 뚜껑을 만들어 덮고 중약불에서 15분, 국물이 자작해질 때까지 조린다.',
     ],
     tip: '설탕을 간장보다 먼저 넣어야 단맛이 속까지 배어요. 일본 가정식 조림의 기본 순서랍니다.',
+  },
+  {
+    id: 'curry-rice', name: '카레라이스', emoji: '🍛', cuisine: 'japanese', time: 30, level: 1, tools: ['pot'],
+    items: [
+      ['rice', 1, '공기', 300],
+      ['curry', 2, '밥숟가락', 80],
+      ['potato', 0.5, '개', 55],
+      ['onion', 0.5, '개', 20],
+      ['oil', 0.5, '밥숟가락', 40],
+      ['water', 1, '종이컵', 0],
+      ['carrot', 0.25, '개', 10, OPT],
+      ['pork', 0.5, '줌', 110, OPT],
+      ['chicken', 0.5, '줌', 75, OPT],
+    ],
+    steps: [
+      '감자({potato}), 당근({carrot}), 양파({onion}), 돼지고기({pork})나 닭고기({chicken})를 깍둑썬다.',
+      '냄비에 식용유({oil})를 두르고 양파를 갈색이 될 때까지 볶은 뒤 고기와 채소를 넣고 볶는다.',
+      '물({water})을 붓고 감자가 익을 때까지 15분 끓인다.',
+      '불을 약하게 줄이고 카레({curry})를 넣어 저어가며 5분 더 끓인 뒤 밥({rice})에 곁들인다.',
+    ],
+    tip: '양파를 갈색이 날 때까지 오래 볶으면 단맛과 깊은 맛이 확 올라가요. 카레는 하루 지나면 더 맛있어서 넉넉히 만들어 두기 좋습니다.',
+  },
+  {
+    id: 'natto-rice', name: '낫또밥', emoji: '🍚', cuisine: 'japanese', time: 5, level: 1, tools: ['none'],
+    items: [
+      ['rice', 1, '공기', 300],
+      ['natto', 1, '팩', 100],
+      ['egg', 1, '개', 55, OPT, '노른자만'],
+      ['greenonion', 0.25, '대', 4, OPT],
+      ['laver', 1, '장', 10, OPT],
+      ['soy', 0.5, '밥숟가락', 4, OPT],
+    ],
+    steps: [
+      '낫또({natto})에 동봉된 소스를 넣고 젓가락으로 하얀 실이 생길 때까지 50번 이상 젓는다.',
+      '한 김 식힌 밥({rice}) 위에 낫또를 올린다.',
+      '계란 노른자({egg}), 송송 썬 대파({greenonion}), 부순 김({laver})을 올리고, 싱거우면 간장({soy})을 조금 넣는다.',
+    ],
+    tip: '많이 저을수록 끈기와 감칠맛이 올라가요. 너무 뜨거운 밥보다 한 김 식힌 밥에 올려야 낫또 향이 덜 강합니다.',
+  },
+  {
+    id: 'inari', name: '유부초밥', emoji: '🍣', cuisine: 'japanese', time: 15, level: 1, tools: ['none'],
+    items: [
+      ['rice', 1, '공기', 300],
+      ['yubu', 7, '장', 200, false, '시판 키트 기준'],
+      ['carrot', 0.25, '개', 10, OPT],
+      ['tuna', 0.5, '캔', 75, OPT],
+      ['mayo', 0.5, '밥숟가락', 40, OPT],
+    ],
+    steps: [
+      '유부({yubu})는 손으로 가볍게 눌러 국물을 짜둔다. 키트에 든 배합초와 후레이크를 따뜻한 밥({rice})에 넣고 섞는다.',
+      '잘게 다진 당근({carrot})이나 기름 뺀 참치({tuna})와 마요네즈({mayo})를 섞어 밥에 더해도 좋다.',
+      '밥을 한입 크기로 살짝 뭉쳐 유부 속에 채운다.',
+    ],
+    tip: '밥을 너무 꽉 쥐지 말고 살짝 뭉쳐 넣어야 식감이 부드러워요. 유부 국물을 너무 세게 짜면 퍽퍽해집니다.',
   },
 ];

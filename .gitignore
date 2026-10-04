@@ -44,3 +44,9 @@ next-env.d.ts
 # 편집 도구가 남긴 임시 파일
 *.tmp.*
 sed??????
+
+# npm run build 로 만들어지는 파일 (Vercel이 배포할 때 다시 만듦)
+/web/recipe/
+/web/recipes.html
+/web/sitemap.xml
+/web/robots.txt
