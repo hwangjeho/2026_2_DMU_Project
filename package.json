@@ -1,9 +1,9 @@
 {
-  "name": "mysns",
+  "name": "fridge-raid",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "serve sns -l 3000"
+    "dev": "serve web -l 3000"
   },
   "devDependencies": {
     "serve": "^14.2.6"

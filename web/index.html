@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>냉장고 퍼먹기</title>
+  <meta name="description" content="냉장고에 있는 재료를 고르면 지금 만들 수 있는 자취 요리를 추천해 드려요." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1 class="logo">🧊 냉장고 퍼먹기</h1>
+      <p class="tagline">자취방 냉장고에 있는 재료만 체크하세요. 오늘 뭐 해 먹을지 골라드릴게요.</p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <!-- 재료 고르기 -->
+    <section class="panel picker" aria-labelledby="picker-title">
+      <div class="panel-head">
+        <h2 id="picker-title">냉장고에 뭐가 있나요?</h2>
+        <div class="picker-tools">
+          <span class="selected-badge"><strong id="selected-count">0</strong>개 선택</span>
+          <button type="button" id="reset-btn" class="ghost-btn">초기화</button>
+        </div>
+      </div>
+      <input id="ingredient-search" class="search" type="search" placeholder="재료 이름으로 찾기 (예: 계란)" autocomplete="off" />
+      <div id="ingredient-groups"></div>
+    </section>
+
+    <!-- 추천 결과 -->
+    <section class="panel" aria-labelledby="results-title">
+      <h2 id="results-title" class="panel-title">추천 요리</h2>
+
+      <div id="empty-state" class="empty">
+        <p class="empty-emoji" aria-hidden="true">🍳</p>
+        <p>왼쪽에서 가진 재료를 체크하면<br />만들 수 있는 요리가 여기에 나타나요.</p>
+      </div>
+
+      <div id="results" hidden>
+        <h3 class="result-head">지금 바로 만들 수 있어요 <span id="ready-count" class="count">0</span></h3>
+        <ul id="ready-list" class="cards"></ul>
+
+        <h3 class="result-head">재료 조금만 더 있으면 <span id="almost-count" class="count muted">0</span></h3>
+        <ul id="almost-list" class="cards"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- 모바일: 결과로 이동하는 하단 버튼 -->
+  <button type="button" id="mobile-bar" class="mobile-bar">
+    <span id="mobile-bar-text">재료를 골라주세요</span>
+    <span aria-hidden="true">요리 보기 ↓</span>
+  </button>
+
+  <!-- 레시피 상세 -->
+  <dialog id="recipe-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-inner">
+      <button type="button" class="close-btn" data-close aria-label="닫기">✕</button>
+      <div id="dialog-body"></div>
+    </div>
+  </dialog>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
