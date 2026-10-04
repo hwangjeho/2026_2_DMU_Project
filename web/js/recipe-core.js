@@ -133,3 +133,58 @@ function fmtDuration(sec) {
 function fmtClock(sec) {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
+
+/* ---------- 사용자 레시피 (모두의 레시피) ---------- */
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+// 작성 폼에서 고를 수 있는 쉬운 계량 단위 (ml, g 없음). '약간'은 양 없이 표시
+const UNITS = ['밥숟가락', '티스푼', '종이컵', '꼬집', '개', '줌', '장', '쪽', '대', '공기', '캔', '팩', '봉지', '약간'];
+
+// 재료 이름 → 재료 id ("김 (김밥김, 구운김)"은 "김"으로도 찾음). 냉장고에 있는지 표시하는 데 씀
+const ING_BY_NAME = Object.fromEntries(
+  [...INGREDIENTS, ...Object.values(ALWAYS)].flatMap((i) => [[i.name, i.id], [i.name.replace(/\s*\(.*\)$/, ''), i.id]]),
+);
+
+// 재료 줄 이름 (사용자 레시피는 직접 쓴 이름)
+function lineName(l) {
+  return l.name ?? info(l.id).name;
+}
+
+// DB 행 → 기본 레시피와 같은 모양. id는 기본 레시피와 겹치지 않게 'u:' 접두사
+// 이름 · 재료 이름은 그대로 두고(화면에 넣을 때 esc), steps · tip은 HTML로 바로 쓰이므로 여기서 이스케이프
+function userRecipeFromRow(row) {
+  const base = Math.min(10, Math.max(1, Number(row.base_servings) || 1));
+  const tools = (row.tools || []).filter((t) => TOOLS[t]);
+  return {
+    id: `u:${row.id}`,
+    uuid: row.id,
+    user: true,
+    ownerId: row.user_id,
+    author: row.author_name || '익명',
+    name: String(row.name || '이름 없는 요리'),
+    cuisine: CUISINE[row.cuisine] ? row.cuisine : 'korean',
+    time: Number(row.minutes) || 10,
+    level: [1, 2, 3].includes(row.level) ? row.level : 1,
+    tools: tools.length ? tools : ['none'],
+    kcal: Number.isFinite(row.kcal) ? row.kcal : null,
+    baseServings: base,
+    lines: (Array.isArray(row.items) ? row.items : []).map((it) => {
+      const unit = UNITS.includes(it.unit) ? it.unit : '개';
+      return {
+        id: ING[it.ing] || ALWAYS[it.ing] ? it.ing : null,
+        name: String(it.name || '').slice(0, 30),
+        qty: unit === '약간' ? 0 : Math.max(0, Number(it.qty) || 0) / base,
+        unit,
+        kcal: 0,
+        opt: Boolean(it.opt),
+        note: '',
+      };
+    }),
+    steps: (row.steps || []).map((s) => esc(s).replace(/[{}]/g, (c) => (c === '{' ? '&#123;' : '&#125;'))),
+    tip: row.tip ? esc(row.tip) : '',
+    createdAt: row.created_at,
+    row,
+  };
+}

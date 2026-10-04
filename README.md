@@ -32,6 +32,13 @@
   - 이메일 회원가입 / 로그인
   - 레시피를 인분, 그때 고른 재료와 함께 저장
   - 즐겨찾기 탭에서 다시 보기, "이 재료로 다시 찾기", 삭제
+- **모두의 레시피** (사용자가 직접 만드는 레시피, Supabase `user_recipes` 테이블)
+  - 기본 레시피(`data.js`)와 따로 저장하고 따로 보여줌. 냉장고 추천 결과에는 섞이지 않음
+  - **누구나 볼 수 있음** (비로그인 포함). 올리기 · 고치기 · 지우기는 로그인한 본인만 (RLS)
+  - 작성 폼: 요리 이름, 닉네임(이메일은 공개 안 함), 종류, 시간, 몇 인분 기준, 1인분 칼로리(선택), 난이도, 조리도구, 재료(쉬운 계량 단위만), 만드는 법, 팁
+  - 재료 이름을 목록에서 고르면 내 냉장고와 비교해 있음 / 없음 표시. 인분을 바꾸면 양이 자동 계산
+  - 기본 레시피처럼 인분 조절, 요리 모드(타이머), **즐겨찾기**(`recipe_id = u:<id>`), **공유**(`/?u=<id>` 링크)
+  - 이름 검색, 요리 종류 탭, "내가 만든" 보기, 더 보기(24개씩)
 
 ## 디자인
 
@@ -63,11 +70,12 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000
 
 `web/js/config.js`가 비어 있으면 **데모 모드**로 동작합니다. 로그인 없이 즐겨찾기가 이 브라우저(localStorage)에만 저장됩니다.
 
-## Supabase 연결 (즐겨찾기)
+## Supabase 연결 (즐겨찾기 · 모두의 레시피)
 
 1. [supabase.com](https://supabase.com)에서 새 프로젝트를 만듭니다.
 2. **SQL Editor → New query**에 [`supabase/schema.sql`](supabase/schema.sql) 내용을 전부 붙여넣고 **Run**.
-   `favorites` 테이블과 "본인 것만 보기/추가/수정/삭제" 보안 정책(RLS)이 만들어집니다.
+   `favorites` 테이블(본인 것만 보기/추가/수정/삭제)과 `user_recipes` 테이블(누구나 보기, 본인만 추가/수정/삭제)이 보안 정책(RLS)과 함께 만들어집니다.
+   이미 예전 schema.sql을 실행했다면 **다시 한 번 전체를 실행**하면 됩니다. (여러 번 실행해도 안전)
 3. 대시보드의 **Connect** 버튼(또는 Project Settings → API Keys)에서 **Project URL**과 **Publishable key**(예전 이름: anon public key)를 복사해 [`web/js/config.js`](web/js/config.js)에 넣습니다.
    ```js
    SUPABASE_URL: 'https://xxxx.supabase.co',
@@ -105,17 +113,18 @@ GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으
 package.json            npm run dev / npm run build
 vercel.json             Vercel 배포 설정 (빌드 명령, 배포 폴더, cleanUrls)
 scripts/build.mjs       레시피별 페이지 · 전체 목록 · sitemap · robots 생성기
-supabase/schema.sql     즐겨찾기 테이블 + RLS 정책 (SQL Editor에서 실행)
+supabase/schema.sql     즐겨찾기 · 사용자 레시피 테이블 + RLS 정책 (SQL Editor에서 실행)
 web/                    ← 실제 웹사이트 (이 폴더만 배포됨)
-├─ index.html           앱 화면 (재료 드롭다운, 추천·필터, 즐겨찾기, 레시피·요리 모드·로그인 팝업)
+├─ index.html           앱 화면 (재료 드롭다운, 추천·필터, 즐겨찾기, 모두의 레시피, 레시피·요리 모드·작성·로그인 팝업)
 ├─ og.png               공유 미리보기 이미지 (1200×630)
 ├─ css/style.css        색상 토큰(라이트/다크), 레이아웃, 모바일 규칙
 ├─ js/
 │  ├─ config.js         Supabase URL / 키
 │  ├─ data.js           재료 · 카테고리 · 레시피(계량 · 칼로리 · 조리도구 · 셰프 팁)  ← 데이터는 여기만
 │  ├─ recipe-core.js    계량 · 칼로리 · 타이머 계산 (앱 · 레시피 페이지 · 생성기가 같이 씀)
-│  ├─ store.js          로그인 · 즐겨찾기 (Supabase / 데모 모드)
+│  ├─ store.js          로그인 · 즐겨찾기 · 사용자 레시피 (Supabase / 데모 모드)
 │  ├─ main.js           앱 동작 (추천 → 필터 → 레시피 → 요리 모드 → 즐겨찾기)
+│  ├─ community.js      모두의 레시피 목록 · 작성 / 수정 / 삭제 · 공유 링크(/?u=…) 열기
 │  ├─ recipe-page.js    레시피 페이지의 인분 바꾸기 · 공유
 │  └─ theme.js          테마 바꾸기 (모든 페이지 <head>에서 먼저 실행)
 └─ (생성됨) recipe/*.html, recipes.html, sitemap.xml, robots.txt

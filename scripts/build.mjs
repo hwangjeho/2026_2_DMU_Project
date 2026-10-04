@@ -109,6 +109,7 @@ function topbar(active) {
       <nav class="nav" aria-label="메뉴">
         ${link('/', 'magnifying-glass', '요리 찾기', 'home')}
         ${link('/recipes', 'book-open-text', '전체 레시피', 'recipes')}
+        ${link('/?view=community', 'users-three', '모두의 레시피', 'community')}
       </nav>
       <div class="topbar-actions">
         <div id="theme-switch" class="theme-switch">

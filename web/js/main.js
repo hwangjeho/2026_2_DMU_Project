@@ -1,5 +1,6 @@
 // 냉장고 퍼먹기: 재료 선택 → 요리 추천(필터) → 레시피(인분 · 칼로리 · 공유) → 요리 모드 → 즐겨찾기
-// data.js(재료·요리), recipe-core.js(계량·칼로리·아이콘), store.js(로그인·즐겨찾기)를 사용합니다.
+// data.js(재료·요리), recipe-core.js(계량·칼로리·아이콘), store.js(로그인·즐겨찾기·사용자 레시피)를 사용합니다.
+// 사용자 레시피(id가 'u:'로 시작)도 같은 레시피 팝업 · 요리 모드 · 즐겨찾기를 씁니다. 목록 · 작성 폼은 community.js
 
 const ALMOST_LIMIT = 2; // 필수 재료가 이 개수 이하로 부족하면 "조금만 더" 목록에 표시
 const MAX_SERVINGS = 10;
@@ -25,6 +26,7 @@ const state = {
   favorites: new Map(), // recipe_id → 즐겨찾기 행
   favStatus: 'idle', // idle | loading | error
   dialog: null, // 열려 있는 레시피 { id, servings }
+  userRecipes: new Map(), // 'u:…' → 불러온 사용자 레시피
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -47,10 +49,6 @@ function save(key, value) {
   }
 }
 
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-}
-
 function clampServings(n) {
   return Math.min(MAX_SERVINGS, Math.max(1, Math.round(Number(n)) || 1));
 }
@@ -62,6 +60,29 @@ function toast(message) {
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (el.hidden = true), 2600);
+}
+
+// 기본 레시피 또는 불러온 사용자 레시피
+function getRecipe(id) {
+  return RECIPE[id] || state.userRecipes.get(id);
+}
+
+// 사용자 레시피 행들을 기억해 두고 레시피 객체로 돌려줌
+function rememberUserRecipes(rows) {
+  return rows.map((row) => {
+    const r = userRecipeFromRow(row);
+    state.userRecipes.set(r.id, r);
+    return r;
+  });
+}
+
+function isMine(r) {
+  return Boolean(r?.user && Store.user && r.ownerId === Store.user.id); // 데모 모드는 user.id가 'demo'
+}
+
+// 1인분 칼로리. 사용자 레시피는 작성자가 적은 값(없으면 null)
+function recipeKcal(r) {
+  return r.user ? r.kcal : kcalPerServing(r, has);
 }
 
 // 가진 재료인지 (물 · 기본 양념처럼 항상 있다고 보는 재료 포함)
@@ -256,15 +277,16 @@ function renderResults() {
     : '<li class="none">해당하는 요리가 없어요.</li>';
 }
 
-function cardHTML({ recipe, missing }, i) {
+function cardHTML({ recipe, missing = [] }, i) {
   const fav = state.favorites.has(recipe.id);
   return `
     <li style="--i:${Math.min(i, 12)}">
       <button type="button" class="card" data-action="open-recipe" data-id="${recipe.id}">
         <span class="tile">${icon(dishIcon(recipe))}</span>
         <span class="card-main">
-          <span class="card-name">${recipe.name}${fav ? `<i class="ph-fill ph-heart" aria-label="즐겨찾기"></i>` : ''}</span>
-          ${metaHTML(recipe, kcalPerServing(recipe, has))}
+          <span class="card-name">${esc(recipe.name)}${fav ? `<i class="ph-fill ph-heart" aria-label="즐겨찾기"></i>` : ''}</span>
+          ${metaHTML(recipe, recipeKcal(recipe))}
+          ${recipe.user ? `<span class="card-by">${icon('user-circle')}${esc(recipe.author)}${isMine(recipe) ? '<span class="mine-badge">내 레시피</span>' : ''}</span>` : ''}
           ${missing.length ? `<span class="card-missing">${icon('warning-circle')}부족: ${missing.map((id) => info(id).name).join(', ')}</span>` : ''}
         </span>
       </button>
@@ -296,22 +318,24 @@ $('#reset-btn').addEventListener('click', () => {
 const recipeDialog = $('#recipe-dialog');
 
 function openRecipe(id, servings = state.servings) {
-  if (!RECIPE[id]) return;
+  if (!getRecipe(id)) return;
   state.dialog = { id, servings: clampServings(servings) };
   renderRecipe();
   if (!recipeDialog.open) recipeDialog.showModal();
 }
 
 // 재료 한 줄 (팝업용: 내가 가진 재료인지 표시)
+// 사용자 레시피에서 목록에 없는 이름으로 쓴 재료는 있는지 알 수 없으므로 점으로 표시
 function ingHTML(l, servings) {
-  const i = info(l.id);
-  const [cls, mark, label] = ALWAYS[l.id]
-    ? ['basic', '기본', '기본 재료']
-    : has(l.id) ? ['has', icon('check'), '있음'] : ['lack', icon('x'), '없음'];
+  const [cls, mark, label] = !l.id
+    ? ['free', icon('dot-outline'), '직접 쓴 재료']
+    : ALWAYS[l.id]
+      ? ['basic', '기본', '기본 재료']
+      : has(l.id) ? ['has', icon('check'), '있음'] : ['lack', icon('x'), '없음'];
   return `
     <li class="ing ing--${cls}">
       <span class="ing-status" role="img" aria-label="${label}">${mark}</span>
-      <span class="ing-name">${i.name}${l.note ? ` <small>${l.note}</small>` : ''}</span>
+      <span class="ing-name">${esc(lineName(l))}${l.note ? ` <small>${l.note}</small>` : ''}</span>
       <span class="ing-amt"><b>${amount(l, servings)}</b>${l.kcal ? `<span>${Math.round(l.kcal * servings)}kcal</span>` : ''}</span>
     </li>`;
 }
@@ -341,8 +365,8 @@ const MEASURE_HELP = `
 
 function renderRecipe() {
   const { id, servings } = state.dialog;
-  const r = RECIPE[id];
-  const per = kcalPerServing(r, has);
+  const r = getRecipe(id);
+  const per = recipeKcal(r);
   const fav = state.favorites.has(id);
   const required = r.lines.filter((l) => !l.opt);
   const optional = r.lines.filter((l) => l.opt);
@@ -352,9 +376,19 @@ function renderRecipe() {
       <span class="tile">${icon(dishIcon(r))}</span>
       <div>
         ${metaHTML(r)}
-        <h2 id="recipe-title" class="r-title">${r.name}</h2>
+        <h2 id="recipe-title" class="r-title">${esc(r.name)}</h2>
       </div>
     </header>
+    ${r.user ? `
+      <div class="r-byline">
+        <span class="by-badge">${icon('users-three')}모두의 레시피</span>
+        <span>${esc(r.author)} 님이 ${r.baseServings}인분 기준으로 만들었어요</span>
+        ${isMine(r) ? `
+          <span class="r-owner">
+            <button type="button" class="btn-link" data-action="edit-user-recipe" data-id="${id}">${icon('pencil-simple')}수정</button>
+            <button type="button" class="btn-link danger" data-action="delete-user-recipe" data-id="${id}">${icon('trash')}삭제</button>
+          </span>` : ''}
+      </div>` : ''}
 
     <div class="r-controls">
       <div class="stepper" role="group" aria-label="인분 선택">
@@ -372,8 +406,8 @@ function renderRecipe() {
 
     <button type="button" class="btn btn-primary btn-lg btn-block" data-action="cook">${icon('chef-hat')}요리 모드로 따라하기</button>
 
-    ${kcalHTML(per, servings)}
-    <p class="note">필수 재료와 내가 가진 선택 재료로 계산한 대략적인 값이에요.</p>
+    ${per == null ? '' : `${kcalHTML(per, servings)}
+    <p class="note">${r.user ? '만든 사람이 적은 대략적인 값이에요.' : '필수 재료와 내가 가진 선택 재료로 계산한 대략적인 값이에요.'}</p>`}
 
     <h3 class="r-section-title">재료 <small>${servings}인분</small></h3>
     <ul class="ings">${required.map((l) => ingHTML(l, servings)).join('')}</ul>
@@ -383,13 +417,14 @@ function renderRecipe() {
     <h3 class="r-section-title">만드는 법</h3>
     <ol class="steps">${r.steps.map((s) => `<li><span>${stepHTML(r, s, servings, (k) => !has(k))}</span></li>`).join('')}</ol>
 
+    ${r.tip ? `
     <aside class="tip">
       ${icon('chef-hat')}
       <div>
-        <p class="tip-title">${CUISINE[r.cuisine].name} 셰프의 팁</p>
+        <p class="tip-title">${r.user ? '만든 사람의 팁' : `${CUISINE[r.cuisine].name} 셰프의 팁`}</p>
         <p>${r.tip}</p>
       </div>
-    </aside>`;
+    </aside>` : ''}`;
 }
 
 recipeDialog.addEventListener('click', (e) => {
@@ -398,14 +433,17 @@ recipeDialog.addEventListener('click', (e) => {
 recipeDialog.addEventListener('close', () => (state.dialog = null));
 
 /* ================= 공유 ================= */
+// 기본 레시피는 미리 만든 /recipe/<id> 페이지, 사용자 레시피는 /?u=<uuid> (앱에서 바로 열림)
 async function shareRecipe(id) {
-  const r = RECIPE[id];
+  const r = getRecipe(id);
   if (location.protocol === 'file:') {
     toast('공유 링크는 배포된 사이트나 npm run dev로 열었을 때 만들 수 있어요.');
     return;
   }
-  const url = `${location.origin}/recipe/${id}`;
-  const data = { title: `${r.name} 레시피 | 냉장고 퍼먹기`, text: `${r.name}, ${r.time}분, 1인분 약 ${kcalPerServing(r)}kcal`, url };
+  const url = r.user ? `${location.origin}/?u=${r.uuid}` : `${location.origin}/recipe/${id}`;
+  const kcal = r.user ? r.kcal : kcalPerServing(r);
+  const text = [r.name, `${r.time}분`, kcal == null ? '' : `1인분 약 ${kcal}kcal`, r.user ? `${r.author} 님의 레시피` : ''].filter(Boolean).join(', ');
+  const data = { title: `${r.name} 레시피 | 냉장고 퍼먹기`, text, url };
   if (navigator.share) {
     try {
       await navigator.share(data);
@@ -441,7 +479,7 @@ function openCook() {
 
 function renderCook() {
   const { id, servings } = state.dialog;
-  const r = RECIPE[id];
+  const r = getRecipe(id);
   const total = r.steps.length;
   const i = cook.step;
   const timers = stepTimers(r.steps[i]);
@@ -450,7 +488,7 @@ function renderCook() {
   $('#cook-body').innerHTML = `
     <header class="cook-head">
       <div>
-        <p class="cook-name">${r.name}, ${servings}인분</p>
+        <p class="cook-name">${esc(r.name)}, ${servings}인분</p>
         <p class="cook-count"><strong>${i + 1}</strong> / ${total} 단계</p>
       </div>
       <button type="button" class="btn-icon" data-cook="close" aria-label="요리 모드 끝내기">${icon('x')}</button>
@@ -466,7 +504,7 @@ function renderCook() {
 
     <details class="cook-ings">
       <summary>재료 보기 (${servings}인분)</summary>
-      <ul>${used.map((l) => `<li>${info(l.id).name} <b>${amount(l, servings)}</b></li>`).join('')}</ul>
+      <ul>${used.map((l) => `<li>${esc(lineName(l))} <b>${amount(l, servings)}</b></li>`).join('')}</ul>
     </details>
 
     <nav class="cook-nav">
@@ -553,7 +591,7 @@ function ringAlarm() {
 }
 
 function moveCook(delta) {
-  const total = RECIPE[state.dialog.id].steps.length;
+  const total = getRecipe(state.dialog.id).steps.length;
   const next = cook.step + delta;
   if (next < 0 || next >= total) return;
   cook.step = next;
@@ -595,6 +633,9 @@ async function refreshFavorites() {
   }
   try {
     const list = Store.user ? await Store.listFavorites() : [];
+    // 즐겨찾기한 사용자 레시피 중 아직 안 불러온 것 (지워진 레시피는 "더 이상 제공되지 않아요"로 표시)
+    const need = list.map((f) => f.recipe_id).filter((id) => id.startsWith('u:') && !state.userRecipes.has(id)).map((id) => id.slice(2));
+    if (need.length) rememberUserRecipes(await Store.getUserRecipes(need));
     state.favorites = new Map(list.map((f) => [f.recipe_id, f]));
     state.favStatus = 'idle';
   } catch (err) {
@@ -608,6 +649,7 @@ async function refreshFavorites() {
   renderResults();
   renderFavorites();
   if (state.dialog) renderRecipe();
+  if (typeof Community !== 'undefined') Community.repaint();
 }
 
 async function toggleFavorite() {
@@ -617,7 +659,7 @@ async function toggleFavorite() {
     return;
   }
   const { id, servings } = state.dialog;
-  const r = RECIPE[id];
+  const r = getRecipe(id);
   try {
     if (state.favorites.has(id)) {
       await Store.removeFavorite(id);
@@ -681,7 +723,7 @@ function renderFavorites() {
   }
 
   box.innerHTML = `<ul class="fav-list">${[...state.favorites.values()].map((f) => {
-    const r = RECIPE[f.recipe_id];
+    const r = getRecipe(f.recipe_id);
     const date = new Date(f.created_at).toLocaleDateString('ko-KR');
     const ings = (f.ingredients || []).map((id) => ING[id]?.name).filter(Boolean);
     if (!r) {
@@ -696,13 +738,13 @@ function renderFavorites() {
       <li class="fav-item">
         <span class="tile">${icon(dishIcon(r))}</span>
         <div class="fav-main">
-          <strong>${r.name}</strong>
-          <span class="meta"><span class="label">${CUISINE[r.cuisine].name}</span><span class="meta-item">${f.servings}인분</span><span class="meta-item">${icon('clock')}${r.time}분</span><span class="meta-item">${date} 저장</span></span>
+          <strong>${esc(r.name)}</strong>
+          <span class="meta"><span class="label">${CUISINE[r.cuisine].name}</span>${r.user ? `<span class="meta-item">${icon('user-circle')}${esc(r.author)}</span>` : ''}<span class="meta-item">${f.servings}인분</span><span class="meta-item">${icon('clock')}${r.time}분</span><span class="meta-item">${date} 저장</span></span>
           ${ings.length ? `<p class="fav-ings">저장할 때 고른 재료: ${ings.map(esc).join(', ')}</p>` : ''}
         </div>
         <div class="fav-actions">
           <button type="button" class="btn btn-primary btn-sm" data-action="open-fav" data-id="${r.id}">레시피 보기</button>
-          ${ings.length ? `<button type="button" class="btn btn-ghost btn-sm" data-action="restore" data-id="${r.id}">${icon('arrow-counter-clockwise')}이 재료로 다시 찾기</button>` : ''}
+          ${ings.length && !r.user ? `<button type="button" class="btn btn-ghost btn-sm" data-action="restore" data-id="${r.id}">${icon('arrow-counter-clockwise')}이 재료로 다시 찾기</button>` : ''}
           <button type="button" class="btn btn-ghost btn-sm danger" data-action="remove-fav" data-id="${r.id}">${icon('trash')}삭제</button>
         </div>
       </li>`;
@@ -803,6 +845,8 @@ function setView(view) {
   });
   $('#view-search').hidden = view !== 'search';
   $('#view-favorites').hidden = view !== 'favorites';
+  $('#view-community').hidden = view !== 'community';
+  if (view === 'community' && typeof Community !== 'undefined') Community.show();
 }
 
 document.addEventListener('click', async (e) => {
