@@ -1,4 +1,4 @@
-// 레시피 페이지(/recipe/…)용 — 인분 바꾸기, 공유하기
+// 레시피 페이지(/recipe/…)용: 인분 바꾸기, 공유하기
 // 페이지 내용은 scripts/build.mjs가 미리 만들어 두고, 여기서는 인분에 맞춰 숫자만 다시 계산합니다.
 
 (() => {
@@ -19,7 +19,7 @@
       el.textContent = l.kcal ? `${Math.round(l.kcal * servings)}kcal` : '-';
     });
     document.querySelectorAll('[data-servings]').forEach((el) => (el.textContent = servings));
-    $('#kcal-total').textContent = `약 ${(kcalPerServing(r) * servings).toLocaleString()} kcal`;
+    $('#kcal-total').textContent = `약 ${(kcalPerServing(r) * servings).toLocaleString()}kcal`;
     $('[data-step="-1"]').disabled = servings <= 1;
     $('[data-step="1"]').disabled = servings >= MAX_SERVINGS;
     $('#cook-link').href = `/?recipe=${r.id}&servings=${servings}&cook=1`;
@@ -36,7 +36,7 @@
 
   async function share() {
     const url = document.querySelector('link[rel="canonical"]')?.href || location.href;
-    const data = { title: `${r.name} 레시피 | 냉장고 퍼먹기`, text: `${r.name} · ${r.time}분 · 1인분 약 ${kcalPerServing(r)}kcal`, url };
+    const data = { title: `${r.name} 레시피 | 냉장고 퍼먹기`, text: `${r.name}, ${r.time}분, 1인분 약 ${kcalPerServing(r)}kcal`, url };
     if (navigator.share) {
       try {
         await navigator.share(data);
@@ -47,7 +47,7 @@
     }
     try {
       await navigator.clipboard.writeText(url);
-      toast('🔗 링크를 복사했어요. 카톡에 붙여넣으면 미리보기가 떠요!');
+      toast('링크를 복사했어요. 카톡에 붙여넣으면 미리보기가 떠요.');
     } catch {
       window.prompt('아래 링크를 복사하세요', url);
     }

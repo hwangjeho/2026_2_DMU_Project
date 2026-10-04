@@ -1,12 +1,33 @@
-// 레시피 계산 공통 도구 — 앱 화면(main.js), 레시피 페이지(recipe-page.js),
+// 레시피 계산 공통 도구. 앱 화면(main.js), 레시피 페이지(recipe-page.js),
 // 페이지 생성기(scripts/build.mjs)가 함께 씁니다. data.js 다음에 불러와야 합니다.
+// 아이콘은 Phosphor Icons (https://phosphoricons.com) 클래스 이름입니다.
 
 const TOOLS = {
-  pan: { name: '프라이팬', emoji: '🍳' },
-  pot: { name: '냄비', emoji: '🍲' },
-  micro: { name: '전자레인지', emoji: '🔌' },
-  none: { name: '불 없이', emoji: '🔪' },
+  pan: { name: '프라이팬', icon: 'flame' },
+  pot: { name: '냄비', icon: 'cooking-pot' },
+  micro: { name: '전자레인지', icon: 'lightning' },
+  none: { name: '불 없이', icon: 'knife' },
 };
+
+const icon = (name, extra = '') => `<i class="ph ph-${name}${extra ? ` ${extra}` : ''}" aria-hidden="true"></i>`;
+
+// 요리 종류에 맞는 대표 아이콘 (카드 · 레시피 머리에 표시)
+const DISH_ICONS = [
+  [/계란찜|오믈렛|타마고/, 'egg'],
+  [/짬뽕|찌개|국$|수프/, 'bowl-steam'],
+  [/라면|국수|파스타|올리오|우동|라볶이|잡채/, 'fork-knife'],
+  [/밥|동$|라이스/, 'bowl-food'],
+  [/토스트/, 'bread'],
+  [/피자/, 'pizza'],
+  [/달걀|계란/, 'egg'],
+  [/무침|나물/, 'leaf'],
+  [/볶음|볶이|전$|야키|조림|만두|두부김치/, 'flame'],
+];
+
+function dishIcon(recipe) {
+  const hit = DISH_ICONS.find(([re]) => re.test(recipe.name));
+  return hit ? hit[1] : 'fork-knife';
+}
 
 const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
 const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
@@ -26,7 +47,19 @@ function levelText(level) {
 }
 
 function toolsText(recipe) {
-  return recipe.tools.map((t) => `${TOOLS[t].emoji} ${TOOLS[t].name}`).join(' · ');
+  return recipe.tools.map((t) => TOOLS[t].name).join(', ');
+}
+
+// 카드 · 레시피 머리의 정보 줄 (구분점 대신 간격으로 나눔)
+function metaHTML(recipe, kcal) {
+  const items = [
+    `<span class="label">${CUISINE[recipe.cuisine].name}</span>`,
+    `<span class="meta-item">${icon('clock')}${recipe.time}분</span>`,
+    `<span class="meta-item">${levelText(recipe.level)}</span>`,
+    kcal == null ? '' : `<span class="meta-item">${kcal}kcal</span>`,
+    ...recipe.tools.map((t) => `<span class="meta-item">${icon(TOOLS[t].icon)}${TOOLS[t].name}</span>`),
+  ];
+  return `<span class="meta">${items.join('')}</span>`;
 }
 
 /* ---------- 계량 ---------- */

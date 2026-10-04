@@ -33,6 +33,20 @@
   - 레시피를 인분, 그때 고른 재료와 함께 저장
   - 즐겨찾기 탭에서 다시 보기, "이 재료로 다시 찾기", 삭제
 
+## 디자인
+
+[`.agents/skills/design-taste-frontend/SKILL.md`](.agents/skills/design-taste-frontend/SKILL.md) 지침을 따릅니다.
+
+- **방향**: 자취생을 위한 랜딩형 홈 + 레시피 도구. 깔끔하고 실용적인 주방 느낌
+- **다이얼**: DESIGN_VARIANCE 5 (히어로만 비대칭) / MOTION_INTENSITY 4 (상태 변화를 알리는 CSS 전환만) / VISUAL_DENSITY 5
+- **색**: 강조색은 초록 하나(`--accent`). 경고색은 "부족한 재료" 표시에만 사용. 순수 검정/흰색 대신 살짝 녹색 기운의 중성색
+- **모서리**: 버튼·칩·탭·태그는 알약형, 입력창·목록 항목·아이콘 타일은 12px, 카드·패널·팝업은 16px
+- **글꼴**: [Wanted Sans](https://github.com/wanteddev/wanted-sans) (가변, 글자 범위별 분할 로딩)
+- **아이콘**: [Phosphor Icons](https://phosphoricons.com) (`@phosphor-icons/web`). 화면에 이모지는 쓰지 않음
+- **라이트/다크**: 시스템 설정을 따르며 모든 색은 `web/css/style.css` 맨 위 CSS 변수로 관리
+- **움직임**: 결과 카드 등장, 팝업 열림, 버튼 누름 피드백만. `prefers-reduced-motion`이면 모두 꺼짐
+- 글꼴과 아이콘은 jsDelivr CDN에서 불러옵니다. (빌드 도구 없이 동작하도록 하기 위함)
+
 ## 로컬에서 실행하기
 
 ```bash

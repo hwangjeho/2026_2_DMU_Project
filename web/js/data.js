@@ -4,7 +4,7 @@
 //   · 단위: 종이컵 / 밥숟가락 / 티스푼 / 꼬집 / 개 · 장 · 줌 · 쪽 · 대 등 (ml, g 같은 단위는 쓰지 않음)
 //   · 양이 0이면 인분과 상관없이 단위 글자 그대로 표시 (예: ['pepper', 0, '약간', 0, OPT])
 //   · steps 안의 {재료 id}는 인분에 맞춘 양으로 바뀜 (예: '간장({soy})' → '간장(밥숟가락 1)')
-//   · tools: 쓰는 조리도구 — 'pan' 프라이팬, 'pot' 냄비, 'micro' 전자레인지, 'none' 불 없이 (필터에 쓰임)
+//   · tools: 쓰는 조리도구. 'pan' 프라이팬, 'pot' 냄비, 'micro' 전자레인지, 'none' 불 없이 (필터에 쓰임)
 //   · steps 안의 "3분", "1분 30초" 같은 시간은 요리 모드에서 타이머 버튼이 됨
 // - 칼로리는 일반적인 식품 영양 정보를 바탕으로 한 대략적인 추정치입니다.
 // - 이 파일을 고친 뒤 `npm run build`를 실행하면 레시피별 페이지(web/recipe/)가 다시 만들어집니다.
@@ -17,7 +17,7 @@ const CATEGORIES = [
   { id: 'egg', name: '계란 · 유제품', emoji: '🥚' },
   { id: 'bean', name: '콩 · 두부류', emoji: '🥜' },
   { id: 'veg', name: '채소', emoji: '🥬' },
-  { id: 'grain', name: '밥 · 면 · 빵', emoji: '🍚' },
+  { id: 'grain', name: '밥, 면, 빵', emoji: '🍚' },
   { id: 'processed', name: '가공식품 · 반찬', emoji: '🥫' },
   { id: 'sauce', name: '양념 · 소스', emoji: '🧂' },
 ];
@@ -29,7 +29,7 @@ const INGREDIENTS = [
 
   { id: 'shrimp', name: '냉동새우', emoji: '🦐', cat: 'seafood' },
   { id: 'squid', name: '오징어', emoji: '🦑', cat: 'seafood' },
-  { id: 'laver', name: '김 (김밥김 · 구운김)', emoji: '🟩', cat: 'seafood' },
+  { id: 'laver', name: '김 (김밥김, 구운김)', emoji: '🟩', cat: 'seafood' },
 
   { id: 'egg', name: '계란', emoji: '🥚', cat: 'egg' },
   { id: 'milk', name: '우유', emoji: '🥛', cat: 'egg' },
@@ -77,7 +77,7 @@ const INGREDIENTS = [
   { id: 'sausage', name: '비엔나소시지', emoji: '🌭', cat: 'processed' },
   { id: 'bacon', name: '베이컨', emoji: '🥓', cat: 'processed' },
   { id: 'fishcake', name: '어묵', emoji: '🍢', cat: 'processed' },
-  { id: 'ham', name: '햄 (김밥햄 · 슬라이스햄)', emoji: '🍖', cat: 'processed' },
+  { id: 'ham', name: '햄 (김밥햄, 슬라이스햄)', emoji: '🍖', cat: 'processed' },
   { id: 'crabstick', name: '맛살', emoji: '🦀', cat: 'processed' },
   { id: 'dumpling', name: '냉동만두', emoji: '🥟', cat: 'processed' },
 
@@ -91,10 +91,10 @@ const INGREDIENTS = [
   { id: 'mayo', name: '마요네즈', emoji: '🥚', cat: 'sauce' },
   { id: 'starch', name: '전분가루', emoji: '🌾', cat: 'sauce' },
   { id: 'tomatosauce', name: '토마토 파스타소스', emoji: '🥫', cat: 'sauce' },
-  { id: 'curry', name: '카레 (가루 · 고형)', emoji: '🍛', cat: 'sauce' },
+  { id: 'curry', name: '카레 (가루, 고형)', emoji: '🍛', cat: 'sauce' },
 ];
 
-// 항상 집에 있다고 보는 것 — 드롭다운에 나오지 않고, 선택하지 않아도 레시피 추천에 쓰임
+// 항상 집에 있다고 보는 것. 드롭다운에 나오지 않고, 선택하지 않아도 레시피 추천에 쓰임
 // (기본 양념을 여기서 빼고 INGREDIENTS로 옮기면 다시 직접 선택하는 재료가 됨)
 const ALWAYS = {
   water: { id: 'water', name: '물', emoji: '💧' },
@@ -162,7 +162,7 @@ const RECIPES = [
   {
     id: 'pork-kimchi-stew', name: '돼지고기 김치찌개', emoji: '🍲', cuisine: 'korean', time: 30, level: 2, tools: ['pot'],
     items: [
-      ['pork', 1, '줌', 220, false, '앞다리살 · 목살'],
+      ['pork', 1, '줌', 220, false, '앞다리살, 목살'],
       ['kimchi', 1, '종이컵', 30],
       ['sugar', 0.25, '밥숟가락', 10],
       ['oil', 0.5, '밥숟가락', 40],
@@ -575,7 +575,7 @@ const RECIPES = [
     ],
     steps: [
       '밥({rice})에 참기름({sesameoil}), 소금({salt})을 넣고 밥알이 으깨지지 않게 섞는다.',
-      '계란({egg})은 도톰하게 부쳐 길게 썰고, 햄({ham})·맛살({crabstick})·채썬 당근({carrot})은 식용유({oil})에 살짝 볶는다.',
+      '계란({egg})은 도톰하게 부쳐 길게 썰고, 햄({ham}), 맛살({crabstick}), 채썬 당근({carrot})은 식용유({oil})에 살짝 볶는다.',
       '시금치({spinach})는 끓는 물에 10초 데쳐 물기를 짜고, 오이({cucumber})는 길게 썬다. 참치({tuna})는 기름을 빼고 마요네즈({mayo})와 섞는다.',
       '김({laver})의 거친 면에 밥을 얇게 펴고 재료를 올린 뒤 앞에서부터 꾹꾹 눌러 만다.',
       '칼에 참기름을 살짝 바르고 한입 크기로 썬다.',
