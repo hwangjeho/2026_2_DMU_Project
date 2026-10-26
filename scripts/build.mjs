@@ -2,6 +2,7 @@
 // web/js/data.js의 레시피로 아래 파일을 만듭니다. (Vercel은 배포할 때 자동으로 실행)
 //   web/recipe/<id>.html  레시피마다 한 장 (구글 검색 노출 · 카톡 공유 미리보기용)
 //   web/recipes.html      전체 레시피 목록
+//   web/ingredient/<id>.html  재료별 레시피 모음 ("계란 요리"처럼 재료로 검색해 들어오는 입구)
 //   web/sitemap.xml       검색엔진에 제출할 주소 목록
 //   web/rss.xml           레시피 RSS 피드 (네이버 서치어드바이저 · RSS 리더용)
 //   web/robots.txt
@@ -19,7 +20,7 @@ const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 // 브라우저용 스크립트(data.js, recipe-core.js)를 그대로 실행해서 같은 계산 함수를 씀
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
-  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, icon, dishIcon, metaHTML };`)();
+  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, icon, dishIcon, metaHTML };`)();
 
 const PRODUCTION_URL = 'https://www.refrirecipe.kr';
 const SITE = (
@@ -58,6 +59,21 @@ function related(r) {
     .slice(0, 4)
     .map((x) => x.o);
 }
+
+/* ---------- 재료별 페이지 대상 ---------- */
+// 레시피 3개 이상에 쓰이는 재료만 (양념류는 주재료로 3번 이상 쓰일 때만) — 내용이 빈약한 페이지는 만들지 않음
+const shortName = (ing) => ing.name.replace(/\s*\(.*\)$/, '');
+const withJosa = (word, token) => word + D.josa(word, token);
+const usesOf = (id) => ({
+  req: D.RECIPES.filter((r) => r.lines.some((l) => l.id === id && !l.opt)),
+  opt: D.RECIPES.filter((r) => r.lines.some((l) => l.id === id && l.opt)),
+});
+const ING_PAGES = D.INGREDIENTS.filter((ing) => {
+  const { req, opt } = usesOf(ing.id);
+  return ing.cat === 'sauce' ? req.length >= 3 : req.length + opt.length >= 3;
+});
+const HAS_PAGE = new Set(ING_PAGES.map((i) => i.id));
+const ingUrl = (id) => `${SITE}/ingredient/${id}`;
 
 /* ---------- 공통 틀 ---------- */
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2323794d'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23fbfbf9'/%3E%3Crect x='20' y='6' width='2' height='4' rx='1' fill='%23fbfbf9'/%3E%3Crect x='20' y='18' width='2' height='6' rx='1' fill='%23fbfbf9'/%3E%3C/svg%3E";
@@ -133,18 +149,19 @@ function breadcrumb(crumbs) {
 
 const footer = `
   <footer class="wrap site-footer">
-    <a href="/recipes">전체 레시피</a>
+    <span class="footer-links"><a href="/recipes">전체 레시피</a><a href="/recipes#by-ingredient">재료로 찾기</a></span>
     <span>칼로리는 대략적인 추정치예요.</span>
   </footer>`;
 
-function cardHTML(r, i = 0) {
+function cardHTML(r, i = 0, { name = r.name, note = '' } = {}) {
   return `
         <li style="--i:${Math.min(i, 12)}">
           <a class="card" href="/recipe/${r.id}">
             <span class="tile">${icon(D.dishIcon(r))}</span>
             <span class="card-main">
-              <span class="card-name">${esc(r.name)}</span>
+              <span class="card-name">${esc(name)}</span>
               ${D.metaHTML(r, D.kcalPerServing(r))}
+              ${note ? `<span class="card-note">${esc(note)}</span>` : ''}
             </span>
           </a>
         </li>`;
@@ -166,12 +183,18 @@ function recipePage(r) {
     return `
           <li class="ing ing--${basic ? 'basic' : 'req'}">
             <span class="ing-status">${basic ? '기본' : ''}</span>
-            <span class="ing-name">${esc(D.info(l.id).name)}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</span>
+            <span class="ing-name">${HAS_PAGE.has(l.id) ? `<a href="/ingredient/${l.id}">${esc(D.info(l.id).name)}</a>` : esc(D.info(l.id).name)}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</span>
             <span class="ing-amt"><b data-line="${i}">${D.amount(l, 1)}</b>${l.kcal ? `<span data-kcal-line="${i}">${l.kcal}kcal</span>` : ''}</span>
           </li>`;
   };
   const required = r.lines.filter((l) => !l.opt);
   const optional = r.lines.filter((l) => l.opt);
+  // 가진 재료에 따라 바뀌는 이름 (예: 스팸 → 스팸 김치볶음밥). 검색어로도 걸리도록 페이지에 적어 둠
+  const variants = (r.variants || []).filter((v) => v.name).map((v) => {
+    const names = [].concat(v.if).flatMap((c) => c.split('|')).map((id) => shortName(D.info(id)));
+    const last = names[names.length - 1];
+    return { name: v.name, when: `${names.join(Array.isArray(v.if) ? ' + ' : ' 또는 ')}${D.josa(last, '을/를')} 넣으면` };
+  });
 
   const ld = {
     '@context': 'https://schema.org',
@@ -184,7 +207,7 @@ function recipePage(r) {
     datePublished: TODAY,
     recipeCuisine: cuisine,
     recipeCategory: '자취 요리',
-    keywords: [r.name, `${r.name} 레시피`, '자취 요리', '냉장고 파먹기', ...mainIngredients(r)].join(', '),
+    keywords: [r.name, `${r.name} 레시피`, ...variants.map((v) => v.name), '자취 요리', '집밥', '냉장고 파먹기', ...mainIngredients(r)].join(', '),
     totalTime: `PT${r.time}M`,
     recipeYield: '1인분',
     nutrition: { '@type': 'NutritionInformation', calories: `${kcal} kcal` },
@@ -226,6 +249,11 @@ function recipePage(r) {
         <ol class="steps">
           ${D.adaptRecipe(r).steps.map((s) => `<li><span>${D.stepHTML(r, s, 1)}</span></li>`).join('\n          ')}
         </ol>
+
+        ${variants.length ? `<h2 class="r-section-title">이렇게도 만들어요</h2>
+        <ul class="variant-list">
+          ${variants.map((v) => `<li><strong>${esc(v.name)}</strong><span>${esc(v.when)}</span></li>`).join('\n          ')}
+        </ul>` : ''}
 
         <aside class="tip">
           ${icon('chef-hat')}
@@ -304,6 +332,89 @@ function indexPage() {
       </ul>
     </section>`;
     }).join('')}
+
+    <section class="index-group" id="by-ingredient" aria-labelledby="g-ingredient">
+      <h2 id="g-ingredient">재료로 찾기 <span class="count muted">${ING_PAGES.length}</span></h2>
+      ${ingLinks(ING_PAGES)}
+    </section>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+/* ---------- 재료별 페이지 ---------- */
+function ingLinks(list) {
+  return `<ul class="ing-links">
+        ${list.map((ing) => `<li><a class="chip" href="/ingredient/${ing.id}"><span aria-hidden="true">${ing.emoji}</span>${esc(shortName(ing))} 요리</a></li>`).join('\n        ')}
+      </ul>`;
+}
+
+function ingredientPage(ing) {
+  const name = shortName(ing);
+  const { req, opt } = usesOf(ing.id);
+  const all = [...req, ...opt];
+  const others = (r) => r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id] && l.id !== ing.id).map((l) => shortName(D.info(l.id)));
+  const solo = req.filter((r) => others(r).length === 0);
+  const withMore = req.filter((r) => others(r).length > 0).sort((a, b) => others(a).length - others(b).length || a.time - b.time);
+  // 선택 재료로 넣었을 때 이름이 바뀌는 요리는 바뀐 이름으로 (예: 스팸 → 스팸 김치볶음밥)
+  const optName = (r) => D.adaptRecipe(r, (id) => id === ing.id || Boolean(D.ALWAYS[id]) || !r.lines.find((l) => l.id === id)?.opt).name;
+
+  // 함께 자주 쓰는 재료 (페이지가 있는 것만)
+  const together = new Map();
+  all.forEach((r) => r.lines.forEach((l) => {
+    if (l.id !== ing.id && HAS_PAGE.has(l.id)) together.set(l.id, (together.get(l.id) || 0) + 1);
+  }));
+  const pals = [...together].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => D.ING[id]);
+
+  const title = `${name} 요리 레시피 ${all.length}가지 | ${withJosa(name, '으로/로')} 만드는 자취 요리`;
+  const description = `${withJosa(name, '이/가')} 냉장고에 있다면? ${withJosa(name, '으로/로')} 만들 수 있는 집밥 · 자취 요리 ${all.length}가지. `
+    + `${all.slice(0, 5).map((r) => r.name).join(', ')} 등을 종이컵 · 밥숟가락 계량과 칼로리까지 정리했어요.`;
+  const ld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `${name} 요리 레시피`,
+      itemListElement: all.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: recipeUrl(r), name: r.name })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [['홈', `${SITE}/`], ['전체 레시피', `${SITE}/recipes`], [`${name} 요리`, ingUrl(ing.id)]]
+        .map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })),
+    },
+  ];
+
+  const group = (id, heading, sub, list, cardOpts = () => ({})) => (list.length ? `
+    <section class="index-group" aria-labelledby="g-${id}">
+      <h2 id="g-${id}">${heading} <span class="count muted">${list.length}</span></h2>
+      ${sub ? `<p class="index-intro">${sub}</p>` : ''}
+      <ul class="cards">${list.map((r, i) => cardHTML(r, i, cardOpts(r))).join('')}
+      </ul>
+    </section>` : '');
+
+  return `${head({ title, description, url: ingUrl(ing.id), ld })}
+<body>
+  ${topbar('recipes')}
+  ${breadcrumb([['홈', '/'], ['전체 레시피', '/recipes'], [`${name} 요리`]])}
+
+  <main class="wrap index-page ing-page">
+    <h1 class="page-title"><span aria-hidden="true">${ing.emoji}</span> ${withJosa(name, '으로/로')} 만드는 요리</h1>
+    <p class="index-intro">${withJosa(name, '이/가')} 남았다면 이렇게 해 먹어 보세요. ${withJosa(name, '이/가')} 주재료인 요리 ${req.length}가지${opt.length ? `, 넣으면 더 맛있는 요리 ${opt.length}가지` : ''}를 모았어요.</p>
+    <a class="btn btn-primary btn-lg ing-cta" href="/?add=${ing.id}">${icon('basket')}${withJosa(name, '을/를')} 넣고 냉장고 털기</a>
+    <p class="note">버튼을 누르면 ${withJosa(name, '이/가')} 담긴 채로 요리 찾기가 열려요. 가진 재료를 더 고르면 딱 맞는 요리를 골라드려요.</p>
+    ${group('solo', `${name}만 있으면 바로`, '물, 소금, 간장 같은 기본 양념 말고는 다른 재료가 필요 없어요.', solo)}
+    ${group('main', `${withJosa(name, '이/가')} 주재료인 요리`, '', withMore, (r) => ({ note: `+ ${others(r).join(', ')}` }))}
+    ${group('extra', `${withJosa(name, '을/를')} 넣으면 더 맛있는 요리`, `없어도 되지만, ${withJosa(name, '이/가')} 있으면 맛이 한층 살아나요.`, opt, (r) => {
+      const n = optName(r);
+      return n === r.name ? {} : { name: n, note: `${r.name}에 ${withJosa(name, '을/를')} 더한 버전` };
+    })}
+    ${pals.length ? `
+    <section class="index-group" aria-labelledby="g-pals">
+      <h2 id="g-pals">${withJosa(name, '과/와')} 함께 자주 쓰는 재료</h2>
+      ${ingLinks(pals)}
+    </section>` : ''}
   </main>
   ${footer}
 </body>
@@ -324,8 +435,11 @@ const wanted = new Set(D.RECIPES.map((r) => `${r.id}.html`));
 
 D.RECIPES.forEach((r) => write(`recipe/${r.id}.html`, recipePage(r)));
 write('recipes.html', indexPage());
+const ingDir = path.join(WEB, 'ingredient');
+fs.mkdirSync(ingDir, { recursive: true });
+ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
 
-const urls = [`${SITE}/`, `${SITE}/recipes`, ...D.RECIPES.map(recipeUrl)];
+const urls = [`${SITE}/`, `${SITE}/recipes`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
@@ -360,14 +474,17 @@ ${D.RECIPES.map(rssItem).join('\n')}
 `);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-// 지워진 레시피의 옛 페이지 정리 (삭제 권한이 없으면 경고만)
-for (const f of fs.readdirSync(recipeDir)) {
-  if (wanted.has(f)) continue;
-  try {
-    fs.unlinkSync(path.join(recipeDir, f));
-  } catch {
-    console.warn(`옛 페이지를 지우지 못했어요: web/recipe/${f}`);
+// 지워진 레시피 · 재료의 옛 페이지 정리 (삭제 권한이 없으면 경고만)
+const wantedIng = new Set(ING_PAGES.map((i) => `${i.id}.html`));
+for (const [dir, keep] of [[recipeDir, wanted], [ingDir, wantedIng]]) {
+  for (const f of fs.readdirSync(dir)) {
+    if (keep.has(f)) continue;
+    try {
+      fs.unlinkSync(path.join(dir, f));
+    } catch {
+      console.warn(`옛 페이지를 지우지 못했어요: ${path.relative(ROOT, path.join(dir, f))}`);
+    }
   }
 }
 
-console.log(`레시피 페이지 ${D.RECIPES.length}개, 전체 목록, sitemap.xml, rss.xml, robots.txt 생성 완료 (사이트 주소: ${SITE})`);
+console.log(`레시피 페이지 ${D.RECIPES.length}개, 재료별 페이지 ${ING_PAGES.length}개, 전체 목록, sitemap.xml, rss.xml, robots.txt 생성 완료 (사이트 주소: ${SITE})`);

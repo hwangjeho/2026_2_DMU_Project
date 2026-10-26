@@ -717,6 +717,7 @@ small { color: var(--text-faint); font-weight: 400; }
 .card-name { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1.02rem; }
 .card-name .ph-fill { color: var(--accent); font-size: 0.95rem; }
 .card-missing { display: flex; align-items: center; gap: 4px; font-size: 0.84rem; color: var(--warn); font-weight: 600; }
+.card-note { font-size: 0.84rem; color: var(--text-sub); }
 
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 0.84rem; color: var(--text-sub); }
 .meta-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -956,6 +957,18 @@ dialog::backdrop { background: rgb(17 20 18 / 0.5); }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); font-size: 0.86rem; color: var(--text-faint); }
 .site-footer a { color: var(--text-sub); font-weight: 650; text-decoration: none; }
 .site-footer a:hover { color: var(--accent); }
+.footer-links { display: flex; gap: 16px; }
+
+/* ================= 재료별 페이지 · 레시피 페이지 보강 ================= */
+.ing-cta { margin-top: 20px; }
+.ing-page .note { margin-top: 10px; }
+.ing-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ing-links .chip { text-decoration: none; }
+.ing-name a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.ing-name a:hover { color: var(--accent); text-decoration-color: currentColor; }
+.variant-list { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 8px; }
+.variant-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-input); }
+.variant-list span { font-size: 0.86rem; color: var(--text-sub); }
 
 /* ================= 레시피 페이지 · 전체 레시피 ================= */
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 20px; font-size: 0.85rem; color: var(--text-faint); }

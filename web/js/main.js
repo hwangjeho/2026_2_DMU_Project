@@ -966,6 +966,19 @@ document.addEventListener('click', async (e) => {
 // 레시피 페이지에서 넘어온 링크: /?recipe=kimchi-fried-rice&servings=2&cook=1
 function openFromLink() {
   const params = new URLSearchParams(location.search);
+
+  // 재료별 페이지의 "○○ 넣고 냉장고 털기" (/?add=egg,kimchi): 재료를 담고 결과로 이동
+  const add = (params.get('add') || '').split(',').filter((x) => ING[x]);
+  if (add.length) {
+    add.forEach((x) => state.selected.add(x));
+    onSelectionChange();
+    params.delete('add');
+    const rest = params.toString();
+    history.replaceState(null, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`);
+    toast(`${add.map((x) => ING[x].name).join(', ')}을(를) 냉장고에 담았어요. 가진 재료를 더 골라 보세요.`);
+    $('.results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   const id = params.get('recipe');
   if (!RECIPE[id]) return;
   openRecipe(id, params.get('servings') || state.servings);
