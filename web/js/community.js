@@ -2,11 +2,36 @@
 // 기본 레시피(data.js)와 따로 Supabase user_recipes 테이블에 저장되고, 로그인하지 않아도 볼 수 있습니다.
 // 레시피 팝업 · 요리 모드 · 즐겨찾기 · 공유는 main.js의 것을 그대로 씁니다. (id가 'u:'로 시작)
 // 공유 링크: /?u=<레시피 uuid>   목록 바로가기: /?view=community
+// 추천 · 따라 만들기 후기(사진)는 기본 레시피와 사용자 레시피 모두에 붙고, 이번 주 챌린지 · 인기 레시피 · 이달의 셰프를 목록 위에 보여줍니다.
+// (추천 · 후기 테이블이 아직 없으면 그 기능만 숨겨집니다. supabase/schema.sql 참고)
 
 const Community = (() => {
   const PAGE = 24;
   const NICK_KEY = 'fridge:nickname';
-  const cm = { q: '', cuisine: 'all', mine: false, items: [], status: 'idle', error: '', done: false, loaded: false, seq: 0 };
+  const cm = { q: '', cuisine: 'all', mine: false, sort: 'new', ing: '', items: [], status: 'idle', error: '', done: false, loaded: false, seq: 0 };
+
+  // 추천 · 후기 (ready: null 확인 전, true 사용 가능, false 테이블 없음)
+  const so = { ready: null, counts: {}, mine: new Set(), chef: null, reviews: new Map(), sending: false };
+
+  // 이번 주 챌린지 (주마다 차례로 바뀜)
+  const CHALLENGES = [
+    { ing: 'egg', title: '계란 한 판 다 쓰기', text: '계란 한 판을 일주일 안에 다 써 보세요. 계란이 들어간 나만의 레시피를 올리면 챌린지에 참여돼요.' },
+    { ing: 'kimchi', title: '신 김치 구출 작전', text: '너무 시어 버린 김치, 버리지 말고 요리로 살려 보세요.' },
+    { ing: 'tofu', title: '두부 한 모 끝내기', text: '뜯어 놓은 두부가 상하기 전에! 두부 요리로 한 모를 다 써 보세요.' },
+    { ing: 'cabbage', title: '양배추 반 통으로 버티기', text: '양배추 반 통으로 며칠을 버틸 수 있을까요? 볶고, 찌고, 무쳐 보세요.' },
+    { ing: 'ramen', title: '라면 업그레이드', text: '봉지 라면 하나를 냉장고 재료로 근사하게 바꿔 보세요.' },
+    { ing: 'tuna', title: '참치캔 털기', text: '찬장에 쌓인 참치캔, 이번 주에 하나씩 털어 보세요.' },
+    { ing: 'potato', title: '감자 한 봉지 처리반', text: '싹이 나기 전에 감자 한 봉지를 다 써 보세요.' },
+    { ing: 'spam', title: '스팸 하나로 세 끼', text: '스팸 한 캔으로 세 끼를 만들어 보세요. 짠맛 조절이 관건!' },
+  ];
+  const WEEK = 7 * 24 * 60 * 60 * 1000;
+  const FIRST_MONDAY = Date.UTC(2026, 0, 5) - 9 * 60 * 60 * 1000; // 2026-01-05(월) 0시 (한국 시간)
+  function thisChallenge() {
+    const n = Math.floor((Date.now() - FIRST_MONDAY) / WEEK);
+    const c = CHALLENGES[((n % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length];
+    const end = FIRST_MONDAY + (n + 1) * WEEK;
+    return { ...c, daysLeft: Math.max(1, Math.ceil((end - Date.now()) / (24 * 60 * 60 * 1000))) };
+  }
 
   /* ================= 목록 ================= */
   async function fetchList(reset = true) {
@@ -18,10 +43,21 @@ const Community = (() => {
     cm.status = 'loading';
     render();
     try {
+      if (cm.sort === 'popular') {
+        const items = await popularList();
+        if (seq !== cm.seq) return;
+        cm.items = items;
+        cm.done = true;
+        cm.status = 'idle';
+        cm.loaded = true;
+        render();
+        return;
+      }
       const rows = await Store.listUserRecipes({
         q: cm.q,
         cuisine: cm.cuisine,
         mine: cm.mine && Boolean(Store.user),
+        ing: cm.ing,
         offset: cm.items.length,
         limit: PAGE,
       });
@@ -38,7 +74,34 @@ const Community = (() => {
     render();
   }
 
+  // 인기순: 추천을 많이 받은 사용자 레시피부터 (검색 · 종류 · 범위 · 챌린지 조건은 받아 온 뒤 거름)
+  async function popularList() {
+    const ranked = Object.entries(so.counts)
+      .filter(([id, c]) => id.startsWith('u:') && c.likes > 0)
+      .sort((a, b) => b[1].likes - a[1].likes)
+      .slice(0, 96);
+    if (!ranked.length) return [];
+    const rows = await Store.getUserRecipes(ranked.map(([id]) => id.slice(2)));
+    const byId = new Map(rememberUserRecipes(rows).map((r) => [r.id, r]));
+    return ranked.map(([id]) => byId.get(id)).filter((r) => r
+      && (!cm.q || r.name.includes(cm.q))
+      && (cm.cuisine === 'all' || r.cuisine === cm.cuisine)
+      && (!cm.mine || isMine(r))
+      && (!cm.ing || r.lines.some((l) => l.id === cm.ing)));
+  }
+
   function render() {
+    $('#cm-sort').hidden = !so.ready;
+    $('#cm-sort').innerHTML = [['new', '최신순'], ['popular', '인기순']].map(([v, label]) => `
+      <button type="button" class="seg ${cm.sort === v ? 'active' : ''}" data-cm-sort="${v}" aria-pressed="${cm.sort === v}">${label}</button>`).join('');
+    const filter = $('#cm-filter');
+    filter.hidden = !cm.ing;
+    if (cm.ing) {
+      filter.innerHTML = `${icon('funnel')}<span><b>${esc(withJosa(shortIng(cm.ing), '이/가'))}</b> 들어간 챌린지 레시피만 보는 중</span>
+        <button type="button" class="btn-link" data-action="cm-clear-ing">모두 보기</button>`;
+    }
+    renderHighlights();
+
     const scope = $('#cm-scope');
     scope.hidden = !Store.user;
     scope.innerHTML = [[false, '전체'], [true, '내가 만든']].map(([mine, label]) => `
@@ -75,7 +138,11 @@ const Community = (() => {
         ? ['조건에 맞는 레시피가 없어요', '검색어나 요리 종류를 바꿔 보세요.']
         : cm.mine
           ? ['아직 만든 레시피가 없어요', '자취하며 자주 해 먹는 요리를 올려 보세요. 다른 사람도 보고 즐겨찾기할 수 있어요.']
-          : ['아직 올라온 레시피가 없어요', '첫 번째 레시피의 주인공이 되어 보세요.'];
+          : cm.sort === 'popular'
+            ? ['아직 추천받은 레시피가 없어요', '마음에 드는 레시피에 추천을 눌러 주세요. 인기순으로 모여요.']
+            : cm.ing
+              ? ['아직 챌린지 레시피가 없어요', '이번 주 챌린지의 첫 레시피를 올려 보세요.']
+              : ['아직 올라온 레시피가 없어요', '첫 번째 레시피의 주인공이 되어 보세요.'];
       list.innerHTML = `
         <li class="empty cm-empty">
           <span class="empty-icon">${icon('users-three')}</span>
@@ -120,7 +187,255 @@ const Community = (() => {
     fetchList();
   });
 
+  $('#cm-sort').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-cm-sort]');
+    if (!tab || tab.dataset.cmSort === cm.sort) return;
+    cm.sort = tab.dataset.cmSort;
+    fetchList();
+  });
+
   $('#cm-more').addEventListener('click', () => fetchList(false));
+
+  /* ================= 목록 위: 이번 주 챌린지 · 인기 레시피 · 이달의 셰프 ================= */
+  const shortIng = (id) => info(id).name.replace(/\s*\(.*\)$/, '');
+
+  function renderHighlights() {
+    const box = $('#cm-highlights');
+    const c = thisChallenge();
+    const name = shortIng(c.ing);
+    const weekTop = so.ready
+      ? Object.entries(so.counts).filter(([id, x]) => x.week_likes > 0 && getRecipe(id)).sort((a, b) => b[1].week_likes - a[1].week_likes).slice(0, 3)
+      : [];
+    box.innerHTML = `
+      <section class="hl-card hl-challenge" aria-labelledby="hl-ch-title">
+        <p class="hl-kicker">${icon('flag-banner')}이번 주 챌린지 <span class="hl-dday">D-${c.daysLeft}</span></p>
+        <h2 id="hl-ch-title">${esc(c.title)}</h2>
+        <p class="hl-text">${esc(c.text)}</p>
+        <div class="hl-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-action="challenge-new" data-ing="${c.ing}">${icon('plus')}챌린지 레시피 올리기</button>
+          <button type="button" class="btn btn-ghost btn-sm ${cm.ing === c.ing ? 'is-on' : ''}" data-action="challenge-list" data-ing="${c.ing}">참여 레시피 보기</button>
+          <a class="btn-link" href="/ingredient/${c.ing}">${esc(name)} 기본 레시피</a>
+        </div>
+      </section>
+      ${so.ready ? `
+      <section class="hl-card" aria-labelledby="hl-top-title">
+        <p class="hl-kicker">${icon('fire')}이번 주 인기</p>
+        <h2 id="hl-top-title" class="visually-hidden">이번 주 인기 레시피</h2>
+        ${weekTop.length ? `<ol class="hl-rank">${weekTop.map(([id, x], i) => `
+          <li><button type="button" data-action="open-recipe" data-id="${esc(id)}"><b>${i + 1}</b><span>${esc(adapted(getRecipe(id)).name)}</span><small>${icon('thumbs-up')}${x.week_likes}</small></button></li>`).join('')}</ol>`
+          : '<p class="hl-text">이번 주에는 아직 추천이 없어요. 맛있었던 레시피에 추천을 눌러 주세요.</p>'}
+      </section>
+      <section class="hl-card" aria-labelledby="hl-chef-title">
+        <p class="hl-kicker">${icon('crown-simple')}이달의 자취 셰프</p>
+        ${so.chef
+          ? `<h2 id="hl-chef-title" class="hl-chef">${esc(so.chef.author_name)}</h2><p class="hl-text">이번 달 추천 ${so.chef.likes}개 · 레시피 ${so.chef.recipes}개</p>`
+          : '<h2 id="hl-chef-title" class="visually-hidden">이달의 자취 셰프</h2><p class="hl-text">이번 달 첫 추천을 받는 레시피의 주인공이 이달의 셰프가 돼요.</p>'}
+      </section>` : ''}`;
+    box.classList.toggle('is-solo', !so.ready);
+  }
+
+  // 인기 레시피 중 아직 안 불러온 사용자 레시피를 불러옴
+  async function loadTopRecipes() {
+    const need = Object.entries(so.counts).filter(([id, x]) => id.startsWith('u:') && x.week_likes > 0 && !state.userRecipes.has(id)).map(([id]) => id.slice(2));
+    if (need.length) rememberUserRecipes(await Store.getUserRecipes(need.slice(0, 30)));
+  }
+
+  /* ================= 추천 ================= */
+  async function loadSocial() {
+    try {
+      const counts = await Store.likeCounts();
+      if (!counts) {
+        so.ready = false;
+        return;
+      }
+      so.counts = counts;
+      so.mine = new Set((await Store.myLikes()) || []);
+      so.chef = await Store.chefOfMonth().catch(() => null);
+      so.ready = true;
+      await loadTopRecipes().catch(() => null);
+    } catch {
+      so.ready = false; // 추천 · 후기 없이도 나머지는 그대로 동작
+    } finally {
+      renderResults();
+      renderFavorites();
+      if (cm.loaded) render();
+      if (state.dialog) mountRecipe(state.dialog.id);
+    }
+  }
+
+  function likeButtonHTML(id) {
+    const on = so.mine.has(id);
+    const n = so.counts[id]?.likes || 0;
+    return `<button type="button" class="btn btn-ghost btn-sm ${on ? 'is-on' : ''}" data-action="toggle-like" aria-pressed="${on}">
+      <i class="${on ? 'ph-fill' : 'ph'} ph-thumbs-up" aria-hidden="true"></i>추천${n ? ` <span class="like-n">${n}</span>` : ''}</button>`;
+  }
+
+  async function toggleLike() {
+    if (!so.ready) return;
+    if (!Store.user) {
+      recipeDialog.close();
+      openAuth('추천은 로그인 후 누를 수 있어요.');
+      return;
+    }
+    const id = state.dialog.id;
+    const on = !so.mine.has(id);
+    const c = (so.counts[id] ||= { likes: 0, week_likes: 0 });
+    // 먼저 화면에 반영하고, 실패하면 되돌림
+    const apply = (yes) => {
+      if (yes) so.mine.add(id);
+      else so.mine.delete(id);
+      c.likes = Math.max(0, c.likes + (yes ? 1 : -1));
+      c.week_likes = Math.max(0, c.week_likes + (yes ? 1 : -1));
+      mountRecipe(id);
+    };
+    apply(on);
+    try {
+      await Store.setLike(id, on);
+      if (on) toast('추천했어요. 이번 주 인기 레시피에 반영돼요.');
+    } catch (err) {
+      apply(!on);
+      toast(err.message);
+    }
+    renderResults();
+    if (cm.loaded) render();
+  }
+
+  /* ================= 따라 만들기 후기 ================= */
+  function mountRecipe(id) {
+    const slot = $('#like-slot');
+    if (slot) slot.innerHTML = so.ready ? likeButtonHTML(id) : '';
+    const box = $('#reviews');
+    if (!box) return;
+    box.hidden = !so.ready;
+    if (!so.ready) return;
+    const list = so.reviews.get(id);
+    if (list === undefined) {
+      so.reviews.set(id, 'loading');
+      Store.listReviews(id)
+        .then((rows) => so.reviews.set(id, rows || []))
+        .catch(() => so.reviews.set(id, 'error'))
+        .finally(() => state.dialog?.id === id && mountRecipe(id));
+    }
+    box.innerHTML = reviewsHTML(id, so.reviews.get(id));
+  }
+
+  function reviewsHTML(id, list) {
+    const items = Array.isArray(list) ? list : [];
+    const form = Store.user
+      ? `<form class="review-form" data-review-form>
+          <label class="visually-hidden" for="rv-body">후기</label>
+          <textarea id="rv-body" rows="2" maxlength="200" placeholder="만들어 본 소감을 남겨 주세요. (예: 대파 대신 양파를 넣어도 맛있어요)"></textarea>
+          <div class="review-form-row">
+            <label class="visually-hidden" for="rv-nick">닉네임</label>
+            <input id="rv-nick" type="text" maxlength="20" placeholder="닉네임" value="${esc(load(NICK_KEY, ''))}" autocomplete="nickname" />
+            <label class="btn btn-ghost btn-sm review-photo">${icon('camera')}<span>사진</span><input type="file" accept="image/*" hidden /></label>
+            <button type="submit" class="btn btn-primary btn-sm">후기 남기기</button>
+          </div>
+          <p class="review-photo-name" aria-live="polite"></p>
+        </form>`
+      : `<p class="review-login">${icon('camera')}<span>만들어 봤다면 사진과 함께 후기를 남겨 주세요.</span><button type="button" class="btn btn-ghost btn-sm" data-action="login">로그인하고 후기 쓰기</button></p>`;
+    return `
+      <h3 id="reviews-title" class="r-section-title">따라 만들어 봤어요 ${items.length ? `<span class="count muted">${items.length}</span>` : ''}</h3>
+      ${form}
+      ${list === 'loading' ? '<p class="note">후기를 불러오는 중이에요…</p>' : ''}
+      ${list === 'error' ? '<p class="note">후기를 불러오지 못했어요.</p>' : ''}
+      ${items.length ? `<ul class="review-list">${items.map((rv) => `
+        <li class="review">
+          ${rv.photo_url ? `<a class="review-img" href="${esc(rv.photo_url)}" target="_blank" rel="noopener"><img src="${esc(rv.photo_url)}" alt="${esc(rv.author_name)} 님이 만든 사진" loading="lazy" /></a>` : ''}
+          <div class="review-main">
+            <p class="review-meta"><b>${esc(rv.author_name)}</b><span>${new Date(rv.created_at).toLocaleDateString('ko-KR')}</span>
+              ${Store.user && rv.user_id === Store.user.id ? `<button type="button" class="btn-link danger" data-action="delete-review" data-rv="${esc(rv.id)}">지우기</button>` : ''}</p>
+            <p class="review-body">${esc(rv.body)}</p>
+          </div>
+        </li>`).join('')}</ul>`
+        : list === 'loading' || list === 'error' ? '' : '<p class="note">아직 후기가 없어요. 첫 번째로 만들어 보고 남겨 주세요.</p>'}`;
+  }
+
+  // 사진은 긴 변 1280px JPEG로 줄여서 올림 (용량 · 개인정보(EXIF) 줄이기)
+  async function shrinkPhoto(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('사진을 읽지 못했어요.'))), 'image/jpeg', 0.82));
+  }
+
+  document.addEventListener('change', (e) => {
+    if (!e.target.matches('.review-photo input')) return;
+    const file = e.target.files[0];
+    const label = e.target.closest('form').querySelector('.review-photo-name');
+    if (file && !file.type.startsWith('image/')) {
+      e.target.value = '';
+      label.textContent = '사진 파일만 올릴 수 있어요.';
+      return;
+    }
+    if (file && file.size > 20 * 1024 * 1024) {
+      e.target.value = '';
+      label.textContent = '20MB 이하 사진을 골라 주세요.';
+      return;
+    }
+    label.textContent = file ? `사진: ${file.name}` : '';
+  });
+
+  document.addEventListener('submit', async (e) => {
+    if (!e.target.matches('[data-review-form]')) return;
+    e.preventDefault();
+    if (so.sending) return;
+    const form = e.target;
+    const id = state.dialog?.id;
+    const body = form.querySelector('textarea').value.trim().replace(/\s+/g, ' ');
+    const nick = form.querySelector('#rv-nick').value.trim();
+    const file = form.querySelector('.review-photo input').files[0];
+    const msg = form.querySelector('.review-photo-name');
+    if (!id) return;
+    if (!body) return form.querySelector('textarea').focus();
+    if (!nick) {
+      msg.textContent = '후기에 보일 닉네임을 적어 주세요.';
+      return form.querySelector('#rv-nick').focus();
+    }
+    so.sending = true;
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    msg.textContent = file ? '사진을 올리는 중이에요…' : '';
+    try {
+      const photo = file ? await shrinkPhoto(file) : null;
+      await Store.addReview({ recipe_id: id, author_name: nick, body, photo });
+      save(NICK_KEY, nick);
+      so.reviews.delete(id);
+      toast('후기를 남겼어요. 고마워요!');
+      mountRecipe(id);
+    } catch (err) {
+      msg.textContent = err.message;
+      submit.disabled = false;
+    } finally {
+      so.sending = false;
+    }
+  });
+
+  async function deleteReview(rvId) {
+    const id = state.dialog?.id;
+    const rv = (so.reviews.get(id) || []).find?.((x) => x.id === rvId);
+    if (!rv || !confirm('이 후기를 지울까요?')) return;
+    try {
+      await Store.deleteReview(rv);
+      so.reviews.delete(id);
+      mountRecipe(id);
+      toast('후기를 지웠어요.');
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  // 요리를 끝냈을 때: 후기 칸으로 이동
+  function promptReview() {
+    if (!so.ready || !recipeDialog.open) return;
+    const box = $('#reviews');
+    box?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    box?.querySelector('textarea')?.focus({ preventScroll: true });
+  }
 
   /* ================= 작성 · 수정 폼 ================= */
   const ed = {
@@ -191,18 +506,19 @@ const Community = (() => {
     ed.steps.innerHTML = v.steps.map(stepRow).join('');
     renumber();
     $('#ed-msg').textContent = '';
-    $('#editor-title').textContent = row ? '레시피 고치기' : '레시피 만들기';
-    $('#ed-submit').textContent = row ? '저장하기' : '올리기';
+    $('#editor-title').textContent = ed.editing ? '레시피 고치기' : '레시피 만들기';
+    $('#ed-submit').textContent = ed.editing ? '저장하기' : '올리기';
     ed.dirty = false;
   }
 
-  function openEditor(recipe = null) {
+  // template: 새로 만들 때 미리 채울 값 (챌린지 재료 등)
+  function openEditor(recipe = null, template = null) {
     if (!Store.user) {
       openAuth('레시피를 올리려면 로그인해 주세요. 보는 건 로그인 없이도 돼요.');
       return;
     }
     ed.editing = recipe;
-    fill(recipe?.row);
+    fill(recipe?.row || template);
     ed.dialog.showModal();
     ed.form.querySelector('.editor-body').scrollTop = 0;
     $('#ed-name').focus();
@@ -382,6 +698,25 @@ const Community = (() => {
       case 'cm-retry':
         fetchList();
         break;
+      case 'toggle-like':
+        toggleLike();
+        break;
+      case 'delete-review':
+        deleteReview(el.dataset.rv);
+        break;
+      case 'challenge-new': {
+        const ing = el.dataset.ing;
+        openEditor(null, { items: [{ name: shortIng(ing), ing, qty: 1, unit: '개' }, {}, {}] });
+        break;
+      }
+      case 'challenge-list':
+        cm.ing = cm.ing === el.dataset.ing ? '' : el.dataset.ing;
+        fetchList();
+        break;
+      case 'cm-clear-ing':
+        cm.ing = '';
+        fetchList();
+        break;
     }
   });
 
@@ -414,15 +749,23 @@ const Community = (() => {
       }
     }
     if (cm.loaded) fetchList();
+    so.reviews.clear();
+    loadSocial();
   });
 
   return {
     show() {
       if (!cm.loaded && cm.status !== 'loading') fetchList();
+      else render();
     },
     repaint,
     openFromLink,
+    mountRecipe,
+    promptReview,
+    loadSocial,
+    likes: (id) => so.counts[id]?.likes || 0,
   };
 })();
 
 Community.openFromLink();
+Store.ready.then(Community.loadSocial); // 로그인 확인이 끝나면 추천 수 · 이번 주 인기 · 이달의 셰프를 불러옴

@@ -20,7 +20,7 @@ const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 // 브라우저용 스크립트(data.js, recipe-core.js)를 그대로 실행해서 같은 계산 함수를 씀
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
-  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, icon, dishIcon, metaHTML };`)();
+  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, metaHTML };`)();
 
 const PRODUCTION_URL = 'https://www.refrirecipe.kr';
 const SITE = (
@@ -78,7 +78,21 @@ const ingUrl = (id) => `${SITE}/ingredient/${id}`;
 /* ---------- 공통 틀 ---------- */
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2323794d'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23fbfbf9'/%3E%3Crect x='20' y='6' width='2' height='4' rx='1' fill='%23fbfbf9'/%3E%3Crect x='20' y='18' width='2' height='6' rx='1' fill='%23fbfbf9'/%3E%3C/svg%3E";
 
-function head({ title, description, url, type = 'website', ld }) {
+// 레시피 사진: 파일이 실제로 있을 때만 씀 (없으면 경고하고 아이콘으로)
+const missingPhotos = new Set();
+const photoOf = (r) => {
+  const src = D.photoUrl(r);
+  if (!src) return null;
+  if (fs.existsSync(path.join(WEB, src))) return src;
+  if (!missingPhotos.has(src)) console.warn(`사진 파일이 없어요: web${src} (${r.id})`);
+  missingPhotos.add(src);
+  return null;
+};
+const tileOf = (r) => (photoOf(r)
+  ? `<span class="tile tile-photo"><img src="${photoOf(r)}" alt="" loading="lazy" /></span>`
+  : `<span class="tile">${icon(D.dishIcon(r))}</span>`);
+
+function head({ title, description, url, type = 'website', ld, image = OG_IMAGE }) {
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -93,13 +107,14 @@ function head({ title, description, url, type = 'website', ld }) {
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${url}" />
-  <meta property="og:image" content="${OG_IMAGE}" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image" content="${image}" />
+  ${image === OG_IMAGE ? `<meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />` : ''}
   <meta property="og:locale" content="ko_KR" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#f3f4f1" />
   <script src="/js/theme.js"></script>
+  <script>/* 방문 통계 (Vercel Web Analytics, 배포된 사이트에서만) */ if (!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)) { const s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s); }</script>
   <link rel="icon" href="${FAVICON}" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
@@ -157,7 +172,7 @@ function cardHTML(r, i = 0, { name = r.name, note = '' } = {}) {
   return `
         <li style="--i:${Math.min(i, 12)}">
           <a class="card" href="/recipe/${r.id}">
-            <span class="tile">${icon(D.dishIcon(r))}</span>
+            ${tileOf(r)}
             <span class="card-main">
               <span class="card-name">${esc(name)}</span>
               ${D.metaHTML(r, D.kcalPerServing(r))}
@@ -201,7 +216,7 @@ function recipePage(r) {
     '@type': 'Recipe',
     name: r.name,
     description,
-    image: [OG_IMAGE],
+    image: [photoOf(r) ? `${SITE}${photoOf(r)}` : OG_IMAGE],
     url: recipeUrl(r),
     author: { '@type': 'Organization', name: SITE_NAME, url: SITE },
     datePublished: TODAY,
@@ -215,14 +230,15 @@ function recipePage(r) {
     recipeInstructions: D.adaptRecipe(r).steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: stripTags(D.stepHTML(r, s, 1)) })),
   };
 
-  return `${head({ title, description, url: recipeUrl(r), type: 'article', ld })}
+  return `${head({ title, description, url: recipeUrl(r), type: 'article', ld, image: photoOf(r) ? `${SITE}${photoOf(r)}` : OG_IMAGE })}
 <body>
   ${topbar('recipes')}
   ${breadcrumb([['홈', '/'], ['전체 레시피', '/recipes'], [r.name]])}
 
   <main class="wrap recipe-page" data-recipe="${r.id}">
+    ${photoOf(r) ? `<img class="r-photo" src="${photoOf(r)}" alt="${esc(r.name)} 완성 사진" />` : ''}
     <header class="r-head">
-      <span class="tile">${icon(D.dishIcon(r))}</span>
+      ${tileOf(r)}
       <div>
         ${D.metaHTML(r)}
         <h1 id="recipe-title" class="r-title">${esc(r.name)}</h1>

@@ -1,4 +1,4 @@
--- 냉장고 퍼먹기: 즐겨찾기 + 사용자 레시피(모두의 레시피) 테이블
+-- 냉장고 퍼먹기: 즐겨찾기 + 사용자 레시피(모두의 레시피) + 추천 · 후기 테이블
 -- Supabase 대시보드 → SQL Editor → New query 에 전체를 붙여넣고 Run 하세요.
 -- 여러 번 실행해도 안전합니다.
 
@@ -108,3 +108,102 @@ drop policy if exists "user_recipes: delete own" on public.user_recipes;
 create policy "user_recipes: delete own" on public.user_recipes
   for delete to authenticated
   using ((select auth.uid()) = user_id);
+
+
+-- ============================================================
+-- 추천(좋아요) · 따라 만들기 후기
+-- 기본 레시피('kimchi-fried-rice')와 사용자 레시피('u:<uuid>') 모두에 쓸 수 있도록 recipe_id는 글자로 저장합니다.
+-- 누구나 볼 수 있고, 추천 · 후기 쓰기와 지우기는 로그인한 본인만 가능합니다.
+-- ============================================================
+
+create table if not exists public.recipe_likes (
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  recipe_id  text not null check (char_length(recipe_id) between 1 and 80),
+  created_at timestamptz not null default now(),
+  primary key (user_id, recipe_id)                 -- 한 사람이 한 요리에 한 번만
+);
+
+create index if not exists recipe_likes_recipe_idx on public.recipe_likes (recipe_id);
+create index if not exists recipe_likes_created_idx on public.recipe_likes (created_at desc);
+
+alter table public.recipe_likes enable row level security;
+
+drop policy if exists "recipe_likes: read all" on public.recipe_likes;
+create policy "recipe_likes: read all" on public.recipe_likes
+  for select to anon, authenticated
+  using (true);
+
+drop policy if exists "recipe_likes: insert own" on public.recipe_likes;
+create policy "recipe_likes: insert own" on public.recipe_likes
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "recipe_likes: delete own" on public.recipe_likes;
+create policy "recipe_likes: delete own" on public.recipe_likes
+  for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- 요리별 추천 수 (전체 · 최근 7일)
+create or replace view public.recipe_like_counts with (security_invoker = on) as
+  select recipe_id,
+         count(*)::int as likes,
+         (count(*) filter (where created_at > now() - interval '7 days'))::int as week_likes
+  from public.recipe_likes
+  group by recipe_id;
+
+-- 이달의 자취 셰프: 이번 달에 자기 레시피가 받은 추천 수
+create or replace view public.monthly_chefs with (security_invoker = on) as
+  select r.user_id,
+         max(r.author_name) as author_name,
+         count(*)::int as likes,
+         count(distinct r.id)::int as recipes
+  from public.recipe_likes l
+  join public.user_recipes r on l.recipe_id = 'u:' || r.id::text
+  where l.created_at >= date_trunc('month', now())
+  group by r.user_id;
+
+grant select on public.recipe_like_counts, public.monthly_chefs to anon, authenticated;
+
+create table if not exists public.recipe_reviews (
+  id          uuid primary key default gen_random_uuid(),
+  recipe_id   text not null check (char_length(recipe_id) between 1 and 80),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  author_name text not null check (char_length(author_name) between 1 and 20),
+  body        text not null check (char_length(body) between 1 and 200),
+  photo_path  text check (photo_path is null or char_length(photo_path) <= 200),   -- review-photos 버킷 안의 경로
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists recipe_reviews_recipe_idx on public.recipe_reviews (recipe_id, created_at desc);
+
+alter table public.recipe_reviews enable row level security;
+
+drop policy if exists "recipe_reviews: read all" on public.recipe_reviews;
+create policy "recipe_reviews: read all" on public.recipe_reviews
+  for select to anon, authenticated
+  using (true);
+
+drop policy if exists "recipe_reviews: insert own" on public.recipe_reviews;
+create policy "recipe_reviews: insert own" on public.recipe_reviews
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "recipe_reviews: delete own" on public.recipe_reviews;
+create policy "recipe_reviews: delete own" on public.recipe_reviews
+  for delete to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- 후기 사진: 공개 버킷 (2MB 이하 JPEG/WebP). 올리기 · 지우기는 자기 폴더(<user_id>/…)에만
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('review-photos', 'review-photos', true, 2097152, array['image/jpeg', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "review-photos: upload own" on storage.objects;
+create policy "review-photos: upload own" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'review-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+drop policy if exists "review-photos: delete own" on storage.objects;
+create policy "review-photos: delete own" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'review-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);

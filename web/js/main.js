@@ -234,6 +234,7 @@ function onSelectionChange() {
   if (!dd.panel.hidden) renderDropdown();
   renderSelected();
   renderResults();
+  if (typeof Kitchen !== 'undefined') Kitchen.onSelection();
 }
 
 let shownTags = null; // 직전에 그린 태그 (새로 담긴 재료만 등장 연출을 주기 위해)
@@ -295,14 +296,28 @@ function renderResults() {
     : '<li class="none">해당하는 요리가 없어요.</li>';
 }
 
+// 사진이 있으면 사진, 없으면 요리 종류 아이콘
+function tileHTML(recipe) {
+  const src = photoUrl(recipe);
+  return src
+    ? `<span class="tile tile-photo"><img src="${src}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('tile-photo');this.parentNode.innerHTML='${icon(dishIcon(recipe)).replace(/"/g, '&quot;')}'" /></span>`
+    : `<span class="tile">${icon(dishIcon(recipe))}</span>`;
+}
+
+// 추천 수 (community.js가 불러온 뒤에만 보임)
+function likeBadge(id) {
+  const n = typeof Community !== 'undefined' ? Community.likes(id) : 0;
+  return n ? `<span class="card-likes" aria-label="추천 ${n}개">${icon('thumbs-up')}${n}</span>` : '';
+}
+
 function cardHTML({ recipe, missing = [] }, i) {
   const fav = state.favorites.has(recipe.id);
   return `
     <li style="--i:${Math.min(i, 12)}">
       <button type="button" class="card" data-action="open-recipe" data-id="${recipe.id}">
-        <span class="tile">${icon(dishIcon(recipe))}</span>
+        ${tileHTML(recipe)}
         <span class="card-main">
-          <span class="card-name">${esc(adapted(recipe).name)}${fav ? `<i class="ph-fill ph-heart" aria-label="즐겨찾기"></i>` : ''}</span>
+          <span class="card-name">${esc(adapted(recipe).name)}${fav ? `<i class="ph-fill ph-heart" aria-label="즐겨찾기"></i>` : ''}${likeBadge(recipe.id)}</span>
           ${metaHTML(recipe, recipeKcal(recipe))}
           ${recipe.user ? `<span class="card-by">${icon('user-circle')}${esc(recipe.author)}${isMine(recipe) ? '<span class="mine-badge">내 레시피</span>' : ''}</span>` : ''}
           ${missing.length ? `<span class="card-missing">${icon('warning-circle')}부족: ${missing.map((id) => info(id).name).join(', ')}</span>` : ''}
@@ -389,8 +404,10 @@ function renderRecipe() {
   const fav = state.favorites.has(id);
   const required = r.lines.filter((l) => !l.opt);
   const optional = r.lines.filter((l) => l.opt);
+  const lack = required.filter((l) => l.id && !ALWAYS[l.id] && !has(l.id));
 
   $('#recipe-body').innerHTML = `
+    ${photoUrl(r) ? `<img class="r-photo" src="${photoUrl(r)}" alt="${esc(r.name)} 완성 사진" onerror="this.remove()" />` : ''}
     <header class="r-head">
       <span class="tile">${icon(dishIcon(r))}</span>
       <div>
@@ -417,6 +434,7 @@ function renderRecipe() {
         <button type="button" data-action="servings" data-delta="1" aria-label="1인분 늘리기" ${servings >= MAX_SERVINGS ? 'disabled' : ''}>${icon('plus')}</button>
       </div>
       <div class="r-actions">
+        <span id="like-slot"></span>
         <button type="button" class="btn btn-ghost btn-sm" data-action="share" data-id="${id}">${icon('share-network')}공유</button>
         <button type="button" class="btn btn-ghost btn-sm ${fav ? 'is-on' : ''}" data-action="toggle-fav" aria-pressed="${fav}">
           <i class="${fav ? 'ph-fill' : 'ph'} ph-heart" aria-hidden="true"></i>${fav ? '저장됨' : '즐겨찾기'}
@@ -425,6 +443,10 @@ function renderRecipe() {
     </div>
 
     <button type="button" class="btn btn-primary btn-lg btn-block" data-action="cook">${icon('chef-hat')}요리 모드로 따라하기</button>
+    <div class="r-after">
+      <button type="button" class="btn btn-ghost btn-sm" data-action="mark-cooked">${icon('seal-check')}다 만들었어요</button>
+      ${lack.length ? `<button type="button" class="btn btn-ghost btn-sm" data-action="shop-missing">${icon('shopping-cart-simple')}부족한 재료 장보기에 담기 (${lack.map((l) => esc(lineName(l))).join(', ')})</button>` : ''}
+    </div>
 
     ${per == null ? '' : `${kcalHTML(per, servings)}
     <p class="note">${r.user ? '만든 사람이 적은 대략적인 값이에요.' : '필수 재료와 내가 가진 선택 재료로 계산한 대략적인 값이에요.'}</p>`}
@@ -445,7 +467,10 @@ function renderRecipe() {
         <p class="tip-title">${r.user ? '만든 사람의 팁' : `${CUISINE[r.cuisine].name} 셰프의 팁`}</p>
         ${a.tips.map((t) => `<p>${t}</p>`).join('')}
       </div>
-    </aside>` : ''}`;
+    </aside>` : ''}
+
+    <section id="reviews" class="reviews" aria-labelledby="reviews-title" hidden></section>`;
+  if (typeof Community !== 'undefined') Community.mountRecipe(id);
 }
 
 // 내 재료에 맞춰 바뀌었음을 알려주는 줄
@@ -644,10 +669,13 @@ cook.dialog.addEventListener('click', (e) => {
     case 'timer': startTimer(Number(btn.dataset.sec)); break;
     case 'stop-timer': stopTimer(); break;
     case 'close': cook.dialog.close(); break;
-    case 'done':
+    case 'done': {
       cook.dialog.close();
-      toast('완성! 맛있게 드세요.');
+      const n = Kitchen.recordCooked(state.dialog.id, state.dialog.servings);
+      toast(n ? `완성! 도장 쾅, 이번 달 ${n}번째 집밥이에요.` : '완성! 맛있게 드세요.');
+      if (typeof Community !== 'undefined') Community.promptReview?.();
       break;
+    }
   }
 });
 
@@ -883,7 +911,9 @@ function setView(view) {
   $('#view-search').hidden = view !== 'search';
   $('#view-favorites').hidden = view !== 'favorites';
   $('#view-community').hidden = view !== 'community';
+  $('#view-kitchen').hidden = view !== 'kitchen';
   if (view === 'community' && typeof Community !== 'undefined') Community.show();
+  if (view === 'kitchen' && typeof Kitchen !== 'undefined') Kitchen.show();
 }
 
 document.addEventListener('click', async (e) => {
@@ -975,7 +1005,7 @@ function openFromLink() {
     params.delete('add');
     const rest = params.toString();
     history.replaceState(null, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`);
-    toast(`${add.map((x) => ING[x].name).join(', ')}을(를) 냉장고에 담았어요. 가진 재료를 더 골라 보세요.`);
+    toast(`${withJosa(add.map((x) => ING[x].name.replace(/\s*\(.*\)$/, '')).join(', '), '을/를')} 냉장고에 담았어요. 가진 재료를 더 골라 보세요.`);
     $('.results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 

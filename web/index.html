@@ -21,6 +21,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"냉장고 퍼먹기","alternateName":["냉장고 파먹기 레시피","refrirecipe"],"url":"https://www.refrirecipe.kr/","description":"냉장고에 있는 재료로 만드는 집밥 · 자취 요리 레시피 추천","inLanguage":"ko-KR"}</script>
   <meta name="theme-color" content="#f3f4f1" />
   <script src="js/theme.js"></script>
+  <script>/* 방문 통계 (Vercel Web Analytics, 배포된 사이트에서만) */ if (!/^(localhost|127\.|\[::1\])/.test(location.hostname)) { const s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s); }</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2323794d'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23fbfbf9'/%3E%3Crect x='20' y='6' width='2' height='4' rx='1' fill='%23fbfbf9'/%3E%3Crect x='20' y='18' width='2' height='6' rx='1' fill='%23fbfbf9'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
@@ -45,6 +46,7 @@
         <a class="nav-link" href="/recipes"><i class="ph ph-book-open-text" aria-hidden="true"></i><span class="nav-text">전체 레시피</span></a>
         <button type="button" class="nav-link" data-view="community"><i class="ph ph-users-three" aria-hidden="true"></i><span class="nav-text">모두의 레시피</span></button>
         <button type="button" class="nav-link" data-view="favorites"><i class="ph ph-heart" aria-hidden="true"></i><span class="nav-text">즐겨찾기</span><span id="fav-count" class="nav-count" hidden>0</span></button>
+        <button type="button" class="nav-link" data-view="kitchen"><i class="ph ph-cooking-pot" aria-hidden="true"></i><span class="nav-text">내 부엌</span><span id="shop-count" class="nav-count" hidden title="장보기 목록에 남은 재료">0</span></button>
       </nav>
       <div class="topbar-actions">
         <div id="theme-switch" class="theme-switch">
@@ -114,13 +116,19 @@
       <section class="wrap results-section" aria-labelledby="results-title">
         <div class="section-head">
           <h2 id="results-title">만들 수 있는 요리</h2>
+          <div class="section-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-action="pick-random"><i class="ph ph-dice-five" aria-hidden="true"></i>오늘 뭐 먹지?</button>
+            <button type="button" id="share-image-btn" class="btn btn-ghost btn-sm" data-action="share-image" hidden><i class="ph ph-image" aria-hidden="true"></i>결과 이미지로 공유</button>
+          </div>
         </div>
 
         <div id="empty-state" class="empty">
           <span class="empty-icon"><i class="ph ph-cooking-pot" aria-hidden="true"></i></span>
           <div>
             <h3>아직 고른 재료가 없어요</h3>
-            <p>재료를 고르면 바로 만들 수 있는 요리부터 보여드려요. 자주 있는 재료로 시작해 보세요.</p>
+            <p>재료를 고르면 바로 만들 수 있는 요리부터 보여드려요. 자취방 냉장고에 흔한 묶음으로 한 번에 시작해 보세요.</p>
+            <ul id="quick-bundles" class="bundles" aria-label="재료 묶음으로 시작하기"></ul>
+            <p class="quick-label">하나씩 담기</p>
             <div id="quick-start" class="quick"></div>
           </div>
         </div>
@@ -146,6 +154,21 @@
       <div id="fav-list"></div>
     </section>
 
+    <!-- ============ 내 부엌 (요리 도장판 · 장보기 · 이번 주 식단, 이 브라우저에 저장) ============ -->
+    <section id="view-kitchen" class="wrap page-section" aria-labelledby="kt-title" hidden>
+      <div class="page-head">
+        <div>
+          <h1 id="kt-title" class="page-title">내 부엌</h1>
+          <p class="page-sub">만든 요리 기록, 장보기 목록, 이번 주 식단을 한곳에 모았어요. 이 브라우저에 저장돼요.</p>
+        </div>
+      </div>
+      <div class="kitchen-grid">
+        <section id="kt-log" class="panel" aria-labelledby="log-title"></section>
+        <section id="kt-shop" class="panel" aria-labelledby="shop-title"></section>
+      </div>
+      <section id="kt-plan" class="panel" aria-labelledby="plan-title"></section>
+    </section>
+
     <!-- ============ 모두의 레시피 (사용자 레시피, 기본 레시피와 따로) ============ -->
     <section id="view-community" class="wrap page-section" aria-labelledby="cm-title" hidden>
       <div class="page-head">
@@ -162,10 +185,14 @@
           <input id="cm-search" class="search" type="search" placeholder="요리 이름으로 찾기" autocomplete="off" aria-label="모두의 레시피 검색" />
         </div>
         <div class="cm-tabs">
+          <div id="cm-sort" class="segmented" aria-label="정렬"></div>
           <div id="cm-scope" class="segmented" aria-label="보기 범위" hidden></div>
           <div id="cm-cuisine" class="segmented" aria-label="요리 종류"></div>
         </div>
       </div>
+
+      <div id="cm-highlights" class="cm-highlights"></div>
+      <p id="cm-filter" class="cm-filter" hidden></p>
 
       <ul id="cm-list" class="cards" aria-live="polite"></ul>
       <div class="more-row"><button type="button" id="cm-more" class="btn btn-ghost" hidden>더 보기</button></div>
@@ -318,6 +345,29 @@
     </div>
   </dialog>
 
+  <!-- 오늘 뭐 먹지? (랜덤 뽑기) -->
+  <dialog id="pick-dialog" class="pick-dialog" aria-labelledby="pick-title">
+    <div class="dialog-inner">
+      <button type="button" class="btn-icon dialog-close" data-close aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>
+      <p class="pick-kicker"><i class="ph ph-dice-five" aria-hidden="true"></i>오늘 뭐 먹지?</p>
+      <div id="pick-body"></div>
+    </div>
+  </dialog>
+
+  <!-- 결과 이미지 공유 -->
+  <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-inner">
+      <button type="button" class="btn-icon dialog-close" data-close aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>
+      <h2 id="share-title">내 냉장고 결과 공유</h2>
+      <p class="page-sub">인스타 스토리나 카톡에 올려 보세요.</p>
+      <div id="share-preview" class="share-preview"></div>
+      <div class="share-actions">
+        <button type="button" class="btn btn-ghost" data-action="share-save"><i class="ph ph-download-simple" aria-hidden="true"></i>이미지 저장</button>
+        <button type="button" class="btn btn-primary" data-action="share-send"><i class="ph ph-share-network" aria-hidden="true"></i>공유하기</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -326,6 +376,7 @@
   <script src="js/recipe-core.js"></script>
   <script src="js/store.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/kitchen.js"></script>
   <script src="js/community.js"></script>
 </body>
 </html>

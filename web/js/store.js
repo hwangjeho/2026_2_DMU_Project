@@ -1,4 +1,4 @@
-// 데이터 계층: 로그인 + 즐겨찾기 + 사용자 레시피
+// 데이터 계층: 로그인 + 즐겨찾기 + 사용자 레시피 + 추천 · 후기
 // CONFIG가 채워져 있으면 Supabase, 비어 있으면 데모 모드(localStorage)를 사용합니다.
 // 화면 코드(main.js)는 Store의 함수만 호출합니다.
 
@@ -8,6 +8,8 @@ const Store = (() => {
   const DEMO_KEY = 'fridge:favorites';
   const listeners = [];
   let user = null;
+  let markReady;
+  const ready = new Promise((resolve) => (markReady = resolve)); // init()이 끝나면 풀림 (실패해도)
 
   function demoRead() {
     try {
@@ -56,7 +58,9 @@ const Store = (() => {
     if (/rate limit/i.test(msg)) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
     if (/row-level security/i.test(msg)) return '권한이 없어요. 다시 로그인해 주세요.';
     if (/violates check constraint/i.test(msg)) return '입력한 내용을 다시 확인해 주세요.';
-    if (/user_recipes/i.test(msg) && /does not exist|Could not find/i.test(msg)) return '레시피 테이블이 아직 없어요. supabase/schema.sql을 다시 실행해 주세요.';
+    if (/user_recipes|recipe_likes|recipe_reviews/i.test(msg) && /does not exist|Could not find/i.test(msg)) return '필요한 테이블이 아직 없어요. supabase/schema.sql을 다시 실행해 주세요.';
+    if (/Bucket not found/i.test(msg)) return '사진 저장소가 아직 없어요. supabase/schema.sql을 다시 실행해 주세요.';
+    if (/exceeded the maximum allowed size|Payload too large/i.test(msg)) return '사진이 너무 커요. 다른 사진을 골라 주세요.';
     if (/Failed to fetch|NetworkError/i.test(msg)) return '서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.';
     return msg;
   }
@@ -67,14 +71,65 @@ const Store = (() => {
     return data;
   }
 
+  // 추천 · 후기 읽기: 테이블이 아직 없으면 null (기능을 숨기기 위해), 그 밖의 오류는 그대로
+  async function social(promise) {
+    const { data, error } = await promise;
+    if (!error) return data;
+    if (/does not exist|Could not find|schema cache/i.test(error.message || '')) return null;
+    throw new Error(friendly(error));
+  }
+
+  // 데모 모드용 추천 · 후기 (이 브라우저에만)
+  const DAY = 24 * 60 * 60 * 1000;
+  const PHOTO_BUCKET = 'review-photos';
+  const DEMO_LIKES_KEY = 'fridge:likes';
+  const DEMO_REVIEWS_KEY = 'fridge:reviews';
+
+  function demoReadKey(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function demoWriteKey(key, list) {
+    try {
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch {
+      throw new Error('브라우저 저장소가 가득 찼어요. 사진이 있는 후기를 몇 개 지워 주세요.');
+    }
+  }
+
+  const demoLikes = () => demoReadKey(DEMO_LIKES_KEY);
+  const demoReviews = () => demoReadKey(DEMO_REVIEWS_KEY);
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
   return {
     isDemo: !sb,
+    ready,
 
     get user() {
       return user;
     },
 
     async init() {
+      try {
+        return await this.initSession();
+      } finally {
+        markReady();
+      }
+    },
+
+    async initSession() {
       if (!sb) {
         user = { id: 'demo', email: '데모 모드' };
         return user;
@@ -142,17 +197,19 @@ const Store = (() => {
 
     /* ---------- 사용자 레시피 (모두의 레시피) ---------- */
     // 비로그인도 읽을 수 있음. 최신순, offset부터 limit개
-    async listUserRecipes({ q = '', cuisine = 'all', mine = false, offset = 0, limit = 24 } = {}) {
+    // ing: 이 재료(재료 id)를 쓰는 레시피만 (챌린지용)
+    async listUserRecipes({ q = '', cuisine = 'all', mine = false, ing = '', offset = 0, limit = 24 } = {}) {
       const word = q.trim().replace(/[%_\\,()]/g, '');
       if (!sb) {
         return demoRecipes()
-          .filter((r) => (!word || r.name.includes(word)) && (cuisine === 'all' || r.cuisine === cuisine) && (!mine || r.user_id === 'demo'))
+          .filter((r) => (!word || r.name.includes(word)) && (cuisine === 'all' || r.cuisine === cuisine) && (!mine || r.user_id === 'demo') && (!ing || r.items.some((it) => it.ing === ing)))
           .slice(offset, offset + limit);
       }
       let query = sb.from('user_recipes').select(RECIPE_COLUMNS);
       if (word) query = query.ilike('name', `%${word}%`);
       if (cuisine !== 'all') query = query.eq('cuisine', cuisine);
       if (mine) query = query.eq('user_id', user?.id);
+      if (ing) query = query.contains('items', [{ ing }]);
       return call(query.order('created_at', { ascending: false }).range(offset, offset + limit - 1));
     },
 
@@ -188,6 +245,95 @@ const Store = (() => {
         return;
       }
       await call(sb.from('user_recipes').delete().eq('id', id));
+    },
+
+    /* ---------- 추천 · 후기 (기본 레시피와 사용자 레시피 모두) ---------- */
+    // supabase/schema.sql의 추천 · 후기 부분을 아직 실행하지 않았으면 읽기 함수는 null을 돌려줌 (화면에서 기능을 숨김)
+
+    // { recipe_id: { likes, week_likes } }
+    async likeCounts() {
+      if (!sb) {
+        const counts = {};
+        demoLikes().forEach((l) => {
+          const c = (counts[l.recipe_id] ||= { likes: 0, week_likes: 0 });
+          c.likes += 1;
+          if (Date.now() - Date.parse(l.created_at) < 7 * DAY) c.week_likes += 1;
+        });
+        return counts;
+      }
+      const rows = await social(sb.from('recipe_like_counts').select('recipe_id, likes, week_likes').limit(2000));
+      return rows && Object.fromEntries(rows.map((r) => [r.recipe_id, { likes: r.likes, week_likes: r.week_likes }]));
+    },
+
+    // 내가 추천한 recipe_id 목록
+    async myLikes() {
+      if (!sb) return demoLikes().map((l) => l.recipe_id);
+      if (!user) return [];
+      const rows = await social(sb.from('recipe_likes').select('recipe_id').eq('user_id', user.id));
+      return rows && rows.map((r) => r.recipe_id);
+    },
+
+    async setLike(recipeId, on) {
+      if (!sb) {
+        const rest = demoLikes().filter((l) => l.recipe_id !== recipeId);
+        demoWriteKey(DEMO_LIKES_KEY, on ? [...rest, { recipe_id: recipeId, created_at: new Date().toISOString() }] : rest);
+        return;
+      }
+      if (!user) throw new Error('로그인이 필요해요.');
+      await call(on
+        ? sb.from('recipe_likes').upsert({ recipe_id: recipeId, user_id: user.id }, { onConflict: 'user_id,recipe_id', ignoreDuplicates: true })
+        : sb.from('recipe_likes').delete().eq('recipe_id', recipeId).eq('user_id', user.id));
+    },
+
+    // 이달의 자취 셰프 (추천을 가장 많이 받은 사람) 또는 null
+    async chefOfMonth() {
+      if (!sb) return null;
+      const rows = await social(sb.from('monthly_chefs').select('author_name, likes, recipes').order('likes', { ascending: false }).limit(1));
+      return rows?.[0] || null;
+    },
+
+    // 후기 목록 (최신순). 사진은 공개 주소(photo_url)로
+    async listReviews(recipeId) {
+      if (!sb) return demoReviews().filter((r) => r.recipe_id === recipeId);
+      const rows = await social(
+        sb.from('recipe_reviews').select('id, recipe_id, user_id, author_name, body, photo_path, created_at')
+          .eq('recipe_id', recipeId).order('created_at', { ascending: false }).limit(50),
+      );
+      return rows && rows.map((r) => ({
+        ...r,
+        photo_url: r.photo_path ? sb.storage.from(PHOTO_BUCKET).getPublicUrl(r.photo_path).data.publicUrl : null,
+      }));
+    },
+
+    // photo: 줄여 둔 이미지 Blob (선택)
+    async addReview({ recipe_id, author_name, body, photo }) {
+      if (!sb) {
+        const photo_url = photo ? await blobToDataUrl(photo) : null;
+        const row = { id: crypto.randomUUID?.() || String(Date.now()), recipe_id, user_id: 'demo', author_name, body, photo_url, created_at: new Date().toISOString() };
+        demoWriteKey(DEMO_REVIEWS_KEY, [row, ...demoReviews()].slice(0, 200));
+        return row;
+      }
+      if (!user) throw new Error('로그인이 필요해요.');
+      let photo_path = null;
+      if (photo) {
+        photo_path = `${user.id}/${crypto.randomUUID?.() || Date.now()}.jpg`;
+        await call(sb.storage.from(PHOTO_BUCKET).upload(photo_path, photo, { contentType: 'image/jpeg', upsert: false }));
+      }
+      try {
+        return await call(sb.from('recipe_reviews').insert({ recipe_id, author_name, body, photo_path, user_id: user.id }).select().single());
+      } catch (err) {
+        if (photo_path) sb.storage.from(PHOTO_BUCKET).remove([photo_path]); // 글 저장에 실패하면 올린 사진도 정리
+        throw err;
+      }
+    },
+
+    async deleteReview(review) {
+      if (!sb) {
+        demoWriteKey(DEMO_REVIEWS_KEY, demoReviews().filter((r) => r.id !== review.id));
+        return;
+      }
+      await call(sb.from('recipe_reviews').delete().eq('id', review.id));
+      if (review.photo_path) await sb.storage.from(PHOTO_BUCKET).remove([review.photo_path]);
     },
   };
 })();

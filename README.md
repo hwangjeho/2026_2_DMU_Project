@@ -38,7 +38,23 @@
   - 작성 폼: 요리 이름, 닉네임(이메일은 공개 안 함), 종류, 시간, 몇 인분 기준, 1인분 칼로리(선택), 난이도, 조리도구, 재료(쉬운 계량 단위만), 만드는 법, 팁
   - 재료 이름을 목록에서 고르면 내 냉장고와 비교해 있음 / 없음 표시. 인분을 바꾸면 양이 자동 계산
   - 기본 레시피처럼 인분 조절, 요리 모드(타이머), **즐겨찾기**(`recipe_id = u:<id>`), **공유**(`/?u=<id>` 링크)
-  - 이름 검색, 요리 종류 탭, "내가 만든" 보기, 더 보기(24개씩)
+  - 이름 검색, 요리 종류 탭, "내가 만든" 보기, 더 보기(24개씩), **최신순 / 인기순**
+  - 목록 위: **이번 주 챌린지**(주마다 바뀌는 재료 주제, 참여 레시피 모아 보기 · 재료를 채운 채 글쓰기), **이번 주 인기 레시피 TOP 3**, **이달의 자취 셰프**
+- **추천 · 따라 만들기 후기** (기본 레시피와 모두의 레시피 모두, Supabase `recipe_likes` · `recipe_reviews` 테이블 + `review-photos` 저장소)
+  - 레시피 팝업의 👍 추천 버튼, 카드에 추천 수 표시
+  - 후기: 한 줄 소감 + 사진(긴 변 1280px JPEG로 줄여서 올림). 요리 모드에서 "완성"을 누르면 후기 칸으로 이동
+  - 테이블이 아직 없으면 이 기능만 숨겨지고 나머지는 그대로 동작
+- **🍳 내 부엌** (이 브라우저에 저장)
+  - **요리 도장판**: 요리 모드 "완성" 또는 레시피의 "다 만들었어요"를 누르면 달력에 도장. 이번 달 집밥 횟수, 아낀 배달비(1인분 1만 원 기준), 연속 요리 일수
+  - **장보기 목록**: 레시피에서 "부족한 재료 장보기에 담기", 직접 추가, 산 재료에 체크 → "산 재료 냉장고에 넣기"로 내 냉장고에 바로 담김
+  - **이번 주 식단**: 3 · 5 · 7끼. 냉장고 재료를 겹쳐 쓰고 새로 살 재료는 적게 고름 → 살 재료를 장보기에 한 번에 담기
+- **요리 찾기 편의 기능**
+  - **오늘 뭐 먹지?**: 지금 재료로 만들 수 있는 요리 중 하나를 슬롯머신처럼 뽑기 (재료가 없으면 전체에서)
+  - **결과 이미지로 공유**: 고른 재료와 추천 요리 TOP 3를 1080×1350 이미지로 만들어 인스타 · 카톡에 공유하거나 저장
+  - **재료 묶음으로 시작**: 자취 기본템 · 편의점 털이 · 채소 정리 · 고기 있는 날을 한 번에 담기
+- **재료별 페이지** (`/ingredient/egg` 등): "계란 요리"처럼 재료로 검색해 들어오는 입구. "○○ 넣고 냉장고 털기" 버튼은 `/?add=egg`로 그 재료를 담은 채 앱을 엶
+- **레시피 사진** (선택): `web/img/recipes/`에 사진을 넣고 `data.js`에 `photo: '파일이름.jpg'`를 적으면 카드 · 팝업 · 레시피 페이지 · 검색 미리보기에 쓰임
+- **방문 통계**: Vercel Web Analytics (배포된 사이트에서만 불러옴)
 
 ## 디자인
 
@@ -65,7 +81,7 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000
 ```
 
 - `npm run build`만 따로 실행하면 레시피 페이지만 다시 만듭니다. (`web/js/data.js`를 고친 뒤 실행)
-- 만들어지는 파일(`web/recipe/`, `web/recipes.html`, `web/sitemap.xml`, `web/robots.txt`)은 git에 올리지 않습니다. Vercel이 배포할 때마다 새로 만듭니다.
+- 만들어지는 파일(`web/recipe/`, `web/ingredient/`, `web/recipes.html`, `web/sitemap.xml`, `web/rss.xml`, `web/robots.txt`)은 git에 올리지 않습니다. Vercel이 배포할 때마다 새로 만듭니다.
 - `web/index.html`을 더블클릭해서 열어도 재료 선택·추천·요리 모드는 동작합니다. 공유 링크, 레시피 페이지, 화면 꺼짐 방지는 `npm run dev`나 배포된 사이트에서만 동작합니다.
 
 `web/js/config.js`가 비어 있으면 **데모 모드**로 동작합니다. 로그인 없이 즐겨찾기가 이 브라우저(localStorage)에만 저장됩니다.
@@ -74,7 +90,7 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000
 
 1. [supabase.com](https://supabase.com)에서 새 프로젝트를 만듭니다.
 2. **SQL Editor → New query**에 [`supabase/schema.sql`](supabase/schema.sql) 내용을 전부 붙여넣고 **Run**.
-   `favorites` 테이블(본인 것만 보기/추가/수정/삭제)과 `user_recipes` 테이블(누구나 보기, 본인만 추가/수정/삭제)이 보안 정책(RLS)과 함께 만들어집니다.
+   `favorites` 테이블(본인 것만 보기/추가/수정/삭제), `user_recipes` · `recipe_likes` · `recipe_reviews` 테이블(누구나 보기, 본인만 추가/삭제), 후기 사진용 공개 저장소 `review-photos`(본인 폴더에만 올리기)가 보안 정책(RLS)과 함께 만들어집니다.
    이미 예전 schema.sql을 실행했다면 **다시 한 번 전체를 실행**하면 됩니다. (여러 번 실행해도 안전)
 3. 대시보드의 **Connect** 버튼(또는 Project Settings → API Keys)에서 **Project URL**과 **Publishable key**(예전 이름: anon public key)를 복사해 [`web/js/config.js`](web/js/config.js)에 넣습니다.
    ```js
@@ -87,6 +103,8 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000
    - 켜 두면 가입 후 메일의 인증 링크를 눌러야 로그인할 수 있습니다. 이때는 Authentication → URL Configuration의 **Site URL / Redirect URLs**에 `http://localhost:3000`과 Vercel 배포 주소를 추가하세요.
 
 ## 배포 (Vercel)
+
+> 방문 통계를 보려면 Vercel 프로젝트 → **Analytics** 탭에서 **Enable**을 한 번 눌러 주세요. 켜기 전에는 통계 스크립트가 404로 무시됩니다.
 
 GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으로 배포합니다.
 [`vercel.json`](vercel.json)이 배포할 때 `npm run build`를 실행하고, `web/` 폴더를 사이트로 올립니다.
@@ -120,22 +138,24 @@ GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으
 ```
 package.json            npm run dev / npm run build
 vercel.json             Vercel 배포 설정 (빌드 명령, 배포 폴더, cleanUrls)
-scripts/build.mjs       레시피별 페이지 · 전체 목록 · sitemap · robots 생성기
-supabase/schema.sql     즐겨찾기 · 사용자 레시피 테이블 + RLS 정책 (SQL Editor에서 실행)
+scripts/build.mjs       레시피별 · 재료별 페이지 · 전체 목록 · sitemap · rss · robots 생성기
+supabase/schema.sql     즐겨찾기 · 사용자 레시피 · 추천 · 후기 테이블 + 사진 저장소 + RLS 정책 (SQL Editor에서 실행)
 web/                    ← 실제 웹사이트 (이 폴더만 배포됨)
-├─ index.html           앱 화면 (재료 드롭다운, 추천·필터, 즐겨찾기, 모두의 레시피, 레시피·요리 모드·작성·로그인 팝업)
+├─ index.html           앱 화면 (재료 드롭다운, 추천·필터, 즐겨찾기, 모두의 레시피, 내 부엌, 레시피·요리 모드·작성·로그인·뽑기·공유 팝업)
 ├─ og.png               공유 미리보기 이미지 (1200×630)
 ├─ css/style.css        색상 토큰(라이트/다크), 레이아웃, 모바일 규칙
 ├─ js/
 │  ├─ config.js         Supabase URL / 키
 │  ├─ data.js           재료 · 카테고리 · 레시피(계량 · 칼로리 · 조리도구 · 셰프 팁)  ← 데이터는 여기만
 │  ├─ recipe-core.js    계량 · 칼로리 · 타이머 계산 (앱 · 레시피 페이지 · 생성기가 같이 씀)
-│  ├─ store.js          로그인 · 즐겨찾기 · 사용자 레시피 (Supabase / 데모 모드)
+│  ├─ store.js          로그인 · 즐겨찾기 · 사용자 레시피 · 추천 · 후기 (Supabase / 데모 모드)
 │  ├─ main.js           앱 동작 (추천 → 필터 → 레시피 → 요리 모드 → 즐겨찾기)
-│  ├─ community.js      모두의 레시피 목록 · 작성 / 수정 / 삭제 · 공유 링크(/?u=…) 열기
+│  ├─ kitchen.js        내 부엌(요리 도장판 · 장보기 · 이번 주 식단) · 오늘 뭐 먹지? · 결과 이미지 공유 · 재료 묶음
+│  ├─ community.js      모두의 레시피 목록 · 작성 / 수정 / 삭제 · 공유 링크(/?u=…) · 추천 · 후기 · 챌린지 · 인기 · 이달의 셰프
 │  ├─ recipe-page.js    레시피 페이지의 인분 바꾸기 · 공유
 │  └─ theme.js          테마 바꾸기 (모든 페이지 <head>에서 먼저 실행)
-└─ (생성됨) recipe/*.html, recipes.html, sitemap.xml, robots.txt
+├─ img/recipes/        레시피 사진 (선택, data.js의 photo)
+└─ (생성됨) recipe/*.html, ingredient/*.html, recipes.html, sitemap.xml, rss.xml, robots.txt
 ```
 
 ## 레시피 추가하기

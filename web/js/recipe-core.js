@@ -38,6 +38,11 @@ RECIPES.forEach((r) => {
   r.lines = r.items.map(([id, qty, unit, kcal, opt = false, note = '']) => ({ id, qty, unit, kcal, opt, note }));
 });
 
+// 레시피 사진 (data.js의 photo: 'kimchi-fried-rice.jpg' → web/img/recipes/ 안의 파일). 없으면 null
+function photoUrl(recipe) {
+  return recipe.photo ? `/img/recipes/${recipe.photo}` : null;
+}
+
 function info(id) {
   return ING[id] || ALWAYS[id];
 }
@@ -144,6 +149,11 @@ function josa(before, token) {
 
 // optional: 이 레시피의 선택 재료인지, skip: 빼야 하는(= 없는 선택 재료)인지
 // 물 · 소금처럼 항상 있는 재료는 덩어리를 남길지 판단할 때 보지 않음
+// "두부" + 을/를 → "두부를" (화면 문구용)
+function withJosa(word, token) {
+  return word + josa(word, token);
+}
+
 function fitText(text, optional, skip) {
   const gone = (part) => {
     const ids = [...part.matchAll(/\{-?(\w+)\}/g)].map((m) => m[1]).filter((id) => optional(id) && !ALWAYS[id]);
