@@ -3,6 +3,7 @@
 //   web/recipe/<id>.html  레시피마다 한 장 (구글 검색 노출 · 카톡 공유 미리보기용)
 //   web/recipes.html      전체 레시피 목록
 //   web/sitemap.xml       검색엔진에 제출할 주소 목록
+//   web/rss.xml           레시피 RSS 피드 (네이버 서치어드바이저 · RSS 리더용)
 //   web/robots.txt
 // 사이트 주소는 환경변수 SITE_URL → Vercel 운영 주소 → http://localhost:3000 순서로 정합니다.
 // 도메인을 연결했다면 Vercel 환경변수에 SITE_URL=https://내도메인 을 넣어주세요.
@@ -69,6 +70,7 @@ function head({ title, description, url, type = 'website', ld }) {
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
   <link rel="canonical" href="${url}" />
+  <link rel="alternate" type="application/rss+xml" title="${SITE_NAME} 레시피" href="${SITE}/rss.xml" />
   <meta property="og:type" content="${type}" />
   <meta property="og:site_name" content="${SITE_NAME}" />
   <meta property="og:title" content="${esc(title)}" />
@@ -328,6 +330,33 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
 </urlset>
 `);
+// RSS 2.0: 레시피마다 항목 하나 (요리 이름 · 요약 · 재료 · 만드는 법)
+// 레시피에는 작성일이 없어 항목별 pubDate는 넣지 않고, 채널의 lastBuildDate만 빌드 시각으로 둠
+const cdata = (s) => `<![CDATA[${String(s).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
+const rssItem = (r) => {
+  const ings = r.lines.filter((l) => !D.ALWAYS[l.id]).map((l) => `${D.info(l.id).name} ${D.amount(l, 1)}${l.opt ? ' (선택)' : ''}`);
+  const steps = D.adaptRecipe(r).steps.map((s) => `<li>${stripTags(D.stepHTML(r, s, 1))}</li>`).join('');
+  return `    <item>
+      <title>${esc(`${r.name} 레시피`)}</title>
+      <link>${recipeUrl(r)}</link>
+      <guid isPermaLink="true">${recipeUrl(r)}</guid>
+      <category>${esc(D.CUISINE[r.cuisine].name)}</category>
+      <description>${cdata(`<p>${describe(r)}</p><p><b>재료 (1인분)</b> ${ings.join(', ')}</p><ol>${steps}</ol>`)}</description>
+    </item>`;
+};
+write('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${SITE_NAME}</title>
+    <link>${SITE}/</link>
+    <description>냉장고에 있는 재료로 만드는 자취생 레시피. 종이컵 · 밥숟가락 계량과 1인분 칼로리까지.</description>
+    <language>ko</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml" />
+${D.RECIPES.map(rssItem).join('\n')}
+  </channel>
+</rss>
+`);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // 지워진 레시피의 옛 페이지 정리 (삭제 권한이 없으면 경고만)
@@ -340,4 +369,4 @@ for (const f of fs.readdirSync(recipeDir)) {
   }
 }
 
-console.log(`레시피 페이지 ${D.RECIPES.length}개, 전체 목록, sitemap.xml, robots.txt 생성 완료 (사이트 주소: ${SITE})`);
+console.log(`레시피 페이지 ${D.RECIPES.length}개, 전체 목록, sitemap.xml, rss.xml, robots.txt 생성 완료 (사이트 주소: ${SITE})`);
