@@ -112,6 +112,86 @@ function stepHTML(recipe, step, servings, isMissing = () => false) {
   });
 }
 
+/* ---------- 가진 재료에 맞춘 레시피 ---------- */
+// 같은 요리라도 가진 선택 재료에 따라 이름 · 조리 순서 · 팁이 달라짐
+// - steps 한 줄이 문자열이면: 그 안의 재료가 모두 "없는 선택 재료"일 때 저절로 빠짐 ([덩어리]가 있으면 덩어리만 빠짐)
+// - { if: 'egg', then: '…', else: '…' }: egg가 있으면 then, 없으면 else (else가 없으면 단계가 빠짐)
+//   if에 배열을 주면 모두 있어야 함, 'a|b'처럼 쓰면 하나만 있어도 됨
+// - variants: [{ if: 'spam', name: '스팸 김치볶음밥', tip: '…' }]
+//   이름은 조건이 맞는 첫 번째 것, 팁은 조건이 맞는 것 모두 기본 팁 뒤에 붙음
+// - 문장 안에서도 없는 재료 부분만 뺄 수 있음
+//   [[양파({onion}) | 당근({carrot})]] 목록: 없는 선택 재료 항목은 빠지고 나머지는 ", "로 이어짐
+//   [참치({tuna})를 쓴다면 이때 넣는다.] 덩어리: 안의 선택 재료가 모두 없으면 통째로 빠짐 (안에 목록을 넣어도 됨)
+//   양파{-onion}: 양은 표시하지 않고 "어떤 재료 이야기인지"만 알려줌 (없으면 빠지는 판단에만 쓰임)
+//   {을/를} {이/가} {은/는} {과/와} {으로/로}: 바로 앞 글자의 받침에 맞춰 골라짐 ("양파({onion}){을/를}" → 양파를)
+// has를 주지 않으면 선택 재료를 모두 가진 "전체 버전"이 됨 (레시피 페이지 · 검색엔진용)
+function meets(cond, has) {
+  if (Array.isArray(cond)) return cond.every((c) => meets(c, has));
+  return cond.split('|').some((id) => has(id));
+}
+
+const JOSA = { '을/를': ['을', '를'], '이/가': ['이', '가'], '은/는': ['은', '는'], '과/와': ['과', '와'], '으로/로': ['으로', '로'] };
+
+function josa(before, token) {
+  const plain = before.replace(/(?:\(\{\w+\}\)|\{-?\w+\}|[\s\])])+$/, '');
+  const code = plain.charCodeAt(plain.length - 1) - 0xac00;
+  const [withFinal, withoutFinal] = JOSA[token];
+  if (code < 0 || code > 11171) return withoutFinal;
+  const final = code % 28;
+  if (token === '으로/로') return final && final !== 8 ? withFinal : withoutFinal; // ㄹ받침은 "로"
+  return final ? withFinal : withoutFinal;
+}
+
+// optional: 이 레시피의 선택 재료인지, skip: 빼야 하는(= 없는 선택 재료)인지
+// 물 · 소금처럼 항상 있는 재료는 덩어리를 남길지 판단할 때 보지 않음
+function fitText(text, optional, skip) {
+  const gone = (part) => {
+    const ids = [...part.matchAll(/\{-?(\w+)\}/g)].map((m) => m[1]).filter((id) => optional(id) && !ALWAYS[id]);
+    return ids.length > 0 && ids.every(skip);
+  };
+  return text
+    .replace(/(?<!\[)\[(?!\[[^[])((?:\[\[[^\]]*\]\]|[^[\]])*)\]/g, (_, part) => (gone(part) ? '' : part))
+    .replace(/\[\[(.+?)\]\]/g, (_, list) => list.split('|').map((s) => s.trim()).filter((s) => !gone(s)).join(', '))
+    .replace(/\{(을\/를|이\/가|은\/는|과\/와|으로\/로)\}/g, (_, token, at, whole) => josa(whole.slice(0, at), token))
+    .replace(/\{-\w+\}/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function adaptRecipe(recipe, has = () => true) {
+  // 사용자 레시피는 직접 쓴 글 그대로 (대괄호 등을 문법으로 해석하지 않음)
+  if (recipe.user) return { name: recipe.name, steps: recipe.steps, tips: [recipe.tip].filter(Boolean), changed: false };
+  const optional = new Set(recipe.lines.filter((l) => l.opt).map((l) => l.id));
+  const isOpt = (id) => optional.has(id);
+  const skip = (id) => isOpt(id) && !has(id);
+  const steps = [];
+  let changed = false;
+
+  for (const s of recipe.steps) {
+    let text;
+    if (typeof s === 'string') {
+      const ids = [...s.matchAll(/\{-?(\w+)\}/g)].map((m) => m[1]);
+      // [덩어리]가 있는 문장은 남는 부분이 있으므로 통째로 빼지 않음 (목록만 있으면 뺌)
+      const hasPart = /(?<!\[)\[(?!\[[^[])/.test(s);
+      text = !hasPart && ids.length > 0 && ids.every(skip) ? '' : s;
+    } else {
+      text = meets(s.if, has) ? s.then : s.else;
+    }
+    const fitted = text ? fitText(text, isOpt, skip) : '';
+    if (fitted !== fitText(typeof s === 'string' ? s : s.then, isOpt, () => false)) changed = true;
+    if (fitted) steps.push(fitted);
+  }
+
+  const matched = (recipe.variants || []).filter((v) => meets(v.if, has));
+  const named = matched.find((v) => v.name);
+  return {
+    name: named ? named.name : recipe.name,
+    steps,
+    tips: [recipe.tip, ...matched.map((v) => v.tip)].filter(Boolean),
+    changed: changed || matched.length > 0,
+  };
+}
+
 // 문장 속 시간 → 타이머 후보(초). "1~2분"은 긴 쪽, "1분 30초"는 90초
 function stepTimers(step) {
   const found = [];

@@ -85,6 +85,11 @@ function recipeKcal(r) {
   return r.user ? r.kcal : kcalPerServing(r, has);
 }
 
+// 가진 재료에 맞춘 이름 · 조리 순서 · 팁
+function adapted(r) {
+  return adaptRecipe(r, has);
+}
+
 // 가진 재료인지 (물 · 기본 양념처럼 항상 있다고 보는 재료 포함)
 function has(id) {
   return Boolean(ALWAYS[id]) || state.selected.has(id);
@@ -158,12 +163,16 @@ function renderDropdown() {
       ${list.length ? `<button type="button" class="btn-link" data-action="toggle-all">${allOn ? '전체 해제' : '전체 선택'}</button>` : ''}
     </div>
     ${list.length ? `
-      <ul class="check-list">
+      <ul class="ing-grid">
         ${list.map((i) => `
           <li>
-            <label class="check">
+            <label class="ing-tile" data-id="${i.id}">
               <input type="checkbox" value="${i.id}" ${state.selected.has(i.id) ? 'checked' : ''} />
-              <span>${i.name}</span>
+              <span class="ing-tile-face">
+                <span class="ing-tile-emoji" aria-hidden="true">${i.emoji}</span>
+                <span class="ing-tile-name">${i.name}</span>
+                <span class="ing-tile-check" aria-hidden="true">${icon('check')}</span>
+              </span>
             </label>
           </li>`).join('')}
       </ul>` : '<p class="none">찾는 재료가 없어요. 다른 이름으로 검색해 보세요.</p>'}`;
@@ -185,6 +194,12 @@ dd.items.addEventListener('change', (e) => {
   if (e.target.checked) state.selected.add(e.target.value);
   else state.selected.delete(e.target.value);
   onSelectionChange();
+  // 목록을 다시 그린 뒤, 방금 누른 타일에만 담기/빼기 연출을 준다
+  const tile = dd.items.querySelector(`.ing-tile[data-id="${e.target.value}"]`);
+  if (tile) {
+    tile.classList.add(e.target.checked ? 'pop-in' : 'pop-out');
+    tile.querySelector('input').focus({ preventScroll: true });
+  }
 });
 
 dd.items.addEventListener('click', (e) => {
@@ -221,14 +236,17 @@ function onSelectionChange() {
   renderResults();
 }
 
+let shownTags = null; // 직전에 그린 태그 (새로 담긴 재료만 등장 연출을 주기 위해)
 function renderSelected() {
   const ids = INGREDIENTS.filter((i) => state.selected.has(i.id));
   $('#dd-count').textContent = ids.length;
   $('#dd-count').hidden = ids.length === 0;
   $('#reset-btn').disabled = ids.length === 0;
+  const prev = shownTags;
+  shownTags = new Set(ids.map((i) => i.id));
   $('#selected-tags').innerHTML = ids.length
     ? ids.map((i) => `
-        <li class="tag">
+        <li class="tag ${prev && !prev.has(i.id) ? 'tag-new' : ''}">
           ${i.name}
           <button type="button" class="tag-x" data-action="remove-ing" data-id="${i.id}" aria-label="${i.name} 빼기">${icon('x')}</button>
         </li>`).join('')
@@ -284,7 +302,7 @@ function cardHTML({ recipe, missing = [] }, i) {
       <button type="button" class="card" data-action="open-recipe" data-id="${recipe.id}">
         <span class="tile">${icon(dishIcon(recipe))}</span>
         <span class="card-main">
-          <span class="card-name">${esc(recipe.name)}${fav ? `<i class="ph-fill ph-heart" aria-label="즐겨찾기"></i>` : ''}</span>
+          <span class="card-name">${esc(adapted(recipe).name)}${fav ? `<i class="ph-fill ph-heart" aria-label="즐겨찾기"></i>` : ''}</span>
           ${metaHTML(recipe, recipeKcal(recipe))}
           ${recipe.user ? `<span class="card-by">${icon('user-circle')}${esc(recipe.author)}${isMine(recipe) ? '<span class="mine-badge">내 레시피</span>' : ''}</span>` : ''}
           ${missing.length ? `<span class="card-missing">${icon('warning-circle')}부족: ${missing.map((id) => info(id).name).join(', ')}</span>` : ''}
@@ -366,6 +384,7 @@ const MEASURE_HELP = `
 function renderRecipe() {
   const { id, servings } = state.dialog;
   const r = getRecipe(id);
+  const a = adapted(r);
   const per = recipeKcal(r);
   const fav = state.favorites.has(id);
   const required = r.lines.filter((l) => !l.opt);
@@ -376,7 +395,8 @@ function renderRecipe() {
       <span class="tile">${icon(dishIcon(r))}</span>
       <div>
         ${metaHTML(r)}
-        <h2 id="recipe-title" class="r-title">${esc(r.name)}</h2>
+        <h2 id="recipe-title" class="r-title">${esc(a.name)}</h2>
+        ${a.name !== r.name ? `<p class="r-base-name">${esc(r.name)}</p>` : ''}
       </div>
     </header>
     ${r.user ? `
@@ -415,16 +435,32 @@ function renderRecipe() {
     ${MEASURE_HELP}
 
     <h3 class="r-section-title">만드는 법</h3>
-    <ol class="steps">${r.steps.map((s) => `<li><span>${stepHTML(r, s, servings, (k) => !has(k))}</span></li>`).join('')}</ol>
+    ${a.changed ? adaptNoteHTML(r) : ''}
+    <ol class="steps">${a.steps.map((s) => `<li><span>${stepHTML(r, s, servings, (k) => !has(k))}</span></li>`).join('')}</ol>
 
-    ${r.tip ? `
+    ${a.tips.length ? `
     <aside class="tip">
       ${icon('chef-hat')}
       <div>
         <p class="tip-title">${r.user ? '만든 사람의 팁' : `${CUISINE[r.cuisine].name} 셰프의 팁`}</p>
-        <p>${r.tip}</p>
+        ${a.tips.map((t) => `<p>${t}</p>`).join('')}
       </div>
     </aside>` : ''}`;
+}
+
+// 내 재료에 맞춰 바뀌었음을 알려주는 줄
+function adaptNoteHTML(r) {
+  const opt = r.lines.filter((l) => l.opt && l.id && !ALWAYS[l.id]);
+  const used = opt.filter((l) => has(l.id)).map((l) => info(l.id).name);
+  const skipped = opt.filter((l) => !has(l.id)).map((l) => info(l.id).name);
+  return `
+    <p class="adapt-note">
+      ${icon('sparkle')}
+      <span>내 재료에 맞춘 순서예요.
+        ${used.length ? `<b>${used.join(', ')}</b> 넣고` : ''}
+        ${skipped.length ? `<span class="adapt-skip">${skipped.join(', ')} 없이</span>` : ''}
+        만들어요.</span>
+    </p>`;
 }
 
 recipeDialog.addEventListener('click', (e) => {
@@ -480,22 +516,23 @@ function openCook() {
 function renderCook() {
   const { id, servings } = state.dialog;
   const r = getRecipe(id);
-  const total = r.steps.length;
+  const a = adapted(r);
+  const total = a.steps.length;
   const i = cook.step;
-  const timers = stepTimers(r.steps[i]);
+  const timers = stepTimers(a.steps[i]);
   const used = r.lines.filter((l) => !l.opt || has(l.id));
 
   $('#cook-body').innerHTML = `
     <header class="cook-head">
       <div>
-        <p class="cook-name">${esc(r.name)}, ${servings}인분</p>
+        <p class="cook-name">${esc(a.name)}, ${servings}인분</p>
         <p class="cook-count"><strong>${i + 1}</strong> / ${total} 단계</p>
       </div>
       <button type="button" class="btn-icon" data-cook="close" aria-label="요리 모드 끝내기">${icon('x')}</button>
     </header>
     <div class="cook-progress" aria-hidden="true"><div style="width:${((i + 1) / total) * 100}%"></div></div>
 
-    <p class="cook-step">${stepHTML(r, r.steps[i], servings, (k) => !has(k))}</p>
+    <p class="cook-step">${stepHTML(r, a.steps[i], servings, (k) => !has(k))}</p>
 
     ${timers.length ? `
       <div class="cook-timers">
@@ -591,7 +628,7 @@ function ringAlarm() {
 }
 
 function moveCook(delta) {
-  const total = getRecipe(state.dialog.id).steps.length;
+  const total = adapted(getRecipe(state.dialog.id)).steps.length;
   const next = cook.step + delta;
   if (next < 0 || next >= total) return;
   cook.step = next;

@@ -18,7 +18,7 @@ const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 // 브라우저용 스크립트(data.js, recipe-core.js)를 그대로 실행해서 같은 계산 함수를 씀
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
-  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, icon, dishIcon, metaHTML };`)();
+  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, icon, dishIcon, metaHTML };`)();
 
 const SITE = (
   process.env.SITE_URL ||
@@ -186,7 +186,7 @@ function recipePage(r) {
     recipeYield: '1인분',
     nutrition: { '@type': 'NutritionInformation', calories: `${kcal} kcal` },
     recipeIngredient: r.lines.map((l) => `${D.info(l.id).name} ${D.amount(l, 1)}${l.opt ? ' (선택)' : ''}`),
-    recipeInstructions: r.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: stripTags(D.stepHTML(r, s, 1)) })),
+    recipeInstructions: D.adaptRecipe(r).steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: stripTags(D.stepHTML(r, s, 1)) })),
   };
 
   return `${head({ title, description, url: recipeUrl(r), type: 'article', ld })}
@@ -221,7 +221,7 @@ function recipePage(r) {
 
         <h2 class="r-section-title">만드는 법</h2>
         <ol class="steps">
-          ${r.steps.map((s) => `<li><span>${D.stepHTML(r, s, 1)}</span></li>`).join('\n          ')}
+          ${D.adaptRecipe(r).steps.map((s) => `<li><span>${D.stepHTML(r, s, 1)}</span></li>`).join('\n          ')}
         </ol>
 
         <aside class="tip">
