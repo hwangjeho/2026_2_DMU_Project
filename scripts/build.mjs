@@ -5,8 +5,8 @@
 //   web/sitemap.xml       검색엔진에 제출할 주소 목록
 //   web/rss.xml           레시피 RSS 피드 (네이버 서치어드바이저 · RSS 리더용)
 //   web/robots.txt
-// 사이트 주소는 환경변수 SITE_URL → Vercel 운영 주소 → http://localhost:3000 순서로 정합니다.
-// 도메인을 연결했다면 Vercel 환경변수에 SITE_URL=https://내도메인 을 넣어주세요.
+// 사이트 주소는 환경변수 SITE_URL → (Vercel에서 빌드하면) 운영 도메인 → http://localhost:3000 순서로 정합니다.
+// 로컬에서 운영 주소로 만들어 보려면: SITE_URL=https://www.refrirecipe.kr npm run build
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,9 +21,10 @@ const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
   kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, icon, dishIcon, metaHTML };`)();
 
+const PRODUCTION_URL = 'https://www.refrirecipe.kr';
 const SITE = (
   process.env.SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) ||
+  (process.env.VERCEL && PRODUCTION_URL) ||
   'http://localhost:3000'
 ).replace(/\/+$/, '');
 const SITE_NAME = '냉장고 퍼먹기';

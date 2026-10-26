@@ -94,10 +94,18 @@ GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으
 
 ### 사이트 주소 (검색 노출 · 공유 미리보기에 쓰임)
 
-레시피 페이지의 대표 주소(canonical), 미리보기 이미지 주소, sitemap에는 **사이트의 전체 주소**가 들어갑니다.
+레시피 페이지의 대표 주소(canonical), 미리보기 이미지 주소, sitemap · RSS에는 **사이트의 전체 주소**가 들어갑니다.
 
-- 기본값: Vercel 운영 주소(`https://프로젝트이름.vercel.app`)를 자동으로 씁니다.
-- 도메인을 연결했다면: Vercel 프로젝트 → **Settings → Environment Variables**에 `SITE_URL` = `https://내도메인.com`을 추가하고 다시 배포하세요.
+- Vercel에서 빌드하면 운영 도메인 `https://www.refrirecipe.kr`을 씁니다. (`scripts/build.mjs`의 `PRODUCTION_URL`)
+- 로컬에서 빌드하면 `http://localhost:3000`을 씁니다.
+- 다른 주소로 만들고 싶으면 환경변수 `SITE_URL`을 주면 그 값이 가장 먼저 쓰입니다.
+
+### 네이버 검색에 등록하기
+
+[네이버 서치어드바이저](https://searchadvisor.naver.com)에 사이트를 등록하고 (소유 확인 메타 태그는 `web/index.html`에 들어 있음) 아래 두 주소를 제출합니다.
+
+- 요청 → 사이트맵 제출: `https://www.refrirecipe.kr/sitemap.xml`
+- 요청 → RSS 제출: `https://www.refrirecipe.kr/rss.xml`
 
 ### 구글 검색에 등록하기
 
