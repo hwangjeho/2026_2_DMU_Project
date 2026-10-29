@@ -1,6 +1,6 @@
 // 내 부엌: 요리 도장판(만든 요리 기록) · 장보기 목록 · 이번 주 식단 짜기
 // 그리고 요리 찾기 화면의 "오늘 뭐 먹지?" 뽑기, 결과 이미지 공유, 재료 묶음으로 시작하기
-// 기록 · 장보기 · 식단은 이 브라우저(localStorage)에만 저장됩니다.
+// 장보기 · 식단은 이 브라우저(localStorage)에만, 요리 기록은 로그인하면 계정(Supabase cook_logs)에도 저장됩니다.
 // main.js의 state · has · adapted · matchRecipes · openRecipe · onSelectionChange 등을 그대로 씁니다.
 
 const Kitchen = (() => {
@@ -41,12 +41,56 @@ const Kitchen = (() => {
   }
 
   /* ================= 요리 기록 · 도장판 ================= */
+  // 로그인했으면 기록을 계정(Supabase cook_logs)에도 저장해, 브라우저 저장소가 지워지거나 기기가 바뀌어도 남게 함
+  // 각 기록의 u: 주인 계정 id (비회원일 때 찍은 도장은 없음), synced: 계정에 올라갔는지
+  const me = () => (Store.isDemo ? null : Store.user?.id || null);
+
+  function upload(entries) {
+    return Store.addCookLogs(entries).then((ok) => {
+      if (!ok) return;
+      entries.forEach((e) => (e.synced = true));
+      save(LS_LOG, k.log);
+    });
+  }
+
+  let syncing = null;
+  function syncLog() {
+    syncing = (syncing || Promise.resolve()).then(syncNow).catch(() => {
+      /* 오프라인 등: 이 브라우저 기록은 그대로 두고 다음에 다시 맞춤 */
+    });
+    return syncing;
+  }
+
+  async function syncNow() {
+    const id = me();
+    if (!id) {
+      // 로그아웃: 계정에 올라간 기록은 이 기기에서 치움 (비회원일 때 찍은 도장 · 아직 못 올린 도장은 남김)
+      // load: 회원 탈퇴 때 "기록 남기기"로 바뀐 내용 반영
+      k.log = load(LS_LOG, []).filter((e) => !e.synced);
+      save(LS_LOG, k.log);
+      render();
+      return;
+    }
+    // 비회원일 때 찍은 도장 + 아직 못 올린 내 도장을 계정에 올림
+    const pending = k.log.filter((e) => (!e.u || e.u === id) && !e.synced);
+    pending.forEach((e) => (e.u = id));
+    if (pending.length && !(await Store.addCookLogs(pending))) return; // 테이블이 없으면 이 브라우저 기록만 씀
+    const rows = await Store.listCookLogs();
+    if (!rows) return;
+    const onServer = new Set(rows.map((x) => x.id));
+    const inFlight = k.log.filter((e) => e.u === id && !e.synced && !onServer.has(e.id)); // 동기화 중에 새로 찍은 도장
+    k.log = [...inFlight, ...rows.map((x) => ({ id: x.id, recipeId: x.recipe_id, name: x.name, servings: x.servings, at: x.cooked_at, u: id, synced: true }))];
+    save(LS_LOG, k.log);
+    render();
+  }
+
   function recordCooked(recipeId, servings) {
     const r = getRecipe(recipeId);
     if (!r) return null;
-    const entry = { id: uid(), recipeId, name: adapted(r).name, servings: clampServings(servings), at: new Date().toISOString() };
+    const entry = { id: uid(), recipeId, name: adapted(r).name, servings: clampServings(servings), at: new Date().toISOString(), u: me() };
     k.log = [entry, ...k.log].slice(0, 1000);
     save(LS_LOG, k.log);
+    if (entry.u) upload([entry]).catch(() => {});
     k.month = startOfMonth(new Date());
     render();
     const n = k.log.filter((e) => sameMonth(new Date(e.at), new Date())).length;
@@ -292,8 +336,10 @@ const Kitchen = (() => {
         if (k.month > new Date()) k.month = startOfMonth(new Date());
         break;
       case 'remove-log':
-        k.log = k.log.filter((x) => x.id !== btn.dataset.id);
+        const gone = k.log.find((x) => x.id === btn.dataset.id);
+        k.log = k.log.filter((x) => x !== gone);
         save(LS_LOG, k.log);
+        if (gone?.synced) Store.removeCookLog(gone.id).catch(() => {});
         break;
       case 'remove-shop':
         k.shop = k.shop.filter((s) => s.key !== btn.dataset.id);
@@ -663,6 +709,8 @@ const Kitchen = (() => {
   renderBundles();
   render();
   updateShareButton();
+  Store.ready.then(syncLog);
+  Store.onAuthChange(syncLog);
 
   return {
     show: render,
