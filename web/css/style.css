@@ -957,15 +957,35 @@ dialog::backdrop { background: rgb(17 20 18 / 0.5); }
   box-shadow: var(--shadow-lg);
 }
 
-.site-footer { display: grid; gap: 20px; padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); font-size: 0.86rem; color: var(--text-faint); }
-.footer-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-.footer-info { display: grid; gap: 4px; padding-top: 18px; border-top: 1px solid var(--line); font-style: normal; font-size: 0.8rem; line-height: 1.6; }
-.footer-info strong { margin-right: 8px; color: var(--text-sub); font-weight: 700; }
-.site-footer .footer-info a { font-weight: 500; }
-.footer-copy { margin-top: 4px; letter-spacing: 0.02em; }
-.site-footer a { color: var(--text-sub); font-weight: 650; text-decoration: none; }
+.site-footer { margin-top: 24px; border-top: 1px solid var(--line); background: var(--surface); font-size: 0.86rem; color: var(--text-faint); }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); gap: 32px; padding-top: 40px; padding-bottom: 32px; }
+.footer-logo { font-size: 1.05rem; font-weight: 760; letter-spacing: -0.02em; }
+.footer-brand p { margin-top: 8px; max-width: 32ch; color: var(--text-sub); line-height: 1.6; }
+.footer-col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.footer-col h2 { margin-bottom: 4px; font-size: 0.8rem; font-weight: 700; color: var(--text-faint); letter-spacing: 0.02em; }
+.footer-bottom { display: grid; gap: 4px; padding-top: 20px; padding-bottom: 40px; border-top: 1px solid var(--line); font-size: 0.8rem; line-height: 1.6; }
+.footer-note { margin-bottom: 6px; max-width: 70ch; }
+.footer-copy { margin-top: 6px; }
+.site-footer a { color: var(--text-sub); font-weight: 600; text-decoration: none; }
+.site-footer .footer-logo { color: var(--text); }
 .site-footer a:hover { color: var(--accent); }
-.footer-links { display: flex; gap: 16px; }
+.footer-col strong { color: var(--text); font-weight: 700; }
+.footer-bottom a { font-weight: 500; }
+
+/* 개인정보처리방침 */
+.policy-page { max-width: 760px; padding-top: 24px; padding-bottom: 64px; }
+.policy-lead { color: var(--text-sub); }
+.policy-section { margin-top: 32px; }
+.policy-section h2 { margin-bottom: 10px; font-size: 1.1rem; font-weight: 720; }
+.policy-section ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.policy-section p, .policy-section li { color: var(--text-sub); line-height: 1.7; }
+.policy-section b { color: var(--text); }
+.policy-section a { color: var(--accent); }
+.policy-date { margin-top: 40px; font-size: 0.86rem; color: var(--text-faint); }
+@media (max-width: 767px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-top: 32px; }
+  .footer-brand { grid-column: 1 / -1; }
+}
 
 /* ================= 재료별 페이지 · 레시피 페이지 보강 ================= */
 .ing-cta { margin-top: 20px; }

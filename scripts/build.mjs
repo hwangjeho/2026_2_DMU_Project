@@ -170,17 +170,34 @@ function breadcrumb(crumbs) {
   </nav>`;
 }
 
+// 사이트 공통 꼬리말 (web/index.html의 footer와 같은 내용으로 유지)
 const footer = `
-  <footer class="wrap site-footer">
-    <div class="footer-top">
-      <span class="footer-links"><a href="/recipes">전체 레시피</a><a href="/recipes#by-ingredient">재료로 찾기</a></span>
-      <span>칼로리는 대략적인 추정치예요.</span>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="footer-logo" href="/">냉장고 퍼먹기</a>
+        <p>냉장고에 있는 재료로 만드는 자취 요리 레시피. 종이컵과 밥숟가락이면 충분해요.</p>
+      </div>
+      <nav class="footer-col" aria-label="서비스">
+        <h2>서비스</h2>
+        <a href="/">요리 찾기</a>
+        <a href="/#ai-chef">AI 셰프</a>
+        <a href="/recipes">전체 레시피</a>
+        <a href="/recipes#by-ingredient">재료로 찾기</a>
+        <a href="/?view=community">모두의 레시피</a>
+      </nav>
+      <nav class="footer-col" aria-label="안내">
+        <h2>안내</h2>
+        <a href="/privacy"><strong>개인정보처리방침</strong></a>
+        <a href="mailto:ghkdwpgh0809@dongyang.ac.kr">문의하기</a>
+        <a href="/rss.xml">RSS</a>
+      </nav>
     </div>
-    <address class="footer-info">
-      <p><strong>냉장고 퍼먹기</strong> 동양미래대학교 정보통신공학과 4학년 황제호</p>
-      <p>E-MAIL. <a href="mailto:ghkdwpgh0809@dongyang.ac.kr">ghkdwpgh0809@dongyang.ac.kr</a></p>
-      <p class="footer-copy">COPYRIGHT(C) 2026 냉장고 퍼먹기. ALL RIGHTS RESERVED.</p>
-    </address>
+    <div class="wrap footer-bottom">
+      <p class="footer-note">칼로리와 g · ml은 대략적인 값이에요. AI 셰프의 레시피는 AI가 만든 것이니 알레르기 재료와 익힘 정도를 꼭 확인해 주세요.</p>
+      <p>운영 황제호 · 문의 <a href="mailto:ghkdwpgh0809@dongyang.ac.kr">ghkdwpgh0809@dongyang.ac.kr</a></p>
+      <p class="footer-copy">© 2026 냉장고 퍼먹기. All rights reserved.</p>
+    </div>
   </footer>`;
 
 function cardHTML(r, i = 0, { name = r.name, note = '' } = {}) {
@@ -455,6 +472,61 @@ function ingredientPage(ing) {
 }
 
 /* ---------- 파일 쓰기 ---------- */
+/* ---------- 개인정보처리방침 ---------- */
+// 실제로 저장 · 전송하는 정보만 적음. 저장하는 정보가 바뀌면 여기도 함께 고칠 것
+const PRIVACY_DATE = '2026년 10월 29일';
+function privacyPage() {
+  const title = `개인정보처리방침 | ${SITE_NAME}`;
+  const description = `${SITE_NAME}가 어떤 정보를 왜 저장하고 언제 지우는지 안내해요.`;
+  const section = (h, body) => `
+    <section class="policy-section">
+      <h2>${h}</h2>
+      ${body}
+    </section>`;
+  return `${head({ title, description, url: `${SITE}/privacy` })}
+<body>
+  ${topbar('')}
+  ${breadcrumb([['홈', '/'], ['개인정보처리방침']])}
+
+  <main class="wrap policy-page">
+    <h1 class="page-title">개인정보처리방침</h1>
+    <p class="policy-lead">${SITE_NAME}(이하 "서비스")는 서비스를 이용하는 데 꼭 필요한 정보만 저장하고, 그 밖의 목적으로 쓰지 않아요. 로그인하지 않아도 재료 고르기, 레시피 보기, AI 셰프를 쓸 수 있어요.</p>
+    ${section('1. 저장하는 정보', `
+      <ul>
+        <li><b>회원가입 · 로그인</b>: 이메일 주소, 비밀번호. 비밀번호는 암호화되어 로그인 서비스(Supabase)에 저장되며 운영자도 볼 수 없어요.</li>
+        <li><b>직접 남기는 정보</b>: 즐겨찾기(레시피, 인분, 그때 고른 재료), 직접 올린 레시피와 닉네임, 추천, 후기와 후기 사진.</li>
+        <li><b>방문 통계</b>: Vercel Web Analytics로 페이지 방문 수 같은 익명 통계를 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요.</li>
+        <li><b>내 기기에만 저장</b>: 고른 재료, 테마, 인분, 요리 기록, 장보기 목록 등은 브라우저 저장소(localStorage)에만 남고 서버로 보내지 않아요.</li>
+      </ul>`)}
+    ${section('2. 이용 목적', `
+      <ul>
+        <li>로그인과 계정 확인</li>
+        <li>즐겨찾기, 직접 만든 레시피, 추천, 후기 기능 제공</li>
+        <li>문의 응답과 서비스 개선</li>
+      </ul>`)}
+    ${section('3. 다른 사람에게 보이는 정보', `
+      <p>모두의 레시피와 후기에 적은 <b>닉네임, 레시피, 후기, 후기 사진</b>은 로그인하지 않은 사람을 포함해 누구나 볼 수 있어요. 이메일 주소는 공개하지 않아요.</p>`)}
+    ${section('4. 보관 기간과 삭제', `
+      <p>계정을 삭제하면 그 계정의 즐겨찾기, 레시피, 추천, 후기가 함께 바로 지워져요. 계정 삭제는 아래 이메일로 요청해 주세요. 방문 통계는 익명이라 개인별로 지울 대상이 없어요.</p>`)}
+    ${section('5. 처리를 맡기는 곳', `
+      <p>서비스 운영을 위해 아래 회사의 서비스를 써요. 데이터는 해외 서버에 저장될 수 있어요.</p>
+      <ul>
+        <li><b>Supabase</b>: 로그인, 데이터베이스, 후기 사진 저장</li>
+        <li><b>Vercel</b>: 웹사이트 호스팅, 방문 통계</li>
+        <li><b>Google (Gemini API)</b>: AI 셰프. <b>고른 재료 이름만</b> 보내고 이메일 같은 계정 정보는 보내지 않아요.</li>
+      </ul>`)}
+    ${section('6. 이용자의 권리', `
+      <p>언제든지 내 정보를 확인하거나 고치고 지워 달라고 요청할 수 있어요. 즐겨찾기, 레시피, 후기는 화면에서 직접 지울 수도 있어요.</p>`)}
+    ${section('7. 개인정보 보호 책임자', `
+      <p>황제호 · <a href="mailto:ghkdwpgh0809@dongyang.ac.kr">ghkdwpgh0809@dongyang.ac.kr</a></p>`)}
+    <p class="policy-date">시행일: ${PRIVACY_DATE}</p>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
 function write(rel, content) {
   const file = path.join(WEB, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -467,11 +539,12 @@ const wanted = new Set(D.RECIPES.map((r) => `${r.id}.html`));
 
 D.RECIPES.forEach((r) => write(`recipe/${r.id}.html`, recipePage(r)));
 write('recipes.html', indexPage());
+write('privacy.html', privacyPage());
 const ingDir = path.join(WEB, 'ingredient');
 fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
 
-const urls = [`${SITE}/`, `${SITE}/recipes`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
+const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/privacy`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
