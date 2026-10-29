@@ -458,3 +458,37 @@ revoke all on function public.ai_used(text) from public, anon, authenticated;
 grant execute on function public.ai_take(text, int, int) to service_role;
 grant execute on function public.ai_refund(text) to service_role;
 grant execute on function public.ai_used(text) to service_role;
+
+
+-- ============================================================
+-- 요리 도장판 기록 (계정에 저장해 기기 · 브라우저가 바뀌어도 유지)
+-- ============================================================
+create table if not exists public.cook_logs (
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  id         text not null check (char_length(id) between 1 and 64),   -- 브라우저가 만든 기록 id (중복 업로드 방지)
+  recipe_id  text not null check (char_length(recipe_id) between 1 and 100),
+  name       text not null check (char_length(name) between 1 and 100),
+  servings   int  not null default 1 check (servings between 1 and 10),
+  cooked_at  timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+create index if not exists cook_logs_user_cooked_idx
+  on public.cook_logs (user_id, cooked_at desc);
+
+alter table public.cook_logs enable row level security;
+
+drop policy if exists "cook_logs: select own" on public.cook_logs;
+create policy "cook_logs: select own" on public.cook_logs
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "cook_logs: insert own" on public.cook_logs;
+create policy "cook_logs: insert own" on public.cook_logs
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "cook_logs: delete own" on public.cook_logs;
+create policy "cook_logs: delete own" on public.cook_logs
+  for delete to authenticated
+  using ((select auth.uid()) = user_id);

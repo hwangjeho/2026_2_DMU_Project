@@ -85,6 +85,14 @@ const Store = (() => {
     throw new Error(friendly(error));
   }
 
+  // 쓰기용: 성공하면 true, 테이블이 아직 없으면 null, 그 밖의 오류는 그대로
+  async function saved(promise) {
+    const { error } = await promise;
+    if (!error) return true;
+    if (/does not exist|Could not find|schema cache/i.test(error.message || '')) return null;
+    throw new Error(friendly(error));
+  }
+
   // 데모 모드용 추천 · 후기 (이 브라우저에만)
   const DAY = 24 * 60 * 60 * 1000;
   const PHOTO_BUCKET = 'review-photos';
@@ -269,6 +277,15 @@ const Store = (() => {
       await sb.auth.signOut({ scope: 'local' }).catch(() => {});
       const keys = ['fridge:nickname', 'fridge:favorites'];
       if (clearLocal) keys.push('fridge:cooklog', 'fridge:shopping', 'fridge:plan');
+      else {
+        // 남기기로 했으면 요리 기록을 "비회원 기록"으로 바꿔 둠 (로그아웃 정리 때 지워지지 않게)
+        try {
+          const log = JSON.parse(localStorage.getItem('fridge:cooklog') || '[]');
+          localStorage.setItem('fridge:cooklog', JSON.stringify(log.map(({ u, synced, ...e }) => e)));
+        } catch {
+          /* 무시 */
+        }
+      }
       keys.forEach((k) => {
         try {
           localStorage.removeItem(k);
@@ -276,6 +293,32 @@ const Store = (() => {
           /* 무시 */
         }
       });
+    },
+
+    // 요리 도장판 기록 (로그인했을 때만). 표가 아직 없으면 null → 화면은 이 브라우저 기록만 씀
+    // [{ id, recipe_id, name, servings, cooked_at }] 최신순
+    async listCookLogs() {
+      if (!sb || !user) return null;
+      return social(sb.from('cook_logs').select('id, recipe_id, name, servings, cooked_at').order('cooked_at', { ascending: false }).limit(1000));
+    },
+
+    // entries: [{ id, recipeId, name, servings, at }]. 이미 올린 기록은 건너뜀
+    async addCookLogs(entries) {
+      if (!sb || !user || !entries.length) return null;
+      const rows = entries.map((e) => ({
+        user_id: user.id,
+        id: String(e.id).slice(0, 64),
+        recipe_id: String(e.recipeId).slice(0, 100),
+        name: String(e.name || '요리').slice(0, 100),
+        servings: e.servings || 1,
+        cooked_at: e.at,
+      }));
+      return saved(sb.from('cook_logs').upsert(rows, { onConflict: 'user_id,id', ignoreDuplicates: true }));
+    },
+
+    async removeCookLog(id) {
+      if (!sb || !user) return null;
+      return saved(sb.from('cook_logs').delete().eq('id', id));
     },
 
     // 프로필이 없는 기존 회원이 직접 채우기
