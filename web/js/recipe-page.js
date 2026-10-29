@@ -11,8 +11,17 @@
   let servings = 1;
 
   function render() {
+    // 조리 순서 속 양, 재료 목록의 g · ml(위)과 쉬운 계량(아래)
     document.querySelectorAll('[data-line]').forEach((el) => {
-      el.textContent = amount(r.lines[Number(el.dataset.line)], servings);
+      el.textContent = amountText(r.lines[Number(el.dataset.line)], servings);
+    });
+    document.querySelectorAll('[data-amt-main]').forEach((el) => {
+      const l = r.lines[Number(el.dataset.amtMain)];
+      el.textContent = metricAmount(l, servings) || amount(l, servings);
+    });
+    document.querySelectorAll('[data-amt-sub]').forEach((el) => {
+      const l = r.lines[Number(el.dataset.amtSub)];
+      el.textContent = metricAmount(l, servings) ? amount(l, servings) : '';
     });
     document.querySelectorAll('[data-kcal-line]').forEach((el) => {
       const l = r.lines[Number(el.dataset.kcalLine)];

@@ -52,3 +52,4 @@ sed??????
 /web/sitemap.xml
 /web/rss.xml
 /web/robots.txt
+!.env.example

@@ -43,6 +43,12 @@ function photoUrl(recipe) {
   return recipe.photo ? `/img/recipes/${recipe.photo}` : null;
 }
 
+// 재료 이름 검색: 띄어쓰기 · 대소문자 무시 ("다진마늘"로 "다진 마늘"을 찾음)
+const nameKey = (s) => String(s).replace(/\s+/g, '').toLowerCase();
+function nameMatches(name, q) {
+  return nameKey(name).includes(nameKey(q));
+}
+
 function info(id) {
   return ING[id] || ALWAYS[id];
 }
@@ -58,7 +64,7 @@ function toolsText(recipe) {
 // 카드 · 레시피 머리의 정보 줄 (구분점 대신 간격으로 나눔)
 function metaHTML(recipe, kcal) {
   const items = [
-    `<span class="label">${CUISINE[recipe.cuisine].name}</span>`,
+    `<span class="label">${recipe.cuisineName ? esc(recipe.cuisineName) : CUISINE[recipe.cuisine].name}</span>`, // AI 레시피는 태국식 등 자유 표기
     `<span class="meta-item">${icon('clock')}${recipe.time}분</span>`,
     `<span class="meta-item">${levelText(recipe.level)}</span>`,
     kcal == null ? '' : `<span class="meta-item">${kcal}kcal</span>`,
@@ -91,6 +97,96 @@ function amount(line, servings) {
   return `${n}${line.unit}`;
 }
 
+/* ---------- g · ml 환산 (대략) ---------- */
+// 레시피 데이터는 쉬운 계량(밥숟가락, 개, 줌 …)으로 적고, 화면에는 g · ml을 먼저 보여준 뒤 쉬운 계량을 함께 적습니다.
+// 숟가락 · 종이컵은 부피(ml)로 바꾸고, 장 · 가루처럼 액체가 아닌 재료는 밀도를 곱해 g으로 바꿉니다.
+// 개 · 줌 · 장처럼 셀 수 있는 단위는 재료마다 대략적인 무게를 씁니다. 표에 없으면 g · ml 없이 쉬운 계량만 보여줍니다.
+const UNIT_ML = { 밥숟가락: 15, 티스푼: 5, 종이컵: 180 };
+const PINCH_G = 0.5; // 한 꼬집
+
+// 1ml당 g (숟가락 · 종이컵으로 재는 비액체 재료)
+const DENSITY = {
+  sugar: 0.85, salt: 1.2, gochujang: 1.25, doenjang: 1.2, gochugaru: 0.45, starch: 0.6, flour: 0.55, flourplain: 0.55,
+  frymix: 0.55, pancakemix: 0.55, breadcrumb: 0.25, oats: 0.4, curry: 0.6, butter: 0.95, mayo: 0.95, ketchup: 1.15,
+  kimchi: 0.65, tteok: 0.75, mozz: 0.4, parmesan: 0.4, mincedgarlic: 1, mincedginger: 1, frozengreenonion: 0.5, mincedchili: 0.6,
+  honey: 1.4, oligo: 1.35, mulyeot: 1.4, maesil: 1.25, peanutbutter: 1, ssamjang: 1.2, chogochujang: 1.2, chunjang: 1.2,
+  doubanjiang: 1.2, sesame: 0.6, kkaesogeum: 0.5, deulkkae: 0.4, brownsugar: 0.8, msg: 0.8, dashida: 0.6, matsogeum: 1.1,
+  herbsalt: 1.1, chickenstock: 0.6, garlicpowder: 0.5, paprikapowder: 0.45, chilipowder: 0.45, cinnamon: 0.5, cumin: 0.45,
+  bakingpowder: 0.9, yeongyeoja: 1.1, wasabi: 1.1, tomatopaste: 1.1, jjajang: 0.6, cupsoup: 0.6, anchovy: 0.3, rice: 0.8,
+};
+
+// 셀 수 있는 단위 한 개의 무게(g)
+const PIECE_G = {
+  rice: { 공기: 210 }, cupbap: { 개: 210 },
+  egg: { 개: 50 }, quailegg: { 개: 10 }, boiledegg: { 개: 50 },
+  onion: { 개: 200 }, chili: { 개: 10 }, zucchini: { 개: 300 }, potato: { 개: 150 }, carrot: { 개: 150 }, paprika: { 개: 150 },
+  cucumber: { 개: 200 }, tomato: { 개: 150 }, cherrytomato: { 개: 15 }, bellpepper: { 개: 120 }, eggplant: { 개: 150 },
+  sweetpotato: { 개: 200 }, broccoli: { 개: 300 }, pumpkin: { 개: 800 }, apple: { 개: 250 }, banana: { 개: 120 },
+  lemon: { 개: 100 }, avocado: { 개: 200 }, kiwi: { 개: 90 }, dumpling: { 개: 30 }, nugget: { 개: 20 }, tteokgalbi: { 개: 70 },
+  greenonion: { 대: 100 }, scallion: { 대: 10 }, garlic: { 쪽: 5 }, ginger: { 쪽: 10 }, tofu: { 모: 300 }, radish: { 토막: 150 },
+  spam: { 캔: 200 }, tuna: { 캔: 150 }, corn: { 캔: 200 }, wholetomato: { 캔: 400 }, pineapple: { 캔: 230 }, chickpea: { 캔: 240 },
+  pork: { 줌: 100 }, beef: { 줌: 100 }, chicken: { 줌: 100 }, porkbelly: { 줌: 100, 줄: 50 }, groundmeat: { 줌: 100 }, daepae: { 줌: 80 },
+  bulgogi: { 줌: 100 }, duck: { 줌: 80 }, chickenbreast: { 개: 120, 줌: 100 }, smokedchicken: { 개: 100, 팩: 100 },
+  mushroom: { 줌: 50 }, oyster_mushroom: { 줌: 50 }, enoki: { 줌: 50, 봉지: 150 }, cabbage: { 줌: 50 }, shreddedcabbage: { 줌: 50 },
+  saladmix: { 줌: 30 }, lettuce: { 장: 10, 줌: 30 }, perilla: { 장: 2, 줌: 20 }, sausage: { 줌: 80, 개: 10 }, beansprout: { 줌: 50 },
+  sukju: { 줌: 50 }, spinach: { 줌: 50 }, chive: { 줌: 40 }, bokchoy: { 개: 40, 줌: 50 }, cilantro: { 줌: 10 }, namul: { 줌: 50 },
+  gosari: { 줌: 50 }, frozenveg: { 줌: 50 }, frozenseafood: { 줌: 80 }, frozenbroccoli: { 줌: 60 }, frozenpotato: { 줌: 80 },
+  shrimp: { 마리: 15, 줌: 80 }, squid: { 마리: 250 }, jjukkumi: { 마리: 40 }, mackerel: { 마리: 300, 토막: 100 }, salmon: { 토막: 150 },
+  clam: { 줌: 100 }, mussel: { 줌: 100 }, seaweed: { 줌: 10 }, kelp: { 장: 5 },
+  somen: { 줌: 90 }, pasta: { 줌: 90 }, dangmyeon: { 줌: 30 }, naengmyeon: { 개: 160 }, ricenoodle: { 줌: 80 }, mozz: { 줌: 40 },
+  ramen: { 봉: 120, 봉지: 120 }, softtofu: { 봉: 350, 봉지: 350 }, udon: { 봉: 200, 봉지: 200 }, natto: { 팩: 45 },
+  fishcake: { 장: 30 }, cheese: { 장: 20 }, laver: { 장: 2.5 }, bread: { 장: 35 }, ham: { 장: 15, 줄: 20 }, tortilla: { 장: 40 },
+  yubu: { 장: 10 }, crabstick: { 줄: 20, 개: 20 }, bacon: { 줄: 15, 장: 15 }, danmuji: { 줄: 15, 장: 10 }, myeongran: { 개: 40 },
+  baguette: { 개: 250, 장: 20 }, walnut: { 줌: 30 }, almond: { 줌: 30 }, raisin: { 줌: 30 }, peeledchestnut: { 개: 10, 줌: 50 },
+  kkakdugi: { 줌: 60 }, strawberry: { 개: 20 },
+};
+
+function fmtMetric(n, unit) {
+  if (n >= 1000) return `${+(n / 1000).toFixed(1)}${unit === 'g' ? 'kg' : 'L'}`;
+  const r = n < 2 ? Math.round(n * 2) / 2 : n < 20 ? Math.round(n) : n < 100 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10;
+  return `${r || 0.5}${unit}`;
+}
+
+// 1인분 양 × 인분 → "15ml", "200g" (모르면 null). 쉬운 계량과 같은 반올림을 거친 양으로 계산
+function metricAmount(line, servings) {
+  if (!line.qty) return null;
+  const id = line.id ?? ING_BY_NAME[line.name];
+  if (line.unit === '꼬집') return fmtMetric(Math.max(1, Math.round(line.qty * servings)) * PINCH_G, 'g');
+  const q = Math.max(0.25, Math.round(line.qty * servings * 4) / 4);
+  if (UNIT_ML[line.unit]) {
+    const ml = q * UNIT_ML[line.unit];
+    return DENSITY[id] ? fmtMetric(ml * DENSITY[id], 'g') : fmtMetric(ml, 'ml');
+  }
+  const g = PIECE_G[id]?.[line.unit];
+  return g ? fmtMetric(q * g, 'g') : null;
+}
+
+// 조리 순서 · 요리 모드 · 검색엔진용 글: "15ml, 밥숟가락 1" (g · ml을 모르면 쉬운 계량만)
+function amountText(line, servings) {
+  const m = metricAmount(line, servings);
+  const easy = amount(line, servings);
+  return m ? `${m}, ${easy}` : easy;
+}
+
+// 재료 목록의 양 칸: 위에 g · ml, 아래에 쉬운 계량 · 칼로리
+// i를 주면 레시피 페이지에서 인분을 바꿀 때 다시 계산할 수 있게 data- 속성을 붙임
+function ingAmtHTML(line, servings, i = null) {
+  const m = metricAmount(line, servings);
+  const easy = amount(line, servings);
+  const at = (k) => (i == null ? '' : ` data-${k}="${i}"`);
+  return `<span class="ing-amt"><b${at('amt-main')}>${m || easy}</b><span class="ing-sub"><span class="ing-measure"${at('amt-sub')}>${m ? easy : ''}</span>${line.kcal ? `<span class="ing-kcal"${at('kcal-line')}>${Math.round(line.kcal * servings)}kcal</span>` : ''}</span></span>`;
+}
+
+// 계량 도움말 (레시피 팝업 · 레시피 페이지)
+const MEASURE_HELP = `
+  <p class="measure-help">
+    <span><b>밥숟가락</b> 약 15ml</span>
+    <span><b>티스푼</b> 약 5ml</span>
+    <span><b>종이컵</b> 약 180ml</span>
+    <span><b>꼬집</b> 약 0.5g</span>
+    <span>g · ml은 대략적인 값이에요</span>
+  </p>`;
+
 /* ---------- 칼로리 ---------- */
 // 1인분 칼로리: 필수 재료 + (has로 확인되는) 가진 선택 재료
 function kcalPerServing(recipe, has = () => false) {
@@ -113,7 +209,7 @@ function stepHTML(recipe, step, servings, isMissing = () => false) {
     const i = recipe.lines.findIndex((l) => l.id === key);
     if (i < 0) return '';
     const l = recipe.lines[i];
-    return `<b class="${l.opt && isMissing(key) ? 'amt-opt' : 'amt'}" data-line="${i}">${amount(l, servings)}</b>`;
+    return `<b class="${l.opt && isMissing(key) ? 'amt-opt' : 'amt'}" data-line="${i}">${amountText(l, servings)}</b>`;
   });
 }
 

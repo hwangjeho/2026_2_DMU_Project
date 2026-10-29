@@ -80,6 +80,8 @@ function isMine(r) {
   return Boolean(r?.user && Store.user && r.ownerId === Store.user.id); // 데모 모드는 user.id가 'demo'
 }
 
+// AI 셰프 레시피(id 'ai:…')도 r.user가 true라 사용자 레시피처럼 다루고, r.ai로 구분해 공유 · 즐겨찾기 · 추천 · 후기는 숨김
+
 // 1인분 칼로리. 사용자 레시피는 작성자가 적은 값(없으면 null)
 function recipeKcal(r) {
   return r.user ? r.kcal : kcalPerServing(r, has);
@@ -88,6 +90,11 @@ function recipeKcal(r) {
 // 가진 재료에 맞춘 이름 · 조리 순서 · 팁
 function adapted(r) {
   return adaptRecipe(r, has);
+}
+
+// 레시피의 재료 한 줄을 가졌는지: 내 냉장고 + (AI 레시피면) AI 셰프에게 준 재료
+function owns(r, l) {
+  return has(l.id) || Boolean(r?.given && (r.given.has(l.id) || r.given.has(lineName(l))));
 }
 
 // 가진 재료인지 (물 · 기본 양념처럼 항상 있다고 보는 재료 포함)
@@ -152,7 +159,7 @@ function renderDropdown() {
   }).join('');
 
   const list = q
-    ? INGREDIENTS.filter((i) => i.name.includes(q))
+    ? INGREDIENTS.filter((i) => nameMatches(i.name, q))
     : INGREDIENTS.filter((i) => i.cat === state.activeCat);
   const cat = CATEGORIES.find((c) => c.id === state.activeCat);
   const allOn = list.length > 0 && list.every((i) => state.selected.has(i.id));
@@ -319,7 +326,7 @@ function cardHTML({ recipe, missing = [] }, i) {
         <span class="card-main">
           <span class="card-name">${esc(adapted(recipe).name)}${fav ? `<i class="ph-fill ph-heart" aria-label="즐겨찾기"></i>` : ''}${likeBadge(recipe.id)}</span>
           ${metaHTML(recipe, recipeKcal(recipe))}
-          ${recipe.user ? `<span class="card-by">${icon('user-circle')}${esc(recipe.author)}${isMine(recipe) ? '<span class="mine-badge">내 레시피</span>' : ''}</span>` : ''}
+          ${recipe.user ? `<span class="card-by">${icon(recipe.ai ? 'sparkle' : 'user-circle')}${esc(recipe.author)}${isMine(recipe) ? '<span class="mine-badge">내 레시피</span>' : ''}</span>` : ''}
           ${missing.length ? `<span class="card-missing">${icon('warning-circle')}부족: ${missing.map((id) => info(id).name).join(', ')}</span>` : ''}
         </span>
       </button>
@@ -359,17 +366,17 @@ function openRecipe(id, servings = state.servings) {
 
 // 재료 한 줄 (팝업용: 내가 가진 재료인지 표시)
 // 사용자 레시피에서 목록에 없는 이름으로 쓴 재료는 있는지 알 수 없으므로 점으로 표시
-function ingHTML(l, servings) {
-  const [cls, mark, label] = !l.id
-    ? ['free', icon('dot-outline'), '직접 쓴 재료']
-    : ALWAYS[l.id]
-      ? ['basic', '기본', '기본 재료']
-      : has(l.id) ? ['has', icon('check'), '있음'] : ['lack', icon('x'), '없음'];
+function ingHTML(l, servings, r) {
+  const [cls, mark, label] = ALWAYS[l.id]
+    ? ['basic', '기본', '기본 재료']
+    : owns(r, l)
+      ? ['has', icon('check'), '있음']
+      : !l.id ? ['free', icon('dot-outline'), '직접 쓴 재료'] : ['lack', icon('x'), '없음'];
   return `
     <li class="ing ing--${cls}">
       <span class="ing-status" role="img" aria-label="${label}">${mark}</span>
       <span class="ing-name">${esc(lineName(l))}${l.note ? ` <small>${l.note}</small>` : ''}</span>
-      <span class="ing-amt"><b>${amount(l, servings)}</b>${l.kcal ? `<span>${Math.round(l.kcal * servings)}kcal</span>` : ''}</span>
+      ${ingAmtHTML(l, servings)}
     </li>`;
 }
 
@@ -389,12 +396,7 @@ function kcalHTML(per, servings) {
     </section>`;
 }
 
-const MEASURE_HELP = `
-  <p class="measure-help">
-    <span><b>밥숟가락</b> 집에서 쓰는 숟가락</span>
-    <span><b>종이컵</b> 자판기 종이컵 한 컵</span>
-    <span><b>꼬집</b> 엄지와 검지로 집은 만큼</span>
-  </p>`;
+// 계량 도움말 MEASURE_HELP는 recipe-core.js에 있음
 
 function renderRecipe() {
   const { id, servings } = state.dialog;
@@ -404,7 +406,7 @@ function renderRecipe() {
   const fav = state.favorites.has(id);
   const required = r.lines.filter((l) => !l.opt);
   const optional = r.lines.filter((l) => l.opt);
-  const lack = required.filter((l) => l.id && !ALWAYS[l.id] && !has(l.id));
+  const lack = required.filter((l) => l.id && !ALWAYS[l.id] && !owns(r, l));
 
   $('#recipe-body').innerHTML = `
     ${photoUrl(r) ? `<img class="r-photo" src="${photoUrl(r)}" alt="${esc(r.name)} 완성 사진" onerror="this.remove()" />` : ''}
@@ -416,7 +418,14 @@ function renderRecipe() {
         ${a.name !== r.name ? `<p class="r-base-name">${esc(r.name)}</p>` : ''}
       </div>
     </header>
-    ${r.user ? `
+    ${r.ai ? `
+      <div class="r-byline">
+        <span class="by-badge by-badge--ai">${icon('sparkle')}AI 셰프</span>
+        <span>재료에 맞춰 방금 만든 레시피예요. 간과 익힘은 맛보며 조절해 주세요.</span>
+        <span class="r-owner">
+          <button type="button" class="btn-link" data-action="ai-save">${icon('upload-simple')}모두의 레시피로 올리기</button>
+        </span>
+      </div>` : r.user ? `
       <div class="r-byline">
         <span class="by-badge">${icon('users-three')}모두의 레시피</span>
         <span>${esc(r.author)} 님이 ${r.baseServings}인분 기준으로 만들었어요</span>
@@ -433,13 +442,13 @@ function renderRecipe() {
         <output aria-live="polite"><strong>${servings}</strong>인분</output>
         <button type="button" data-action="servings" data-delta="1" aria-label="1인분 늘리기" ${servings >= MAX_SERVINGS ? 'disabled' : ''}>${icon('plus')}</button>
       </div>
-      <div class="r-actions">
+      ${r.ai ? '' : `<div class="r-actions">
         <span id="like-slot"></span>
         <button type="button" class="btn btn-ghost btn-sm" data-action="share" data-id="${id}">${icon('share-network')}공유</button>
         <button type="button" class="btn btn-ghost btn-sm ${fav ? 'is-on' : ''}" data-action="toggle-fav" aria-pressed="${fav}">
           <i class="${fav ? 'ph-fill' : 'ph'} ph-heart" aria-hidden="true"></i>${fav ? '저장됨' : '즐겨찾기'}
         </button>
-      </div>
+      </div>`}
     </div>
 
     <button type="button" class="btn btn-primary btn-lg btn-block" data-action="cook">${icon('chef-hat')}요리 모드로 따라하기</button>
@@ -449,11 +458,11 @@ function renderRecipe() {
     </div>
 
     ${per == null ? '' : `${kcalHTML(per, servings)}
-    <p class="note">${r.user ? '만든 사람이 적은 대략적인 값이에요.' : '필수 재료와 내가 가진 선택 재료로 계산한 대략적인 값이에요.'}</p>`}
+    <p class="note">${r.ai ? 'AI 셰프가 추정한 대략적인 값이에요.' : r.user ? '만든 사람이 적은 대략적인 값이에요.' : '필수 재료와 내가 가진 선택 재료로 계산한 대략적인 값이에요.'}</p>`}
 
     <h3 class="r-section-title">재료 <small>${servings}인분</small></h3>
-    <ul class="ings">${required.map((l) => ingHTML(l, servings)).join('')}</ul>
-    ${optional.length ? `<h4 class="r-sub-title">있으면 더 맛있어요</h4><ul class="ings">${optional.map((l) => ingHTML(l, servings)).join('')}</ul>` : ''}
+    <ul class="ings">${required.map((l) => ingHTML(l, servings, r)).join('')}</ul>
+    ${optional.length ? `<h4 class="r-sub-title">있으면 더 맛있어요</h4><ul class="ings">${optional.map((l) => ingHTML(l, servings, r)).join('')}</ul>` : ''}
     ${MEASURE_HELP}
 
     <h3 class="r-section-title">만드는 법</h3>
@@ -464,13 +473,13 @@ function renderRecipe() {
     <aside class="tip">
       ${icon('chef-hat')}
       <div>
-        <p class="tip-title">${r.user ? '만든 사람의 팁' : `${CUISINE[r.cuisine].name} 셰프의 팁`}</p>
+        <p class="tip-title">${r.ai ? 'AI 셰프의 팁' : r.user ? '만든 사람의 팁' : `${CUISINE[r.cuisine].name} 셰프의 팁`}</p>
         ${a.tips.map((t) => `<p>${t}</p>`).join('')}
       </div>
     </aside>` : ''}
 
     <section id="reviews" class="reviews" aria-labelledby="reviews-title" hidden></section>`;
-  if (typeof Community !== 'undefined') Community.mountRecipe(id);
+  if (!r.ai && typeof Community !== 'undefined') Community.mountRecipe(id);
 }
 
 // 내 재료에 맞춰 바뀌었음을 알려주는 줄
@@ -545,7 +554,7 @@ function renderCook() {
   const total = a.steps.length;
   const i = cook.step;
   const timers = stepTimers(a.steps[i]);
-  const used = r.lines.filter((l) => !l.opt || has(l.id));
+  const used = r.lines.filter((l) => !l.opt || owns(r, l));
 
   $('#cook-body').innerHTML = `
     <header class="cook-head">
@@ -566,7 +575,7 @@ function renderCook() {
 
     <details class="cook-ings">
       <summary>재료 보기 (${servings}인분)</summary>
-      <ul>${used.map((l) => `<li>${esc(lineName(l))} <b>${amount(l, servings)}</b></li>`).join('')}</ul>
+      <ul>${used.map((l) => `<li>${esc(lineName(l))} <b>${amountText(l, servings)}</b></li>`).join('')}</ul>
     </details>
 
     <nav class="cook-nav">

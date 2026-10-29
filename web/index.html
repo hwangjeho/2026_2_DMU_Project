@@ -113,6 +113,43 @@
         </section>
       </section>
 
+      <!-- ============ AI 셰프 (재료를 고르거나 적으면 Gemini가 레시피를 만듦) ============ -->
+      <section id="ai-chef" class="wrap ai-chef" aria-labelledby="ai-title">
+        <div class="ai-panel">
+          <header class="ai-head">
+            <span class="ai-badge"><i class="ph ph-sparkle" aria-hidden="true"></i>AI 셰프</span>
+            <h2 id="ai-title">재료만 고르면 레시피를 새로 만들어 드려요</h2>
+            <p>목록에 없는 재료는 직접 적어도 돼요. 전 세계 요리를 아는 셰프가 자취방 도구와 밥숟가락 계량으로 쉽게 풀어 드려요.</p>
+          </header>
+
+          <form id="ai-form" class="ai-body" novalidate>
+            <div class="ai-pick">
+              <div class="search-wrap">
+                <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                <input id="ai-input" class="search" type="search" maxlength="60" placeholder="재료 찾기, 없으면 적고 Enter" autocomplete="off" aria-label="재료 찾기 또는 직접 입력" aria-describedby="ai-input-help" />
+              </div>
+              <p id="ai-input-help" class="visually-hidden">목록에 없는 재료는 이름을 적고 Enter를 누르면 담겨요. 쉼표로 여러 개를 한 번에 적을 수 있어요.</p>
+              <div id="ai-cats" class="ai-cats" role="group" aria-label="재료 종류"></div>
+              <div id="ai-grid" class="ai-grid" aria-live="polite"></div>
+            </div>
+
+            <aside class="ai-basket" aria-labelledby="ai-basket-title">
+              <div class="ai-basket-head">
+                <h3 id="ai-basket-title">고른 재료 <span id="ai-count" class="count muted">0</span></h3>
+                <button type="button" class="btn-link" data-ai="clear">비우기</button>
+              </div>
+              <ul id="ai-tags" class="ai-tags" aria-label="AI 셰프에게 줄 재료"></ul>
+              <p id="ai-empty" class="ai-empty">왼쪽에서 고르거나 이름을 적어 주세요. 소금, 설탕, 간장, 식용유, 후추는 집에 있다고 보고 만들어요.</p>
+              <button type="button" class="btn btn-ghost btn-sm btn-block" data-ai="from-fridge"><i class="ph ph-basket" aria-hidden="true"></i>내 냉장고 재료 가져오기</button>
+              <button type="submit" id="ai-submit" class="btn btn-primary btn-block"><i class="ph ph-sparkle" aria-hidden="true"></i>레시피 받기</button>
+              <p id="ai-msg" class="ai-msg" role="status"></p>
+            </aside>
+          </form>
+
+          <div id="ai-result" class="ai-result" aria-live="polite"></div>
+        </div>
+      </section>
+
       <section class="wrap results-section" aria-labelledby="results-title">
         <div class="section-head">
           <h2 id="results-title">만들 수 있는 요리</h2>
@@ -385,5 +422,6 @@
   <script src="js/main.js"></script>
   <script src="js/kitchen.js"></script>
   <script src="js/community.js"></script>
+  <script src="js/ai-chef.js"></script>
 </body>
 </html>

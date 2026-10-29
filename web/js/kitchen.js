@@ -645,12 +645,12 @@ const Kitchen = (() => {
         const { id, servings } = state.dialog;
         const n = recordCooked(id, servings);
         if (n) toast(`도장 쾅! 이번 달 ${n}번째 집밥이에요.`);
-        if (typeof Community !== 'undefined') Community.promptReview?.();
+        if (!getRecipe(id)?.ai && typeof Community !== 'undefined') Community.promptReview?.();
         break;
       }
       case 'shop-missing': {
         const r = getRecipe(state.dialog.id);
-        const lack = r.lines.filter((l) => !l.opt && l.id && !ALWAYS[l.id] && !has(l.id)).map((l) => l.id);
+        const lack = r.lines.filter((l) => !l.opt && l.id && !ALWAYS[l.id] && !owns(r, l)).map((l) => l.id);
         const n = addToShopping(lack);
         toast(n ? `${withJosa(lack.map((id) => info(id).name).join(', '), '을/를')} 장보기에 담았어요.` : '이미 장보기 목록에 있어요.');
         break;

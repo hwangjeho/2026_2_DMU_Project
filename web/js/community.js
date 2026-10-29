@@ -759,6 +759,7 @@ const Community = (() => {
       else render();
     },
     repaint,
+    openEditor,
     openFromLink,
     mountRecipe,
     promptReview,

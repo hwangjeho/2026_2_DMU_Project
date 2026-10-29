@@ -20,7 +20,8 @@ const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 // 브라우저용 스크립트(data.js, recipe-core.js)를 그대로 실행해서 같은 계산 함수를 씀
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
-  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, metaHTML };`)();
+  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, metaHTML,
+  metricAmount, ingAmtHTML };`)();
 
 const PRODUCTION_URL = 'https://www.refrirecipe.kr';
 const SITE = (
@@ -38,6 +39,13 @@ const stripTags = (html) => html.replace(/<[^>]+>/g, '');
 const jsonLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
 const recipeUrl = (r) => `${SITE}/recipe/${r.id}`;
 const { icon } = D;
+// 검색엔진 · RSS용 재료 양: "15ml (밥숟가락 1)", 선택 재료는 "50g (1개, 선택)"
+const amountLabel = (l) => {
+  const m = D.metricAmount(l, 1);
+  const easy = D.amount(l, 1);
+  if (m) return `${m} (${easy}${l.opt ? ', 선택' : ''})`;
+  return `${easy}${l.opt ? ' (선택)' : ''}`;
+};
 
 const mainIngredients = (r) => r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id]).map((l) => D.info(l.id).name);
 
@@ -70,7 +78,7 @@ const usesOf = (id) => ({
 });
 const ING_PAGES = D.INGREDIENTS.filter((ing) => {
   const { req, opt } = usesOf(ing.id);
-  return ing.cat === 'sauce' ? req.length >= 3 : req.length + opt.length >= 3;
+  return ['sauce', 'spice'].includes(ing.cat) ? req.length >= 3 : req.length + opt.length >= 3;
 });
 const HAS_PAGE = new Set(ING_PAGES.map((i) => i.id));
 const ingUrl = (id) => `${SITE}/ingredient/${id}`;
@@ -206,7 +214,7 @@ function recipePage(r) {
           <li class="ing ing--${basic ? 'basic' : 'req'}">
             <span class="ing-status">${basic ? '기본' : ''}</span>
             <span class="ing-name">${HAS_PAGE.has(l.id) ? `<a href="/ingredient/${l.id}">${esc(D.info(l.id).name)}</a>` : esc(D.info(l.id).name)}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</span>
-            <span class="ing-amt"><b data-line="${i}">${D.amount(l, 1)}</b>${l.kcal ? `<span data-kcal-line="${i}">${l.kcal}kcal</span>` : ''}</span>
+            ${D.ingAmtHTML(l, 1, i)}
           </li>`;
   };
   const required = r.lines.filter((l) => !l.opt);
@@ -233,7 +241,7 @@ function recipePage(r) {
     totalTime: `PT${r.time}M`,
     recipeYield: '1인분',
     nutrition: { '@type': 'NutritionInformation', calories: `${kcal} kcal` },
-    recipeIngredient: r.lines.map((l) => `${D.info(l.id).name} ${D.amount(l, 1)}${l.opt ? ' (선택)' : ''}`),
+    recipeIngredient: r.lines.map((l) => `${D.info(l.id).name} ${amountLabel(l)}`),
     recipeInstructions: D.adaptRecipe(r).steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: stripTags(D.stepHTML(r, s, 1)) })),
   };
 
@@ -262,9 +270,10 @@ function recipePage(r) {
         <ul class="ings">${optional.map(row).join('')}
         </ul>` : ''}
         <p class="measure-help">
-          <span><b>밥숟가락</b> 집에서 쓰는 숟가락</span>
-          <span><b>종이컵</b> 자판기 종이컵 한 컵</span>
-          <span><b>꼬집</b> 엄지와 검지로 집은 만큼</span>
+          <span><b>밥숟가락</b> 약 15ml</span>
+          <span><b>티스푼</b> 약 5ml</span>
+          <span><b>종이컵</b> 약 180ml</span>
+          <span><b>꼬집</b> 약 0.5g</span>
           <span><b>기본</b> 소금, 설탕, 간장, 식용유, 후추, 물</span>
         </p>
 
@@ -472,7 +481,7 @@ ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).joi
 // 레시피에는 작성일이 없어 항목별 pubDate는 넣지 않고, 채널의 lastBuildDate만 빌드 시각으로 둠
 const cdata = (s) => `<![CDATA[${String(s).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
 const rssItem = (r) => {
-  const ings = r.lines.filter((l) => !D.ALWAYS[l.id]).map((l) => `${D.info(l.id).name} ${D.amount(l, 1)}${l.opt ? ' (선택)' : ''}`);
+  const ings = r.lines.filter((l) => !D.ALWAYS[l.id]).map((l) => `${D.info(l.id).name} ${amountLabel(l)}`);
   const steps = D.adaptRecipe(r).steps.map((s) => `<li>${stripTags(D.stepHTML(r, s, 1))}</li>`).join('');
   return `    <item>
       <title>${esc(`${r.name} 레시피`)}</title>
