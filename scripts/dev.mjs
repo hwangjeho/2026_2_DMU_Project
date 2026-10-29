@@ -22,6 +22,8 @@ try {
 const chef = createRequire(import.meta.url)('../api/chef.js');
 const API = { '/api/chef': chef, '/api/login': createRequire(import.meta.url)('../api/login.js'), '/api/prices': createRequire(import.meta.url)('../api/prices.js') };
 
+const SECURITY_HEADERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers?.[0]?.headers || [];
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -66,6 +68,8 @@ function readBody(req) {
 }
 
 http.createServer(async (req, res) => {
+  // vercel.json의 보안 헤더와 같게 (HSTS는 https에서만 의미가 있어 뺌)
+  for (const h of SECURITY_HEADERS) if (h.key !== 'Strict-Transport-Security') res.setHeader(h.key, h.value);
   const { pathname } = new URL(req.url, `http://${req.headers.host}`);
 
   const fn = API[pathname];

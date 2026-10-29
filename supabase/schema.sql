@@ -327,3 +327,72 @@ drop policy if exists "ingredient_prices: read all" on public.ingredient_prices;
 create policy "ingredient_prices: read all" on public.ingredient_prices
   for select to anon, authenticated
   using (true);
+
+-- ============================================================
+-- 보안 강화
+-- 1) 사칭 방지: 레시피 · 후기의 작성자 이름은 브라우저가 보낸 값 대신 회원 프로필 닉네임으로 저장
+-- 2) 크기 제한: API로 직접 큰 값을 넣어 DB를 채우지 못하게
+-- 기존 행은 다시 검사하지 않음(NOT VALID). 새로 쓰거나 고치는 행부터 적용됩니다.
+-- ============================================================
+
+-- 1) 작성자 이름 = 프로필 닉네임 (프로필이 없으면 저장 거절 → 화면에서 회원 정보 완성 창이 뜸)
+create or replace function public.set_author_name()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  nick text;
+begin
+  select nickname into nick from public.profiles where id = new.user_id;
+  if nick is null then
+    raise exception '회원 정보(닉네임)를 먼저 완성해 주세요.';
+  end if;
+  new.author_name := nick;
+  return new;
+end $$;
+
+drop trigger if exists user_recipes_author on public.user_recipes;
+create trigger user_recipes_author
+  before insert or update on public.user_recipes
+  for each row execute function public.set_author_name();
+
+drop trigger if exists recipe_reviews_author on public.recipe_reviews;
+create trigger recipe_reviews_author
+  before insert or update on public.recipe_reviews
+  for each row execute function public.set_author_name();
+
+-- 닉네임을 바꾸면 그동안 쓴 레시피 · 후기의 작성자 이름도 함께 바뀜
+create or replace function public.sync_author_name()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.nickname is distinct from old.nickname then
+    update public.user_recipes set author_name = new.nickname where user_id = new.id;
+    update public.recipe_reviews set author_name = new.nickname where user_id = new.id;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_sync_author on public.profiles;
+create trigger profiles_sync_author
+  after update of nickname on public.profiles
+  for each row execute function public.sync_author_name();
+
+-- 2) 크기 제한
+-- 배열 안에서 가장 긴 글자 수 (check 제약에서 쓰려고 immutable)
+create or replace function public.max_text_len(a text[])
+returns int language sql immutable set search_path = '' as $$
+  select coalesce(max(char_length(x)), 0) from unnest(a) as x
+$$;
+
+alter table public.user_recipes drop constraint if exists user_recipes_items_size;
+alter table public.user_recipes add constraint user_recipes_items_size
+  check (octet_length(items::text) <= 20000) not valid;                 -- 재료 30개를 넉넉히 담는 크기
+
+alter table public.user_recipes drop constraint if exists user_recipes_step_len;
+alter table public.user_recipes add constraint user_recipes_step_len
+  check (public.max_text_len(steps) <= 300) not valid;                  -- 단계 하나 300자 (화면은 200자)
+
+alter table public.favorites drop constraint if exists favorites_sizes;
+alter table public.favorites add constraint favorites_sizes
+  check (char_length(recipe_id) <= 80
+         and char_length(recipe_name) <= 80
+         and cardinality(ingredients) <= 300
+         and public.max_text_len(ingredients) <= 40) not valid;

@@ -46,7 +46,8 @@ function passwordChecks(pw, { username = '', email = '' } = {}) {
   const lower = pw.toLowerCase();
   return [
     { ok: pw.length >= 8 && pw.length <= 64, text: '8~64자' },
-    { ok: /[a-zA-Z]/.test(pw), text: '영문' },
+    { ok: /[A-Z]/.test(pw), text: '영문 대문자' },
+    { ok: /[a-z]/.test(pw), text: '영문 소문자' },
     { ok: /\d/.test(pw), text: '숫자' },
     { ok: /[^a-zA-Z0-9\s]/.test(pw), text: '특수문자' },
     { ok: !!pw && !/\s/.test(pw) && !/(.)\1\1/.test(pw), text: '공백 · 같은 문자 3번 연속 없음' },

@@ -56,7 +56,7 @@ const Store = (() => {
     if (/Database error saving new user/i.test(msg)) return '아이디나 닉네임이 이미 쓰이고 있거나 형식이 맞지 않아요. 다시 확인해 주세요.';
     if (/profiles_username_key/i.test(msg)) return '이미 쓰이고 있는 아이디예요.';
     if (/profiles_nickname_key/i.test(msg)) return '이미 쓰이고 있는 닉네임이에요.';
-    if (/weak_password|Password should contain|password is known/i.test(msg)) return '비밀번호가 너무 쉬워요. 영문, 숫자, 특수문자를 섞어 8자 이상으로 만들어 주세요.';
+    if (/weak_password|Password should contain|password is known/i.test(msg)) return '비밀번호가 너무 쉬워요. 영문 대문자 · 소문자, 숫자, 특수문자를 섞어 8자 이상으로 만들어 주세요.';
     if (/already registered/i.test(msg)) return '이미 가입된 이메일이에요.';
     if (/Password should be at least/i.test(msg)) return '비밀번호는 8자 이상이어야 해요.';
     if (/Email not confirmed/i.test(msg)) return '메일함에서 인증 링크를 먼저 눌러주세요.';
