@@ -341,7 +341,7 @@ const Community = (() => {
       ${list === 'error' ? '<p class="note">후기를 불러오지 못했어요.</p>' : ''}
       ${items.length ? `<ul class="review-list">${items.map((rv) => `
         <li class="review">
-          ${rv.photo_url ? `<a class="review-img" href="${esc(rv.photo_url)}" target="_blank" rel="noopener"><img src="${esc(rv.photo_url)}" alt="${esc(rv.author_name)} 님이 만든 사진" loading="lazy" /></a>` : ''}
+          ${safeUrl(rv.photo_url) ? `<a class="review-img" href="${esc(safeUrl(rv.photo_url))}" target="_blank" rel="noopener"><img src="${esc(safeUrl(rv.photo_url))}" alt="${esc(rv.author_name)} 님이 만든 사진" loading="lazy" /></a>` : ''}
           <div class="review-main">
             <p class="review-meta"><b>${esc(rv.author_name)}</b><span>${new Date(rv.created_at).toLocaleDateString('ko-KR')}</span>
               ${Store.user && rv.user_id === Store.user.id ? `<button type="button" class="btn-link danger" data-action="delete-review" data-rv="${esc(rv.id)}">지우기</button>` : ''}</p>
@@ -470,7 +470,7 @@ const Community = (() => {
     return `
       <li class="ed-row">
         <input class="ed-ing-name" type="text" list="ing-names" maxlength="30" placeholder="재료 이름" aria-label="재료 이름" value="${esc(it.name || '')}" />
-        <input class="ed-qty" type="number" inputmode="decimal" min="0" max="99" step="0.25" aria-label="양" value="${unit === '약간' ? '' : it.qty ?? 1}" ${unit === '약간' ? 'disabled' : ''} />
+        <input class="ed-qty" type="number" inputmode="decimal" min="0" max="99" step="0.25" aria-label="양" value="${unit === '약간' ? '' : Number(it.qty) || 1}" ${unit === '약간' ? 'disabled' : ''} />
         <select class="ed-unit" aria-label="단위">${UNITS.map((u) => `<option ${u === unit ? 'selected' : ''}>${u}</option>`).join('')}</select>
         <label class="ed-opt" title="없어도 되는 재료면 체크"><input type="checkbox" ${it.opt ? 'checked' : ''} />선택</label>
         <button type="button" class="btn-icon ed-remove" data-ed="remove" aria-label="이 재료 빼기">${icon('x')}</button>

@@ -117,7 +117,7 @@ const Kitchen = (() => {
         <li>
           <button type="button" class="log-name" data-action="open-recipe" data-id="${esc(e.recipeId)}">${esc(e.name)}</button>
           <span class="log-meta">${new Date(e.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })} · ${e.servings}인분</span>
-          <button type="button" class="btn-icon btn-icon-sm" data-kt="remove-log" data-id="${e.id}" aria-label="${esc(e.name)} 기록 지우기">${icon('x')}</button>
+          <button type="button" class="btn-icon btn-icon-sm" data-kt="remove-log" data-id="${esc(e.id)}" aria-label="${esc(e.name)} 기록 지우기">${icon('x')}</button>
         </li>`).join('')}</ul>`
         : `<p class="panel-empty">요리 모드에서 <b>완성</b>을 누르거나, 레시피의 <b>다 만들었어요</b>를 누르면 도장이 찍혀요.</p>`}`;
   }

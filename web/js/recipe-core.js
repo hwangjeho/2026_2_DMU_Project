@@ -346,12 +346,19 @@ function lineName(l) {
 
 // DB 행 → 기본 레시피와 같은 모양. id는 기본 레시피와 겹치지 않게 'u:' 접두사
 // 이름 · 재료 이름은 그대로 두고(화면에 넣을 때 esc), steps · tip은 HTML로 바로 쓰이므로 여기서 이스케이프
+// 링크 · 이미지 주소로 써도 되는 것만 (javascript: 같은 주소 막기)
+function safeUrl(u) {
+  const s = String(u || '').trim();
+  return /^https:\/\//i.test(s) || /^data:image\/(jpeg|png|webp);base64,/i.test(s) ? s : '';
+}
+
 function userRecipeFromRow(row) {
+  const uid = String(row.id ?? '').replace(/[^\w-]/g, ''); // uuid만 남김 (data-id 등 속성에 그대로 들어가도 안전하게)
   const base = Math.min(10, Math.max(1, Number(row.base_servings) || 1));
   const tools = (row.tools || []).filter((t) => TOOLS[t]);
   return {
-    id: `u:${row.id}`,
-    uuid: row.id,
+    id: `u:${uid}`,
+    uuid: uid,
     user: true,
     ownerId: row.user_id,
     author: row.author_name || '익명',
