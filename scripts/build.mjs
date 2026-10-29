@@ -47,7 +47,13 @@ const amountLabel = (l) => {
   return `${easy}${l.opt ? ' (선택)' : ''}`;
 };
 
-const mainIngredients = (r) => r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id]).map((l) => D.info(l.id).name);
+// 단계 요약 이름: 첫 문장(괄호 속 양은 빼고) 40자 이내. 예: "1단계: 팬에 식용유를 두르고 중불로 달군다"
+const stepName = (text, i) => {
+  const t = text.replace(/\([^)]*\)/g, '').split(/\.(\s|$)/)[0].replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+  return `${i + 1}단계: ${t.length > 40 ? `${t.slice(0, 39)}…` : t}`;
+};
+
+const mainIngredients =(r) => r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id]).map((l) => D.info(l.id).name);
 
 function describe(r) {
   return `주재료 ${mainIngredients(r).join(', ')}. ${r.time}분이면 만드는 ${D.levelText(r.level)} 난이도의 ${D.CUISINE[r.cuisine].name}, 1인분 약 ${D.kcalPerServing(r)}kcal. `
@@ -259,7 +265,11 @@ function recipePage(r) {
     recipeYield: '1인분',
     nutrition: { '@type': 'NutritionInformation', calories: `${kcal} kcal` },
     recipeIngredient: r.lines.map((l) => `${D.info(l.id).name} ${amountLabel(l)}`),
-    recipeInstructions: D.adaptRecipe(r).steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: stripTags(D.stepHTML(r, s, 1)) })),
+    // 단계마다 요약 이름 + 그 단계로 바로 가는 주소 (구글 권장 항목)
+    recipeInstructions: D.adaptRecipe(r).steps.map((s, i) => {
+      const text = stripTags(D.stepHTML(r, s, 1));
+      return { '@type': 'HowToStep', position: i + 1, name: stepName(text, i), text, url: `${recipeUrl(r)}#step-${i + 1}` };
+    }),
   };
 
   return `${head({ title, description, url: recipeUrl(r), type: 'article', ld, image: photoOf(r) ? `${SITE}${photoOf(r)}` : OG_IMAGE })}
@@ -296,7 +306,7 @@ function recipePage(r) {
 
         <h2 class="r-section-title">만드는 법</h2>
         <ol class="steps">
-          ${D.adaptRecipe(r).steps.map((s) => `<li><span>${D.stepHTML(r, s, 1)}</span></li>`).join('\n          ')}
+          ${D.adaptRecipe(r).steps.map((s, i) => `<li id="step-${i + 1}"><span>${D.stepHTML(r, s, 1)}</span></li>`).join('\n          ')}
         </ol>
 
         ${variants.length ? `<h2 class="r-section-title">이렇게도 만들어요</h2>
