@@ -243,6 +243,13 @@ const Store = (() => {
       return data;
     },
 
+    // 서버 함수에 "누구인지" 알려 줄 로그인 토큰 (없으면 null)
+    async accessToken() {
+      if (!sb || !user) return null;
+      const { data } = await sb.auth.getSession();
+      return data.session?.access_token ?? null;
+    },
+
     // 회원 탈퇴: 서버(/api/delete-account)가 비밀번호를 확인한 뒤 사진 · 계정을 지움 (DB 기록은 함께 삭제)
     // clearLocal이면 이 기기에만 있던 요리 기록 · 장보기 · 식단도 지움
     async deleteAccount(password, { clearLocal = true } = {}) {

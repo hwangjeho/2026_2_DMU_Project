@@ -74,7 +74,7 @@ const SCHEMA = {
 };
 
 /* ---------- 남용 막기 · 캐시 (서버 인스턴스 메모리, 재시작하면 비워짐) ---------- */
-const RATE = { windowMs: 60_000, max: 6 }; // IP당 1분에 6번
+const RATE = { windowMs: 60_000, max: 10 }; // 연타 막기: IP당 1분에 10번 (하루 횟수는 아래 DB 한도)
 const hits = new Map();
 const cache = new Map(); // 재료 조합 → 레시피
 const CACHE_MAX = 200;
@@ -99,6 +99,51 @@ function cacheGet(key) {
 function cacheSet(key, recipe) {
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
   cache.set(key, { recipe, at: Date.now() });
+}
+
+/* ---------- 하루 사용 횟수 (Supabase ai_usage, 서버 인스턴스끼리 공유) ---------- */
+// 비회원은 IP마다, 회원은 계정마다 하루 횟수 + 사이트 전체 하루 상한. 숫자는 환경변수로 바꿀 수 있음
+// Supabase 서버 키가 없으면(로컬 등) 하루 한도 없이 위의 1분 제한만 씀
+const crypto = require('node:crypto');
+const LIMITS = {
+  guest: Number(process.env.AI_GUEST_DAILY) || 10,
+  member: Number(process.env.AI_MEMBER_DAILY) || 50,
+  site: Number(process.env.AI_SITE_DAILY) || 900,
+};
+const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const SB_PUBLISHABLE = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+const SB_SECRET = process.env.SUPABASE_SECRET_KEY || '';
+const quotaOn = () => Boolean(SB_URL && SB_PUBLISHABLE && SB_SECRET);
+
+function adminHeaders() {
+  const h = { apikey: SB_SECRET, 'content-type': 'application/json' };
+  if (SB_SECRET.startsWith('eyJ')) h.authorization = `Bearer ${SB_SECRET}`;
+  return h;
+}
+
+async function rpc(fn, args) {
+  const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify(args), signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`${fn}: HTTP ${res.status}`);
+  return res.status === 204 ? null : res.json();
+}
+
+// 누가 부르는지: 로그인 토큰이 맞으면 회원, 아니면 IP(해시)
+async function whoIs(req, ip) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (token) {
+    const me = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_PUBLISHABLE, authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+    const user = me?.ok ? await me.json().catch(() => null) : null;
+    if (user?.id) return { key: `user:${user.id}`, limit: LIMITS.member, member: true };
+  }
+  const hash = crypto.createHash('sha256').update(`${ip}|${SB_SECRET}`).digest('hex').slice(0, 32);
+  return { key: `ip:${hash}`, limit: LIMITS.guest, member: false };
+}
+
+function quotaMessage(r, who) {
+  if (r.reason === 'site') return '오늘은 AI 셰프를 찾는 분이 많아 준비한 횟수가 다 찼어요. 내일 다시 해 주세요.';
+  return who.member
+    ? `오늘 쓸 수 있는 ${who.limit}번을 다 썼어요. 내일 다시 만나요.`
+    : `비회원은 하루 ${who.limit}번까지예요. 로그인하면 하루 ${LIMITS.member}번까지 쓸 수 있어요.`;
 }
 
 /* ---------- 입력 · 출력 정리 ---------- */
@@ -233,22 +278,47 @@ module.exports = async function handler(req, res) {
   const cached = cacheGet(cacheKey);
   if (cached) return send(res, 200, { recipe: cached, cached: true });
 
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+  // Vercel이 넣어 주는 x-real-ip를 먼저 (x-forwarded-for는 사용자가 앞부분을 꾸밀 수 있음)
+  const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return send(res, 429, { error: '요청이 너무 잦아요. 1분쯤 뒤에 다시 해 주세요.' });
+
+  // 하루 횟수: 성공한 요청만 셈 (실패하면 돌려줌, 캐시로 답한 요청은 위에서 이미 끝남)
+  let who = null;
+  let usage = null;
+  if (quotaOn()) {
+    try {
+      who = await whoIs(req, ip);
+      const r = await rpc('ai_take', { p_key: who.key, p_limit: who.limit, p_site_limit: LIMITS.site });
+      if (!r?.ok) {
+        const self = r?.reason !== 'site'; // 사이트 전체가 찬 경우엔 개인 남은 횟수를 보여주지 않음
+        return send(res, 429, { error: quotaMessage(r || {}, who), quota: r?.reason || 'self', ...(self ? { usage: { used: r?.used ?? who.limit, limit: who.limit, member: who.member } } : {}) });
+      }
+      usage = { used: r.used, limit: r.limit, member: who.member };
+    } catch (err) {
+      // 기록 저장소에 문제가 있으면(표가 아직 없음 등) 막지 않고 1분 제한만으로 계속 (서비스가 멈추지 않게)
+      console.error('quota check failed:', err.message);
+      who = null;
+    }
+  }
+  const refund = () => who && rpc('ai_refund', { p_key: who.key }).catch(() => {});
 
   try {
     const { recipe, tokens } = await askGemini(key, input);
     if (!recipe.name || !recipe.items.length || !recipe.steps.length) {
+      await refund();
       return send(res, 502, { error: 'AI 셰프의 레시피가 완성되지 않았어요. 다시 시도해 주세요.' });
     }
     cacheSet(cacheKey, recipe);
-    return send(res, 200, { recipe, tokens });
+    return send(res, 200, { recipe, tokens, usage });
   } catch (err) {
+    await refund();
     const timeout = err.name === 'TimeoutError' || err.name === 'AbortError';
     return send(res, timeout ? 504 : err.status || 500, {
       error: timeout ? 'AI 셰프가 너무 오래 고민하고 있어요. 다시 시도해 주세요.' : err.message,
     });
   }
 };
+
+module.exports.LIMITS = LIMITS;
 
 module.exports.MODEL = MODEL;

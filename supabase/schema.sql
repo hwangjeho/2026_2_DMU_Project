@@ -396,3 +396,65 @@ alter table public.favorites add constraint favorites_sizes
          and char_length(recipe_name) <= 80
          and cardinality(ingredients) <= 300
          and public.max_text_len(ingredients) <= 40) not valid;
+
+-- ============================================================
+-- AI 셰프 사용량 (하루 횟수 제한)
+-- key: 'site'(사이트 전체), 'user:<회원 id>', 'ip:<IP 해시>'  ← IP는 원래 주소 대신 해시로만 저장
+-- 서버(api/chef.js, secret key)만 읽고 쓸 수 있습니다. (정책 없음 + 함수는 service_role만)
+-- 날짜는 한국 시간 기준, 7일 지난 기록은 자동으로 지움
+-- ============================================================
+create table if not exists public.ai_usage (
+  day   date not null,
+  key   text not null check (char_length(key) between 1 and 80),
+  count int  not null default 0 check (count >= 0),
+  primary key (day, key)
+);
+
+alter table public.ai_usage enable row level security;
+
+-- 한 번 쓰기: 사이트 전체 · 개인 한도를 확인하고 둘 다 1씩 올림
+-- → { ok, used, limit } 또는 { ok: false, reason: 'site' | 'self', used, limit }
+create or replace function public.ai_take(p_key text, p_limit int, p_site_limit int)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  d    date := (now() at time zone 'Asia/Seoul')::date;
+  site int;
+  mine int;
+begin
+  delete from public.ai_usage where day < d - 7;
+  select count into site from public.ai_usage where day = d and key = 'site';
+  if coalesce(site, 0) >= p_site_limit then
+    return jsonb_build_object('ok', false, 'reason', 'site', 'used', coalesce(site, 0), 'limit', p_site_limit);
+  end if;
+  select count into mine from public.ai_usage where day = d and key = p_key;
+  if coalesce(mine, 0) >= p_limit then
+    return jsonb_build_object('ok', false, 'reason', 'self', 'used', coalesce(mine, 0), 'limit', p_limit);
+  end if;
+  insert into public.ai_usage (day, key, count) values (d, 'site', 1)
+    on conflict (day, key) do update set count = public.ai_usage.count + 1;
+  insert into public.ai_usage (day, key, count) values (d, p_key, 1)
+    on conflict (day, key) do update set count = public.ai_usage.count + 1
+    returning count into mine;
+  return jsonb_build_object('ok', true, 'used', mine, 'limit', p_limit);
+end $$;
+
+-- AI 호출이 실패하면 쓴 횟수를 돌려줌
+create or replace function public.ai_refund(p_key text)
+returns void language sql security definer set search_path = '' as $$
+  update public.ai_usage set count = greatest(count - 1, 0)
+  where day = (now() at time zone 'Asia/Seoul')::date and key in ('site', p_key)
+$$;
+
+-- 오늘 쓴 횟수 (화면에 "남은 횟수"를 보여줄 때)
+create or replace function public.ai_used(p_key text)
+returns int language sql stable security definer set search_path = '' as $$
+  select coalesce((select count from public.ai_usage
+                   where day = (now() at time zone 'Asia/Seoul')::date and key = p_key), 0)
+$$;
+
+revoke all on function public.ai_take(text, int, int) from public, anon, authenticated;
+revoke all on function public.ai_refund(text) from public, anon, authenticated;
+revoke all on function public.ai_used(text) from public, anon, authenticated;
+grant execute on function public.ai_take(text, int, int) to service_role;
+grant execute on function public.ai_refund(text) to service_role;
+grant execute on function public.ai_used(text) to service_role;

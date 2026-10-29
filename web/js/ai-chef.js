@@ -163,15 +163,30 @@ const AiChef = (() => {
     const cached = cacheGet(key);
     if (cached) return cached;
 
+    // 로그인했으면 토큰을 함께 보내 회원 한도(하루 더 많이)로 셈
+    const token = await Store.accessToken().catch(() => null);
     const res = await fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ ingredients: ai.ings, exclude }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.recipe) throw new Error(data.error || 'AI 셰프와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    if (data.usage) showQuota(data.usage);
+    if (!res.ok || !data.recipe) {
+      const err = new Error(data.error || 'AI 셰프와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      err.guestLimit = data.quota === 'self' && data.usage && !data.usage.member;
+      throw err;
+    }
     cacheSet(key, data.recipe);
     return data.recipe;
+  }
+
+  // 오늘 남은 횟수
+  function showQuota({ used, limit, member }) {
+    const box = $('#ai-quota');
+    const left = Math.max(0, limit - used);
+    box.hidden = false;
+    box.innerHTML = `${icon('ticket')}오늘 ${member ? '' : '비회원 '}${limit}번 중 <b>${left}번</b> 남았어요${!member && left <= 3 ? ' · <button type="button" class="btn-link" data-action="login">로그인하면 더 많이</button>' : ''}`;
   }
 
   // 서버가 준 레시피 → 앱의 레시피 객체 (화면에 넣을 때는 recipe-core가 이스케이프)
