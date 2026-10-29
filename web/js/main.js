@@ -380,6 +380,26 @@ function ingHTML(l, servings, r) {
     </li>`;
 }
 
+// 재료비: 필수 재료 + 가진 선택 재료를 쓰는 만큼. 재료별 금액은 펼쳐서 보기
+function costHTML(r, servings) {
+  const c = recipeCost(r, servings, (l) => !l.opt || owns(r, l));
+  if (!c.lines.some((x) => x.cost > 0)) return ''; // 값을 매길 수 있는 재료가 하나도 없으면 숨김
+  const date = c.date ? `${Number(c.date.slice(5, 7))}월 ${Number(c.date.slice(8, 10))}일` : '';
+  const isLive = (l) => Boolean(LIVE_PRICE[l.id ?? ING_BY_NAME[l.name]]);
+  return `
+    <details class="cost">
+      <summary>
+        <span class="cost-icon">${icon('coins')}</span>
+        <span class="cost-main"><b>재료비 약 ${fmtWon(c.total)}</b><small>${servings}인분${servings > 1 ? ` · 1인분 약 ${fmtWon(c.total / servings)}` : ''}</small></span>
+        <span class="cost-more">재료별 보기${icon('caret-down')}</span>
+      </summary>
+      <ul class="cost-lines">${c.lines.map(({ line, cost }) => `
+        <li><span>${esc(lineName(line))}${isLive(line) ? '<em>오늘 시세</em>' : ''}</span><b>${cost == null ? '계산 못 함' : cost === 0 ? '-' : fmtWon(cost)}</b></li>`).join('')}
+      </ul>
+      <p class="note">쓰는 만큼의 가격이에요. ${c.live ? `${c.live}가지는 ${date} KAMIS 소매 시세, 나머지는 기준 가격으로` : '기준 가격으로'} 계산했어요.${c.unknown ? ` 양을 g으로 알 수 없는 재료 ${c.unknown}가지는 빠졌어요.` : ''}</p>
+    </details>`;
+}
+
 function kcalHTML(per, servings) {
   const lvl = kcalLevel(per);
   return `
@@ -459,6 +479,8 @@ function renderRecipe() {
 
     ${per == null ? '' : `${kcalHTML(per, servings)}
     <p class="note">${r.ai ? 'AI 셰프가 추정한 대략적인 값이에요.' : r.user ? '만든 사람이 적은 대략적인 값이에요.' : '필수 재료와 내가 가진 선택 재료로 계산한 대략적인 값이에요.'}</p>`}
+
+    ${costHTML(r, servings)}
 
     <h3 class="r-section-title">재료 <small>${servings}인분</small></h3>
     <ul class="ings">${required.map((l) => ingHTML(l, servings, r)).join('')}</ul>
@@ -972,6 +994,11 @@ async function start() {
     toast('로그인 정보를 확인하지 못했어요.');
   }
   renderAuthArea();
+  // 오늘 재료 시세 (없으면 기준 가격 그대로)
+  Store.listPrices().then((rows) => {
+    applyLivePrices(rows);
+    if (state.dialog) renderRecipe();
+  });
   await refreshFavorites();
 
   Store.onAuthChange(async () => {

@@ -10,6 +10,15 @@
     },
     "api/login.js": {
       "maxDuration": 15
+    },
+    "api/prices.js": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/prices",
+      "schedule": "0 8 * * *"
+    }
+  ]
 }

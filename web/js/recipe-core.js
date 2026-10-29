@@ -148,17 +148,23 @@ function fmtMetric(n, unit) {
 }
 
 // 1인분 양 × 인분 → "15ml", "200g" (모르면 null). 쉬운 계량과 같은 반올림을 거친 양으로 계산
-function metricAmount(line, servings) {
+// 숫자로: { n: 15, unit: 'ml' } (재료비 계산에도 씀). 모르면 null
+function metricValue(line, servings) {
   if (!line.qty) return null;
   const id = line.id ?? ING_BY_NAME[line.name];
-  if (line.unit === '꼬집') return fmtMetric(Math.max(1, Math.round(line.qty * servings)) * PINCH_G, 'g');
+  if (line.unit === '꼬집') return { n: Math.max(1, Math.round(line.qty * servings)) * PINCH_G, unit: 'g' };
   const q = Math.max(0.25, Math.round(line.qty * servings * 4) / 4);
   if (UNIT_ML[line.unit]) {
     const ml = q * UNIT_ML[line.unit];
-    return DENSITY[id] ? fmtMetric(ml * DENSITY[id], 'g') : fmtMetric(ml, 'ml');
+    return DENSITY[id] ? { n: ml * DENSITY[id], unit: 'g' } : { n: ml, unit: 'ml' };
   }
   const g = PIECE_G[id]?.[line.unit];
-  return g ? fmtMetric(q * g, 'g') : null;
+  return g ? { n: q * g, unit: 'g' } : null;
+}
+
+function metricAmount(line, servings) {
+  const v = metricValue(line, servings);
+  return v ? fmtMetric(v.n, v.unit) : null;
 }
 
 // 조리 순서 · 요리 모드 · 검색엔진용 글: "15ml, 밥숟가락 1" (g · ml을 모르면 쉬운 계량만)

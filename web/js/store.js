@@ -214,6 +214,27 @@ const Store = (() => {
       return Boolean(data.session);
     },
 
+    // 오늘 재료 시세 [{ ing_id, won_per_100, item, price_date }]. 6시간 동안 이 브라우저에 저장해 두고 씀
+    // 표가 없거나 실패하면 [] (화면은 기준 가격으로 계산)
+    async listPrices() {
+      if (!sb) return [];
+      const KEY = 'fridge:prices';
+      try {
+        const c = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (c && Date.now() - c.at < 6 * 3600_000) return c.rows;
+      } catch {
+        /* 저장소를 못 쓰면 매번 불러옴 */
+      }
+      const { data, error } = await sb.from('ingredient_prices').select('ing_id, won_per_100, item, price_date');
+      if (error) return [];
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), rows: data }));
+      } catch {
+        /* 무시 */
+      }
+      return data;
+    },
+
     // 아이디 · 닉네임 중복 확인 → { username: true/false, nickname: true/false }. 확인할 수 없으면 null
     async checkAvailable({ username = null, nickname = null }) {
       if (!sb) return null;

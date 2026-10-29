@@ -143,6 +143,25 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (A
   2. `.env`와 Vercel 환경변수에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` 추가 (Project Settings → API Keys). secret key는 서버 전용이라 `config.js`에 절대 넣지 마세요
   3. Supabase 대시보드 → Authentication → Providers → Email에서 **Minimum password length 8**, **Password requirements: letters, digits and symbols**로 바꾸면 비밀번호 규칙이 서버에서도 강제돼요
 
+## 재료비 (1인분 가격)
+
+- 레시피 팝업에 **재료비 약 ○○원**과 재료별 금액이 나와요. (필수 재료 + 가진 선택 재료, 인분에 맞춰 계산)
+- 계산: 재료 g · ml(`recipe-core.js`의 환산) × 100g당 가격. **쓰는 만큼** 기준이라 한 봉지를 통째로 사는 장보기 비용과는 달라요.
+- 가격
+  - **기준 가격**: [`web/js/prices.js`](web/js/prices.js)의 `BASE_PRICE` (모든 재료, 대략적인 소매가)
+  - **오늘 시세**: 채소 · 과일 · 고기 · 수산물 등 약 50가지는 매일 [KAMIS](https://www.kamis.or.kr) 소매가격으로 바뀜 ([`api/prices.js`](api/prices.js) → Supabase `ingredient_prices`)
+  - 가공식품 · 소스는 기준 가격만 써요. (한국소비자원 참가격 API는 상품 · 매장 단위라 나중에)
+- AI 셰프 레시피도 같은 방식으로 계산해서 Gemini 토큰을 더 쓰지 않아요.
+- **설정** (안 하면 기준 가격만으로 동작)
+  1. [kamis.or.kr](https://www.kamis.or.kr) 회원가입 → Open API 사용신청 → 인증키 발급 (무료)
+  2. `supabase/schema.sql` 다시 실행 (`ingredient_prices` 표 추가)
+  3. `.env`와 Vercel 환경변수에 `KAMIS_CERT_KEY`, `KAMIS_CERT_ID`(KAMIS 아이디), `CRON_SECRET`(아무 긴 문자열) 추가. `SUPABASE_URL` · `SUPABASE_SECRET_KEY`도 필요
+  4. 배포하면 Vercel Cron이 매일 17시(KST)에 `/api/prices`를 불러 시세를 새로 받아요. 바로 받아 보려면:
+     ```bash
+     curl -H "Authorization: Bearer <CRON_SECRET>" https://내도메인/api/prices
+     ```
+     결과의 `updated`가 반영된 재료 수, `missing`이 KAMIS에서 못 찾은 재료(기준 가격 사용)예요.
+
 ## 배포 (Vercel)
 
 > 방문 통계를 보려면 Vercel 프로젝트 → **Analytics** 탭에서 **Enable**을 한 번 눌러 주세요. 켜기 전에는 통계 스크립트가 404로 무시됩니다.
@@ -180,6 +199,8 @@ GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으
 package.json            npm run dev / npm run build
 .env / .env.example     AI 셰프 설정 (GEMINI_API_KEY, GEMINI_MODEL). .env는 git에 올리지 않음
 api/chef.js             AI 셰프 서버리스 함수 (Gemini 호출, 셰프 프롬프트, 캐시, 요청 제한)
+api/login.js            아이디 로그인 (아이디 → 이메일은 서버에서만)
+api/prices.js           재료 시세 새로고침 (KAMIS → Supabase, Vercel Cron 매일)
 scripts/dev.mjs         로컬 개발 서버 (web/ + /api/chef)
 vercel.json             Vercel 배포 설정 (빌드 명령, 배포 폴더, cleanUrls)
 scripts/build.mjs       레시피별 · 재료별 페이지 · 전체 목록 · sitemap · rss · robots 생성기

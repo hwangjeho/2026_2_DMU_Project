@@ -305,3 +305,25 @@ returns text language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.login_email(text) from public, anon, authenticated;
 grant execute on function public.login_email(text) to service_role;
+
+-- ============================================================
+-- 재료 시세 (재료비 계산용)
+-- 매일 서버(api/prices.js, Vercel Cron)가 KAMIS 소매가격을 받아 100g(100ml)당 가격으로 저장합니다.
+-- 누구나 읽을 수 있고, 쓰기는 서버(secret key)만 할 수 있습니다. (쓰기 정책 없음)
+-- 여기에 없는 재료는 web/js/prices.js의 BASE_PRICE(기준 가격)를 씁니다.
+-- ============================================================
+create table if not exists public.ingredient_prices (
+  ing_id      text primary key check (char_length(ing_id) between 1 and 40),   -- web/js/data.js 의 재료 id
+  won_per_100 numeric not null check (won_per_100 >= 0 and won_per_100 < 1000000),
+  source      text not null default 'kamis',
+  item        text,                                                            -- KAMIS 품목 · 품종 · 단위
+  price_date  date not null,
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.ingredient_prices enable row level security;
+
+drop policy if exists "ingredient_prices: read all" on public.ingredient_prices;
+create policy "ingredient_prices: read all" on public.ingredient_prices
+  for select to anon, authenticated
+  using (true);
