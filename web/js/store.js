@@ -243,6 +243,34 @@ const Store = (() => {
       return data;
     },
 
+    // 회원 탈퇴: 서버(/api/delete-account)가 비밀번호를 확인한 뒤 사진 · 계정을 지움 (DB 기록은 함께 삭제)
+    // clearLocal이면 이 기기에만 있던 요리 기록 · 장보기 · 식단도 지움
+    async deleteAccount(password, { clearLocal = true } = {}) {
+      if (!sb || !user) throw new Error('로그인이 필요해요.');
+      if (location.protocol === 'file:') throw new Error('회원 탈퇴는 배포된 사이트나 npm run dev에서만 할 수 있어요.');
+      const { data } = await sb.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('로그인이 만료됐어요. 다시 로그인한 뒤 시도해 주세요.');
+      const res = await fetch('/api/delete-account', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ password }),
+      }).catch(() => null);
+      const body = res ? await res.json().catch(() => ({})) : {};
+      if (!res || !res.ok) throw new Error(body.error || '탈퇴 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      // 계정은 이미 지워졌으니 이 기기의 로그인 정보만 정리
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+      const keys = ['fridge:nickname', 'fridge:favorites'];
+      if (clearLocal) keys.push('fridge:cooklog', 'fridge:shopping', 'fridge:plan');
+      keys.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+        } catch {
+          /* 무시 */
+        }
+      });
+    },
+
     // 프로필이 없는 기존 회원이 직접 채우기
     async completeProfile({ username, nickname, fullName }) {
       await call(sb.from('profiles').insert({ id: user.id, username, nickname, full_name: fullName }));

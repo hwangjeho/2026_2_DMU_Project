@@ -138,6 +138,7 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (A
   - admin, 운영자 같은 예약어는 아이디 · 닉네임으로 못 씀
 - **로그인**: 아이디 또는 이메일. 아이디 로그인은 서버 함수 [`api/login.js`](api/login.js)가 아이디 → 이메일을 찾아 로그인한 뒤 세션만 돌려줘요. (다른 사람의 이메일이 브라우저에 드러나지 않음, IP당 5분에 10번 제한)
 - 예전에 이메일만으로 가입한 회원은 로그인하면 이름 · 닉네임 · 아이디를 한 번 채우는 창이 떠요.
+- **내 정보 · 회원 탈퇴**: 상단의 내 닉네임 → 내 정보. 탈퇴는 비밀번호 확인 + 확인 체크 후 [`api/delete-account.js`](api/delete-account.js)가 후기 사진을 지우고 계정을 삭제해요. 즐겨찾기 · 레시피 · 추천 · 후기 · 프로필은 DB가 함께 지워요(on delete cascade). 원하면 이 기기의 요리 기록 · 장보기 · 식단도 지워요.
 - **설정**
   1. `supabase/schema.sql` 전체를 SQL Editor에서 다시 실행 (`profiles` 테이블과 가입 트리거가 추가됨)
   2. `.env`와 Vercel 환경변수에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` 추가 (Project Settings → API Keys). secret key는 서버 전용이라 `config.js`에 절대 넣지 마세요
@@ -169,7 +170,7 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (A
 - **크기 제한**: 레시피 재료 20KB, 단계 하나 300자, 즐겨찾기 재료 300개 · 이름 80자 등 (`schema.sql` 맨 아래 "보안 강화")
 - **보안 헤더** (`vercel.json`): 다른 사이트에 몰래 띄우기 막기(X-Frame-Options, frame-ancestors), MIME 추측 막기, Referrer · 권한 제한, HSTS
 - **비밀번호 규칙**: 화면 검사 + Supabase 대시보드 설정(최소 8자, Lowercase, uppercase letters, digits and symbols)
-- 남은 과제: AI 셰프 · 아이디 로그인 요청 제한을 DB로 옮기기(지금은 서버 인스턴스 메모리), 외부 스크립트 버전 고정(SRI), 회원 탈퇴 기능
+- 남은 과제: AI 셰프 · 아이디 로그인 요청 제한을 DB로 옮기기(지금은 서버 인스턴스 메모리), 외부 스크립트 버전 고정(SRI)
 
 ## 배포 (Vercel)
 

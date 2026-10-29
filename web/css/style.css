@@ -979,6 +979,22 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .consent b { color: var(--accent); font-weight: 700; }
 .consent a { margin-left: 4px; color: var(--text-faint); font-size: 0.82rem; }
 .consent-all { padding-bottom: 10px; border-bottom: 1px solid var(--line); font-weight: 700; }
+/* 내 정보 · 회원 탈퇴 */
+.user-btn { gap: 6px; max-width: 220px; }
+.user-btn .user-email { display: inline; max-width: 150px; }
+.account-info { margin: 0; display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-input); background: var(--bg); }
+.account-info div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; font-size: 0.92rem; }
+.account-info dt { color: var(--text-faint); }
+.account-info dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.danger-zone { border: 1px solid var(--line); border-radius: var(--r-input); padding: 0 16px; }
+.danger-zone[open] { padding-bottom: 16px; border-color: var(--warn); }
+.danger-zone summary { display: flex; align-items: center; gap: 6px; min-height: 48px; color: var(--warn); font-weight: 700; cursor: pointer; }
+.danger-zone > p, .danger-zone > .field, .danger-zone > .consent, .danger-zone > .btn { margin-top: 12px; }
+.danger-zone > p { font-size: 0.9rem; color: var(--text-sub); }
+.danger-zone b { color: var(--warn); }
+.danger-list { margin: 8px 0 0; padding-left: 20px; font-size: 0.88rem; color: var(--text-sub); display: grid; gap: 2px; }
+.btn-danger { background: var(--warn); color: var(--surface); }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
 .auth-switch b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ================= 토스트 · 푸터 ================= */

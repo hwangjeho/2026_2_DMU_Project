@@ -855,7 +855,7 @@ function renderAuthArea() {
     area.innerHTML = `<span class="demo-badge" title="config.js에 Supabase 정보를 넣으면 계정별로 저장돼요">${icon('flask')}데모 모드</span>`;
   } else if (Store.user) {
     const who = Store.profile ? `${Store.profile.nickname} 님` : Store.user.email;
-    area.innerHTML = `<span class="user-email" title="${esc(Store.profile ? `아이디 ${Store.profile.username}` : Store.user.email)}">${esc(who)}</span>
+    area.innerHTML = `<button type="button" class="btn btn-ghost btn-sm user-btn" data-action="account" title="내 정보 · 회원 탈퇴">${icon('user-circle')}<span class="user-email">${esc(who)}</span></button>
       <button type="button" class="btn btn-ghost btn-sm" data-action="logout">${icon('sign-out')}로그아웃</button>`;
   } else {
     area.innerHTML = `<button type="button" class="btn btn-primary btn-sm" data-action="login">${icon('sign-in')}로그인</button>`;

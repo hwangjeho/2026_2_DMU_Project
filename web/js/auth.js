@@ -63,7 +63,37 @@ const MODES = {
   signin: { title: '로그인', submit: '로그인', switch: '계정이 없나요? <b>회원가입</b>' },
   signup: { title: '회원가입', submit: '가입하기', switch: '이미 계정이 있나요? <b>로그인</b>' },
   profile: { title: '회원 정보 완성', submit: '저장하기', switch: '' },
+  account: { title: '내 정보', submit: '탈퇴하기', switch: '' },
 };
+
+// 내 정보 + 회원 탈퇴 (탈퇴는 펼쳐야 보이고, 비밀번호 + 확인 체크가 있어야 진행)
+function accountHTML(message) {
+  const p = Store.profile;
+  const row = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
+  return `
+    <button type="button" class="btn-icon dialog-close" data-close aria-label="닫기">${icon('x')}</button>
+    <h2 id="auth-title">내 정보</h2>
+    <dl class="account-info">
+      ${p ? row('닉네임', p.nickname) + row('아이디', p.username) + row('이름', p.full_name) : ''}
+      ${row('이메일', Store.user?.email || '')}
+    </dl>
+    <button type="button" class="btn btn-ghost btn-block" data-action="logout">${icon('sign-out')}로그아웃</button>
+    <details class="danger-zone" ${message ? 'open' : ''}>
+      <summary>${icon('warning')}회원 탈퇴</summary>
+      <p>탈퇴하면 아래 정보가 <b>바로 모두 지워지고 되돌릴 수 없어요.</b></p>
+      <ul class="danger-list">
+        <li>회원 정보 (이름, 닉네임, 아이디, 이메일)</li>
+        <li>즐겨찾기</li>
+        <li>내가 올린 레시피와 그 레시피가 받은 추천</li>
+        <li>내가 쓴 후기와 후기 사진, 내가 누른 추천</li>
+      </ul>
+      ${fieldHTML('password', '비밀번호 확인', { type: 'password', autocomplete: 'current-password', maxlength: 72, extra: eyeButton('password') })}
+      <label class="consent"><input type="checkbox" name="clearLocal" checked /><span>이 기기에 남은 요리 기록 · 장보기 목록 · 식단도 지우기</span></label>
+      <label class="consent"><input type="checkbox" name="confirmDelete" /><span>위 내용을 확인했고, 탈퇴할게요</span></label>
+      <p id="auth-msg" class="auth-msg" role="alert">${esc(message)}</p>
+      <button type="submit" id="auth-submit" class="btn btn-danger btn-block">탈퇴하기</button>
+    </details>`;
+}
 
 /* ================= 화면 ================= */
 function fieldHTML(id, label, { type = 'text', autocomplete = 'off', help = '', maxlength = '', extra = '' } = {}) {
@@ -85,6 +115,10 @@ function renderAuthForm(message = '') {
   const m = MODES[auth.mode];
   auth.touched.clear();
   auth.taken = { username: '', nickname: '' };
+  if (auth.mode === 'account') {
+    authForm.innerHTML = accountHTML(message);
+    return;
+  }
   const signin = auth.mode === 'signin';
   const signup = auth.mode === 'signup';
   authForm.innerHTML = `
@@ -121,7 +155,7 @@ function openAuth(message = '', mode = 'signin') {
   auth.mode = mode;
   renderAuthForm(message);
   if (!authDialog.open) authDialog.showModal();
-  authForm.querySelector('input')?.focus();
+  (mode === 'account' ? authForm.querySelector('[data-action="logout"]') : authForm.querySelector('input'))?.focus();
 }
 
 function val(name) {
@@ -149,7 +183,7 @@ function fieldError(name) {
     return '';
   }
   if (name === 'password') {
-    if (auth.mode === 'signin') return v ? '' : '비밀번호를 적어 주세요.';
+    if (auth.mode !== 'signup') return v ? '' : '비밀번호를 적어 주세요.';
     return passwordChecks(v, { username: val('username'), email: val('email') }).every((c) => c.ok) ? '' : '비밀번호 조건을 모두 맞춰 주세요.';
   }
   if (name === 'password2') return !v ? '비밀번호를 한 번 더 적어 주세요.' : v !== val('password') ? '비밀번호가 서로 달라요.' : '';
@@ -191,6 +225,7 @@ const FIELDS = {
   signin: ['identifier', 'password'],
   signup: ['fullName', 'nickname', 'username', 'email', 'password', 'password2'],
   profile: ['fullName', 'nickname', 'username'],
+  account: ['password'],
 };
 
 /* ================= 이벤트 ================= */
@@ -263,7 +298,12 @@ authForm.addEventListener('submit', async (e) => {
     $(`#auth-${first}`).focus();
     return;
   }
-  if (auth.mode !== 'signin') {
+  if (auth.mode === 'account' && !authForm.querySelector('[name="confirmDelete"]').checked) {
+    msg.textContent = '탈퇴 내용을 확인했다고 체크해 주세요.';
+    authForm.querySelector('[name="confirmDelete"]').focus();
+    return;
+  }
+  if (auth.mode === 'signup' || auth.mode === 'profile') {
     const agreed = ['agreeAge', 'agreePrivacy'].every((n) => authForm.querySelector(`[name="${n}"]`).checked);
     if (!agreed) {
       msg.textContent = '필수 항목에 동의해 주세요.';
@@ -308,6 +348,11 @@ authForm.addEventListener('submit', async (e) => {
         openAuth('가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.', 'signin');
         authForm.querySelector('[name="identifier"]').value = id;
       }
+    } else if (auth.mode === 'account') {
+      await Store.deleteAccount(val('password'), { clearLocal: authForm.querySelector('[name="clearLocal"]').checked });
+      authDialog.close();
+      toast('탈퇴가 끝났어요. 그동안 이용해 주셔서 고마워요.');
+      setTimeout(() => location.reload(), 2000); // 화면에 남은 기록까지 깨끗하게
     } else {
       await Store.completeProfile({
         username: val('username').trim().toLowerCase(),
@@ -322,7 +367,7 @@ authForm.addEventListener('submit', async (e) => {
   } finally {
     submit.disabled = false;
     const pw = authForm.querySelector('[name="password"]');
-    if (pw && auth.mode === 'signin') pw.value = '';
+    if (pw && (auth.mode === 'signin' || auth.mode === 'account')) pw.value = '';
   }
 });
 
@@ -331,6 +376,14 @@ authDialog.addEventListener('click', (e) => {
 });
 
 // 예전에 이메일만으로 가입한 회원: 로그인하면 한 번 프로필을 채워 달라고 안내
+// 상단 바의 닉네임을 누르면 내 정보, 로그아웃하면 내 정보 창을 닫음
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-action="account"]') && Store.user) openAuth('', 'account');
+});
+Store.onAuthChange(() => {
+  if (!Store.user && authDialog.open && auth.mode === 'account') authDialog.close();
+});
+
 function promptProfile() {
   if (Store.isDemo || !Store.user || Store.profileState !== 'missing' || authDialog.open) return;
   openAuth('', 'profile');

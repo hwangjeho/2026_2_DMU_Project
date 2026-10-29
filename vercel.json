@@ -11,6 +11,9 @@
     "api/login.js": {
       "maxDuration": 15
     },
+    "api/delete-account.js": {
+      "maxDuration": 30
+    },
     "api/prices.js": {
       "maxDuration": 60
     }
