@@ -20,7 +20,7 @@ try {
 
 // .env를 읽은 뒤에 불러와야 GEMINI_MODEL이 반영됨
 const chef = createRequire(import.meta.url)('../api/chef.js');
-const API = { '/api/chef': chef };
+const API = { '/api/chef': chef, '/api/login': createRequire(import.meta.url)('../api/login.js') };
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

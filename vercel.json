@@ -7,6 +7,9 @@
   "functions": {
     "api/chef.js": {
       "maxDuration": 30
+    },
+    "api/login.js": {
+      "maxDuration": 15
     }
   }
 }

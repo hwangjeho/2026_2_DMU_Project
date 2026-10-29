@@ -939,6 +939,29 @@ dialog::backdrop { background: rgb(17 20 18 / 0.5); }
 .field input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .field-help { font-size: 0.8rem; color: var(--text-faint); }
 .auth-msg { min-height: 1.3em; font-size: 0.88rem; color: var(--warn); font-weight: 600; }
+/* 회원가입 */
+#auth-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.auth-lead { margin-top: -8px; font-size: 0.9rem; color: var(--text-sub); }
+.field-control { position: relative; }
+.field-control input { width: 100%; }
+.field-control input[type="password"], .field-control input[data-pw] { padding-right: 48px; }
+.field-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-faint); font-size: 1.15rem; }
+.field-eye:hover { color: var(--text); background: var(--surface-2); }
+.field.is-error input { border-color: var(--warn); }
+.field.is-error input:focus { box-shadow: 0 0 0 3px var(--warn-soft); }
+.field.is-error .field-help { color: var(--warn); font-weight: 600; }
+.field.is-ok .field-help { color: var(--accent); font-weight: 600; }
+.pw-rules { list-style: none; margin: -8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.8rem; color: var(--text-faint); }
+.pw-rules li { display: inline-flex; align-items: center; gap: 4px; }
+.pw-rules li.ok { color: var(--accent); font-weight: 600; }
+.pw-rules li.bad { color: var(--text-sub); }
+.consents { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-input); display: grid; gap: 10px; }
+.consent { display: flex; align-items: flex-start; gap: 10px; font-size: 0.9rem; cursor: pointer; }
+.consent input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.consent b { color: var(--accent); font-weight: 700; }
+.consent a { margin-left: 4px; color: var(--text-faint); font-size: 0.82rem; }
+.consent-all { padding-bottom: 10px; border-bottom: 1px solid var(--line); font-weight: 700; }
+.auth-switch b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ================= 토스트 · 푸터 ================= */
 .toast {

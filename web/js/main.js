@@ -826,81 +826,14 @@ function renderFavorites() {
 }
 
 /* ================= 로그인 ================= */
-const authDialog = $('#auth-dialog');
-let authMode = 'signin';
-
-function openAuth(message = '') {
-  authMode = 'signin';
-  renderAuthForm(message);
-  authDialog.showModal();
-  $('#auth-email').focus();
-}
-
-function renderAuthForm(message = '') {
-  const signin = authMode === 'signin';
-  $('#auth-title').textContent = signin ? '로그인' : '회원가입';
-  $('#auth-submit').textContent = signin ? '로그인' : '가입하기';
-  $('#auth-switch').textContent = signin ? '계정이 없나요? 회원가입' : '이미 계정이 있나요? 로그인';
-  $('#auth-password').autocomplete = signin ? 'current-password' : 'new-password';
-  $('#auth-msg').textContent = message;
-}
-
-$('#auth-switch').addEventListener('click', () => {
-  authMode = authMode === 'signin' ? 'signup' : 'signin';
-  renderAuthForm();
-});
-
-$('#auth-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const email = $('#auth-email').value.trim();
-  const password = $('#auth-password').value;
-  const msg = $('#auth-msg');
-  if (!/^\S+@\S+\.\S+$/.test(email)) {
-    msg.textContent = '이메일 주소를 확인해 주세요.';
-    $('#auth-email').focus();
-    return;
-  }
-  if (password.length < 6) {
-    msg.textContent = '비밀번호는 6자 이상이어야 해요.';
-    $('#auth-password').focus();
-    return;
-  }
-  const submit = $('#auth-submit');
-  submit.disabled = true;
-  msg.textContent = '';
-  try {
-    if (authMode === 'signin') {
-      await Store.signIn(email, password);
-      authDialog.close();
-      toast('로그인했어요.');
-    } else {
-      const loggedIn = await Store.signUp(email, password);
-      if (loggedIn) {
-        authDialog.close();
-        toast('가입 완료! 바로 로그인됐어요.');
-      } else {
-        authMode = 'signin';
-        renderAuthForm('가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해 주세요.');
-      }
-    }
-    $('#auth-password').value = '';
-  } catch (err) {
-    msg.textContent = err.message;
-  } finally {
-    submit.disabled = false;
-  }
-});
-
-authDialog.addEventListener('click', (e) => {
-  if (e.target === authDialog || e.target.closest('[data-close]')) authDialog.close();
-});
-
+// 로그인 · 회원가입 폼(openAuth)은 auth.js. 여기서는 상단 바의 로그인 상태만 그림
 function renderAuthArea() {
   const area = $('#auth-area');
   if (Store.isDemo) {
     area.innerHTML = `<span class="demo-badge" title="config.js에 Supabase 정보를 넣으면 계정별로 저장돼요">${icon('flask')}데모 모드</span>`;
   } else if (Store.user) {
-    area.innerHTML = `<span class="user-email">${esc(Store.user.email)}</span>
+    const who = Store.profile ? `${Store.profile.nickname} 님` : Store.user.email;
+    area.innerHTML = `<span class="user-email" title="${esc(Store.profile ? `아이디 ${Store.profile.username}` : Store.user.email)}">${esc(who)}</span>
       <button type="button" class="btn btn-ghost btn-sm" data-action="logout">${icon('sign-out')}로그아웃</button>`;
   } else {
     area.innerHTML = `<button type="button" class="btn btn-primary btn-sm" data-action="login">${icon('sign-in')}로그인</button>`;

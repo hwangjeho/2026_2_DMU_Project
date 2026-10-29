@@ -327,7 +327,7 @@ const Community = (() => {
           <textarea id="rv-body" rows="2" maxlength="200" placeholder="만들어 본 소감을 남겨 주세요. (예: 대파 대신 양파를 넣어도 맛있어요)"></textarea>
           <div class="review-form-row">
             <label class="visually-hidden" for="rv-nick">닉네임</label>
-            <input id="rv-nick" type="text" maxlength="20" placeholder="닉네임" value="${esc(load(NICK_KEY, ''))}" autocomplete="nickname" />
+            <input id="rv-nick" type="text" maxlength="20" placeholder="닉네임" value="${esc(Store.profile?.nickname || load(NICK_KEY, ''))}" autocomplete="nickname" />
             <label class="btn btn-ghost btn-sm review-photo">${icon('camera')}<span>사진</span><input type="file" accept="image/*" hidden /></label>
             <button type="submit" class="btn btn-primary btn-sm">후기 남기기</button>
           </div>
@@ -494,7 +494,7 @@ const Community = (() => {
     const f = ed.form;
     const v = { ...DEFAULT_ROW, ...row };
     f.querySelector('#ed-name').value = v.name;
-    f.querySelector('#ed-author').value = v.author_name || load(NICK_KEY, '');
+    f.querySelector('#ed-author').value = v.author_name || Store.profile?.nickname || load(NICK_KEY, '');
     f.querySelector('#ed-minutes').value = v.minutes;
     f.querySelector('#ed-servings').value = v.base_servings;
     f.querySelector('#ed-kcal').value = v.kcal ?? '';

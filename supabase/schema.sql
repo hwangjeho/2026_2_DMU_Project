@@ -207,3 +207,101 @@ drop policy if exists "review-photos: delete own" on storage.objects;
 create policy "review-photos: delete own" on storage.objects
   for delete to authenticated
   using (bucket_id = 'review-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ============================================================
+-- 회원 프로필 (이름 · 닉네임 · 아이디)
+-- 회원가입 폼이 보낸 값(raw_user_meta_data)으로 트리거가 자동으로 만듭니다.
+-- 이름 · 아이디는 본인만 볼 수 있고, 아이디로 이메일을 찾는 함수는 서버(secret key)만 부를 수 있습니다.
+-- 형식 규칙은 web/js/auth.js의 RULES와 같게 유지하세요.
+-- ============================================================
+
+-- 아이디 · 닉네임으로 쓸 수 없는 말
+create or replace function public.is_reserved_name(p text)
+returns boolean language sql immutable set search_path = '' as $$
+  select lower(trim(coalesce(p, ''))) = any (array[
+    'admin', 'administrator', 'root', 'system', 'support', 'help', 'master', 'manager', 'operator',
+    'staff', 'official', 'null', 'undefined', 'test', '운영자', '관리자', '운영진', '공식', '냉장고퍼먹기'
+  ])
+$$;
+
+create table if not exists public.profiles (
+  id         uuid primary key references auth.users (id) on delete cascade,
+  username   text not null check (username ~ '^[a-z][a-z0-9_]{3,15}$' and not public.is_reserved_name(username)),
+  nickname   text not null check (nickname ~ '^[가-힣a-zA-Z0-9_]{2,12}$' and not public.is_reserved_name(nickname)),
+  full_name  text not null check (char_length(full_name) between 2 and 20 and full_name ~ '^[가-힣a-zA-Z]+( [가-힣a-zA-Z]+)*$'),
+  agreed_at  timestamptz not null default now(),   -- 필수 약관(만 14세 이상, 개인정보 수집 · 이용)에 동의한 시각
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists profiles_username_key on public.profiles (username);
+create unique index if not exists profiles_nickname_key on public.profiles (lower(nickname));
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles: select own" on public.profiles;
+create policy "profiles: select own" on public.profiles
+  for select to authenticated
+  using ((select auth.uid()) = id);
+
+-- 예전에 가입해 프로필이 없는 회원이 직접 채울 때
+drop policy if exists "profiles: insert own" on public.profiles;
+create policy "profiles: insert own" on public.profiles
+  for insert to authenticated
+  with check ((select auth.uid()) = id);
+
+drop policy if exists "profiles: update own" on public.profiles;
+create policy "profiles: update own" on public.profiles
+  for update to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
+
+-- 아이디는 가입 후 바꿀 수 없음 (이름 · 닉네임만 수정 가능)
+revoke update on public.profiles from anon, authenticated;
+grant update (nickname, full_name) on public.profiles to authenticated;
+
+-- 가입할 때 프로필 만들기. 아이디가 함께 온 가입(이 사이트의 회원가입 폼)만 처리
+-- 형식이 틀리거나 아이디 · 닉네임이 겹치면 가입 자체가 실패합니다. (화면에서 미리 확인함)
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+begin
+  if m ? 'username' then
+    insert into public.profiles (id, username, nickname, full_name)
+    values (new.id, lower(trim(m ->> 'username')), trim(m ->> 'nickname'), trim(m ->> 'full_name'));
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 회원가입 화면의 중복 확인: { "username": 쓸 수 있으면 true, "nickname": … }
+-- 값이 null이면 그 항목은 true. 내 닉네임은 나에게 "쓸 수 있음"
+create or replace function public.signup_available(p_username text, p_nickname text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'username', p_username is null or (
+      not public.is_reserved_name(p_username)
+      and not exists (select 1 from public.profiles where username = lower(trim(p_username)))),
+    'nickname', p_nickname is null or (
+      not public.is_reserved_name(p_nickname)
+      and not exists (select 1 from public.profiles
+                      where lower(nickname) = lower(trim(p_nickname)) and id is distinct from auth.uid()))
+  )
+$$;
+revoke all on function public.signup_available(text, text) from public;
+grant execute on function public.signup_available(text, text) to anon, authenticated;
+
+-- 아이디로 로그인: 아이디 → 이메일. 서버(api/login.js, secret key)만 부를 수 있음
+create or replace function public.login_email(p_username text)
+returns text language sql stable security definer set search_path = '' as $$
+  select u.email
+  from auth.users u
+  join public.profiles p on p.id = u.id
+  where p.username = lower(trim(p_username))
+$$;
+revoke all on function public.login_email(text) from public, anon, authenticated;
+grant execute on function public.login_email(text) to service_role;

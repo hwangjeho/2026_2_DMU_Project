@@ -127,6 +127,22 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (A
    ```
 3. **배포**: Vercel 프로젝트 → Settings → Environment Variables에 `GEMINI_API_KEY`(필요하면 `GEMINI_MODEL`도)를 추가한 뒤 다시 배포합니다.
 
+## 회원가입 · 로그인
+
+- **회원가입 항목**: 이름, 닉네임, 아이디, 이메일, 비밀번호, 비밀번호 확인, 필수 동의(만 14세 이상, 개인정보 수집 · 이용)
+- **규칙** (화면에서 바로 확인 + DB에서 한 번 더 검사, 규칙은 `web/js/auth.js`의 `RULES`와 `schema.sql`의 `profiles`가 같아야 함)
+  - 이름: 2~20자, 한글 · 영문
+  - 닉네임: 2~12자, 한글 · 영문 · 숫자 · _, 중복 불가 (대소문자 무시)
+  - 아이디: 영문 소문자로 시작, 4~16자, 소문자 · 숫자 · _, 중복 불가, 가입 후 변경 불가
+  - 비밀번호: 8~64자, 영문 + 숫자 + 특수문자, 공백 · 같은 문자 3번 연속 금지, 아이디 · 이메일 포함 금지
+  - admin, 운영자 같은 예약어는 아이디 · 닉네임으로 못 씀
+- **로그인**: 아이디 또는 이메일. 아이디 로그인은 서버 함수 [`api/login.js`](api/login.js)가 아이디 → 이메일을 찾아 로그인한 뒤 세션만 돌려줘요. (다른 사람의 이메일이 브라우저에 드러나지 않음, IP당 5분에 10번 제한)
+- 예전에 이메일만으로 가입한 회원은 로그인하면 이름 · 닉네임 · 아이디를 한 번 채우는 창이 떠요.
+- **설정**
+  1. `supabase/schema.sql` 전체를 SQL Editor에서 다시 실행 (`profiles` 테이블과 가입 트리거가 추가됨)
+  2. `.env`와 Vercel 환경변수에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` 추가 (Project Settings → API Keys). secret key는 서버 전용이라 `config.js`에 절대 넣지 마세요
+  3. Supabase 대시보드 → Authentication → Providers → Email에서 **Minimum password length 8**, **Password requirements: letters, digits and symbols**로 바꾸면 비밀번호 규칙이 서버에서도 강제돼요
+
 ## 배포 (Vercel)
 
 > 방문 통계를 보려면 Vercel 프로젝트 → **Analytics** 탭에서 **Enable**을 한 번 눌러 주세요. 켜기 전에는 통계 스크립트가 404로 무시됩니다.

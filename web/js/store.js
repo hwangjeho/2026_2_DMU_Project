@@ -8,6 +8,8 @@ const Store = (() => {
   const DEMO_KEY = 'fridge:favorites';
   const listeners = [];
   let user = null;
+  let profile = null; // { username, nickname, full_name } (없으면 null)
+  let profileState = 'none'; // ok | missing(가입은 했지만 프로필 없음) | unavailable(테이블 없음) | none
   let markReady;
   const ready = new Promise((resolve) => (markReady = resolve)); // init()이 끝나면 풀림 (실패해도)
 
@@ -50,9 +52,13 @@ const Store = (() => {
   // Supabase 오류 메시지를 한국어로
   function friendly(error) {
     const msg = error?.message || String(error);
-    if (/Invalid login credentials/i.test(msg)) return '이메일 또는 비밀번호가 맞지 않아요.';
+    if (/Invalid login credentials/i.test(msg)) return '아이디(이메일) 또는 비밀번호가 맞지 않아요.';
+    if (/Database error saving new user/i.test(msg)) return '아이디나 닉네임이 이미 쓰이고 있거나 형식이 맞지 않아요. 다시 확인해 주세요.';
+    if (/profiles_username_key/i.test(msg)) return '이미 쓰이고 있는 아이디예요.';
+    if (/profiles_nickname_key/i.test(msg)) return '이미 쓰이고 있는 닉네임이에요.';
+    if (/weak_password|Password should contain|password is known/i.test(msg)) return '비밀번호가 너무 쉬워요. 영문, 숫자, 특수문자를 섞어 8자 이상으로 만들어 주세요.';
     if (/already registered/i.test(msg)) return '이미 가입된 이메일이에요.';
-    if (/Password should be at least/i.test(msg)) return '비밀번호는 6자 이상이어야 해요.';
+    if (/Password should be at least/i.test(msg)) return '비밀번호는 8자 이상이어야 해요.';
     if (/Email not confirmed/i.test(msg)) return '메일함에서 인증 링크를 먼저 눌러주세요.';
     if (/valid email|invalid format/i.test(msg)) return '이메일 형식을 확인해 주세요.';
     if (/rate limit/i.test(msg)) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
@@ -113,12 +119,34 @@ const Store = (() => {
     });
   }
 
+  // 로그인한 사람의 프로필. 테이블이 아직 없으면 unavailable (회원가입 확장 기능만 꺼짐)
+  async function loadProfile() {
+    profile = null;
+    profileState = 'none';
+    if (!sb || !user) return;
+    const { data, error } = await sb.from('profiles').select('username, nickname, full_name').eq('id', user.id).maybeSingle();
+    if (error) {
+      profileState = /does not exist|Could not find|schema cache/i.test(error.message || '') ? 'unavailable' : 'none';
+      return;
+    }
+    profile = data;
+    profileState = data ? 'ok' : 'missing';
+  }
+
   return {
     isDemo: !sb,
     ready,
 
     get user() {
       return user;
+    },
+
+    get profile() {
+      return profile;
+    },
+
+    get profileState() {
+      return profileState;
     },
 
     async init() {
@@ -136,11 +164,16 @@ const Store = (() => {
       }
       const { data } = await sb.auth.getSession();
       user = data.session?.user ?? null;
+      await loadProfile();
       sb.auth.onAuthStateChange((_event, session) => {
         const next = session?.user ?? null;
         if (next?.id === user?.id) return;
         user = next;
-        listeners.forEach((fn) => fn(user));
+        // 이 콜백 안에서 바로 Supabase를 부르면 멈출 수 있어 한 박자 뒤에 (supabase-js 안내)
+        setTimeout(async () => {
+          await loadProfile();
+          listeners.forEach((fn) => fn(user));
+        }, 0);
       });
       return user;
     },
@@ -149,14 +182,51 @@ const Store = (() => {
       listeners.push(fn);
     },
 
-    async signIn(email, password) {
-      await call(sb.auth.signInWithPassword({ email, password }));
+    // 아이디 또는 이메일로 로그인. 아이디는 서버(/api/login)가 이메일로 바꿔 로그인한 뒤 세션만 돌려줌
+    async signIn(identifier, password) {
+      const id = identifier.trim();
+      if (id.includes('@')) {
+        await call(sb.auth.signInWithPassword({ email: id, password }));
+        return;
+      }
+      if (location.protocol === 'file:') throw new Error('아이디 로그인은 npm run dev나 배포된 사이트에서만 돼요. 이메일로 로그인해 주세요.');
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: id.toLowerCase(), password }),
+      }).catch(() => null);
+      const data = res ? await res.json().catch(() => ({})) : {};
+      if (!res || !res.ok || !data.access_token) throw new Error(data.error || '로그인 서버에 연결하지 못했어요. 이메일로 로그인해 보세요.');
+      await call(sb.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }));
     },
 
+    // 회원가입. 이름 · 닉네임 · 아이디는 가입 정보에 실어 보내고, DB 트리거가 profiles에 저장
     // 반환값: 바로 로그인됐으면 true, 메일 인증이 필요하면 false
-    async signUp(email, password) {
-      const data = await call(sb.auth.signUp({ email, password }));
+    async signUp({ email, password, username, nickname, fullName }) {
+      const data = await call(sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { username, nickname, full_name: fullName },
+          emailRedirectTo: location.protocol === 'file:' ? undefined : location.origin,
+        },
+      }));
       return Boolean(data.session);
+    },
+
+    // 아이디 · 닉네임 중복 확인 → { username: true/false, nickname: true/false }. 확인할 수 없으면 null
+    async checkAvailable({ username = null, nickname = null }) {
+      if (!sb) return null;
+      const { data, error } = await sb.rpc('signup_available', { p_username: username, p_nickname: nickname });
+      if (error) return null;
+      return data;
+    },
+
+    // 프로필이 없는 기존 회원이 직접 채우기
+    async completeProfile({ username, nickname, fullName }) {
+      await call(sb.from('profiles').insert({ id: user.id, username, nickname, full_name: fullName }));
+      await loadProfile();
+      listeners.forEach((fn) => fn(user));
     },
 
     async signOut() {
