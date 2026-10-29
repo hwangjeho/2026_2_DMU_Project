@@ -189,13 +189,13 @@ const footer = `
       <nav class="footer-col" aria-label="안내">
         <h2>안내</h2>
         <a href="/privacy"><strong>개인정보처리방침</strong></a>
-        <a href="mailto:ghkdwpgh0809@dongyang.ac.kr">문의하기</a>
+        <a href="mailto:jeho0809@naver.com">문의하기</a>
         <a href="/rss.xml">RSS</a>
       </nav>
     </div>
     <div class="wrap footer-bottom">
       <p class="footer-note">칼로리와 g · ml은 대략적인 값이에요. AI 셰프의 레시피는 AI가 만든 것이니 알레르기 재료와 익힘 정도를 꼭 확인해 주세요.</p>
-      <p>운영 황제호 · 문의 <a href="mailto:ghkdwpgh0809@dongyang.ac.kr">ghkdwpgh0809@dongyang.ac.kr</a></p>
+      <p>운영 황제호 · 문의 <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>
       <p class="footer-copy">© 2026 냉장고 퍼먹기. All rights reserved.</p>
     </div>
   </footer>`;
@@ -518,7 +518,7 @@ function privacyPage() {
     ${section('6. 이용자의 권리', `
       <p>언제든지 내 정보를 확인하거나 고치고 지워 달라고 요청할 수 있어요. 즐겨찾기, 레시피, 후기는 화면에서 직접 지울 수도 있어요.</p>`)}
     ${section('7. 개인정보 보호 책임자', `
-      <p>황제호 · <a href="mailto:ghkdwpgh0809@dongyang.ac.kr">ghkdwpgh0809@dongyang.ac.kr</a></p>`)}
+      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`)}
     <p class="policy-date">시행일: ${PRIVACY_DATE}</p>
   </main>
   ${footer}
