@@ -56,6 +56,7 @@ const Store = (() => {
     if (/Email not confirmed/i.test(msg)) return '메일함에서 인증 링크를 먼저 눌러주세요.';
     if (/valid email|invalid format/i.test(msg)) return '이메일 형식을 확인해 주세요.';
     if (/rate limit/i.test(msg)) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
+    if (/Error sending .*email/i.test(msg)) return '인증 메일을 보내지 못했어요. 잠시 후 다시 시도하거나 jeho0809@naver.com으로 알려 주세요.';
     if (/row-level security/i.test(msg)) return '권한이 없어요. 다시 로그인해 주세요.';
     if (/violates check constraint/i.test(msg)) return '입력한 내용을 다시 확인해 주세요.';
     if (/user_recipes|recipe_likes|recipe_reviews/i.test(msg) && /does not exist|Could not find/i.test(msg)) return '필요한 테이블이 아직 없어요. supabase/schema.sql을 다시 실행해 주세요.';
