@@ -90,7 +90,7 @@ const HAS_PAGE = new Set(ING_PAGES.map((i) => i.id));
 const ingUrl = (id) => `${SITE}/ingredient/${id}`;
 
 /* ---------- 공통 틀 ---------- */
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2323794d'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23fbfbf9'/%3E%3Crect x='20' y='6' width='2' height='4' rx='1' fill='%23fbfbf9'/%3E%3Crect x='20' y='18' width='2' height='6' rx='1' fill='%23fbfbf9'/%3E%3C/svg%3E";
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -4 84 86'%3E%3Crect x='-6' y='-4' width='84' height='86' rx='14' fill='%23f8f7f4'/%3E%3Cg fill='%231a1c18'%3E%3Cellipse cx='41.1' cy='5.5' rx='4.6' ry='5.4'/%3E%3Cellipse cx='17.8' cy='15.8' rx='4.6' ry='5.4'/%3E%3Cellipse cx='59' cy='15.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='9.2' cy='23.6' rx='4.6' ry='5.4'/%3E%3Cellipse cx='33.9' cy='27.6' rx='4.6' ry='5.4'/%3E%3Cellipse cx='47.6' cy='30.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='66.2' cy='33' rx='4.6' ry='5.4'/%3E%3Cellipse cx='17.8' cy='36.9' rx='4.6' ry='5.4'/%3E%3Cellipse cx='34.2' cy='41.2' rx='4.6' ry='5.4'/%3E%3Cellipse cx='5' cy='45.6' rx='4.6' ry='5.4'/%3E%3Cellipse cx='55' cy='49.7' rx='4.6' ry='5.4'/%3E%3Cellipse cx='43.4' cy='50.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='24.4' cy='53.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='10.7' cy='62.8' rx='4.6' ry='5.4'/%3E%3Cellipse cx='52' cy='62.1' rx='4.6' ry='5.4'/%3E%3Cellipse cx='32.2' cy='73' rx='4.6' ry='5.4'/%3E%3C/g%3E%3C/svg%3E";
 
 // 레시피 사진: 파일이 실제로 있을 때만 씀 (없으면 경고하고 아이콘으로)
 const missingPhotos = new Set();
@@ -136,6 +136,7 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=REFRIRECIPE&display=swap" />
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/editorial.css" />
   ${ld ? `<script type="application/ld+json">${jsonLd(ld)}</script>` : ''}
@@ -150,24 +151,23 @@ function topbar(active) {
   <header class="topbar">
     <div class="wrap topbar-row">
       <a class="brand" href="/" aria-label="${SITE_NAME} 홈">
-        <svg class="brand-mark" viewBox="0 0 22 28" aria-hidden="true">
-          <rect class="mark-body" x="1" y="1" width="20" height="26" rx="5" />
-          <rect class="mark-cut" x="1" y="11" width="20" height="2" />
-          <rect class="mark-cut" x="15" y="4" width="2" height="4" rx="1" />
-          <rect class="mark-cut" x="15" y="15" width="2" height="6" rx="1" />
-        </svg>
-        <span class="brand-text">${SITE_NAME}</span>
+        <svg class="brand-mark" viewBox="0 0 72 78" aria-hidden="true"><g fill="currentColor"><ellipse cx="41.1" cy="5.5" rx="3.4" ry="4.2"/><ellipse cx="17.8" cy="15.8" rx="3.4" ry="4.2"/><ellipse cx="59" cy="15.3" rx="3.4" ry="4.2"/><ellipse cx="9.2" cy="23.6" rx="3.4" ry="4.2"/><ellipse cx="33.9" cy="27.6" rx="3.4" ry="4.2"/><ellipse cx="47.6" cy="30.3" rx="3.4" ry="4.2"/><ellipse cx="66.2" cy="33" rx="3.4" ry="4.2"/><ellipse cx="17.8" cy="36.9" rx="3.4" ry="4.2"/><ellipse cx="34.2" cy="41.2" rx="3.4" ry="4.2"/><ellipse cx="5" cy="45.6" rx="3.4" ry="4.2"/><ellipse cx="55" cy="49.7" rx="3.4" ry="4.2"/><ellipse cx="43.4" cy="50.3" rx="3.4" ry="4.2"/><ellipse cx="24.4" cy="53.3" rx="3.4" ry="4.2"/><ellipse cx="10.7" cy="62.8" rx="3.4" ry="4.2"/><ellipse cx="52" cy="62.1" rx="3.4" ry="4.2"/><ellipse cx="32.2" cy="73" rx="3.4" ry="4.2"/></g></svg>
+        <span class="brand-word">REFRIRECIPE</span>
       </a>
       <nav class="nav" aria-label="메뉴">
         ${link('/', 'magnifying-glass', '요리 찾기', 'home')}
         ${link('/recipes', 'book-open-text', '전체 레시피', 'recipes')}
         ${link('/?view=community', 'users-three', '모두의 레시피', 'community')}
+        ${link('/?view=favorites', 'heart', '즐겨찾기', 'favorites')}
+        ${link('/?view=kitchen', 'cooking-pot', '내 부엌', 'kitchen')}
       </nav>
       <div class="topbar-actions">
         <div id="theme-switch" class="theme-switch">
           <button type="button" id="theme-btn" class="btn-icon" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="테마 바꾸기" title="테마 바꾸기"><i class="ph ph-palette" aria-hidden="true"></i></button>
           <div id="theme-menu" class="theme-menu" role="menu" aria-label="테마" hidden></div>
         </div>
+        <a id="auth-link" class="btn btn-primary btn-sm" href="/?login=1">${icon('sign-in')}로그인</a>
+        <script>/* 이 브라우저에 로그인 정보가 있으면 "내 정보"로 */ try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) { const a = document.getElementById('auth-link'); a.href = '/?account=1'; a.className = 'btn btn-ghost btn-sm'; a.innerHTML = '<i class="ph ph-user-circle" aria-hidden="true"></i>내 정보'; } } catch {}</script>
       </div>
     </div>
   </header>`;

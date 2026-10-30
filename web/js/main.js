@@ -973,6 +973,17 @@ function openFromLink() {
     $('.results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // 레시피 · 재료 페이지 상단 메뉴: /?view=favorites, /?login=1 (모두의 레시피 · 내 부엌은 community.js · kitchen.js가 처리)
+  if (params.get('view') === 'favorites') setView('favorites');
+  const authParam = ['login', 'account'].find((k) => params.get(k) === '1');
+  if (authParam) {
+    params.delete(authParam);
+    const rest = params.toString();
+    history.replaceState(null, '', `${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`);
+    if (Store.user && !Store.isDemo) openAuth('', 'account');
+    else if (!Store.isDemo) openAuth();
+  }
+
   const id = params.get('recipe');
   if (!RECIPE[id]) return;
   openRecipe(id, params.get('servings') || state.servings);

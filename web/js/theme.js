@@ -1,6 +1,6 @@
-// 테마: 시스템 설정 + 기본 · 토마토 · 블루베리 · 흑임자 (각각 라이트/다크)
+// 테마: 시스템 설정 + 기본 · 토마토 · 블루베리 · 흑임자 (각각 라이트/다크). 모두 지면 디자인(css/editorial.css)에 맞춘 색
 // <head>에서 바로 실행해 첫 화면부터 저장된 테마로 그립니다. (깜빡임 방지)
-// 색 값은 css/style.css의 :root[data-theme="…"] 블록에 있고, 여기 bg/accent는 메뉴 미리보기용입니다.
+// 색 값은 css/editorial.css의 :root[data-theme="…"] 블록에 있고, 여기 bg/accent는 메뉴 미리보기용입니다.
 
 (() => {
   const KEY = 'fridge:theme';
@@ -8,13 +8,13 @@
   const THEMES = [
     { id: 'system', name: '시스템 설정', bg: '#f8f7f4', accent: '#1a1c18' },
     { id: 'light', group: '기본', mode: '라이트', bg: '#f8f7f4', accent: '#3b4a3f' },
-    { id: 'dark', group: '기본', mode: '다크', bg: '#111412', accent: '#54b783' },
-    { id: 'tomato', group: '토마토', mode: '라이트', bg: '#f5f3f2', accent: '#b3372a' },
-    { id: 'tomato-dark', group: '토마토', mode: '다크', bg: '#171211', accent: '#f17a63' },
-    { id: 'blueberry-light', group: '블루베리', mode: '라이트', bg: '#f2f3f8', accent: '#3156c4' },
-    { id: 'blueberry', group: '블루베리', mode: '다크', bg: '#0f1220', accent: '#82a8ff' },
-    { id: 'sesame-light', group: '흑임자', mode: '라이트', bg: '#f4f3f1', accent: '#2f2b26' },
-    { id: 'sesame', group: '흑임자', mode: '다크', bg: '#141312', accent: '#e0a449' },
+    { id: 'dark', group: '기본', mode: '다크', bg: '#1a1c18', accent: '#a7bcab' },
+    { id: 'tomato', group: '토마토', mode: '라이트', bg: '#f7f2ee', accent: '#a5352a' },
+    { id: 'tomato-dark', group: '토마토', mode: '다크', bg: '#1d1513', accent: '#f08c75' },
+    { id: 'blueberry-light', group: '블루베리', mode: '라이트', bg: '#f5f5f2', accent: '#3a4672' },
+    { id: 'blueberry', group: '블루베리', mode: '다크', bg: '#18191f', accent: '#aeb8e2' },
+    { id: 'sesame-light', group: '흑임자', mode: '라이트', bg: '#f3f1ec', accent: '#2f2b26' },
+    { id: 'sesame', group: '흑임자', mode: '다크', bg: '#161513', accent: '#e2b660' },
   ];
   const byId = Object.fromEntries(THEMES.map((t) => [t.id, t]));
   const root = document.documentElement;
