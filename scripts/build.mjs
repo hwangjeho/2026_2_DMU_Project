@@ -18,7 +18,7 @@ const SITE = (
   'http://localhost:3000'
 ).replace(/\/+$/, '');
 const SITE_NAME = '냉장고 퍼먹기';
-const OG_IMAGE = `${SITE}/og.png`;
+const OG_IMAGE = `${SITE}/og.png?v=2`;
 const TODAY = new Date().toISOString().slice(0, 10);
 
 /* ---------- 도구 ---------- */
