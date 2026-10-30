@@ -492,3 +492,48 @@ drop policy if exists "cook_logs: delete own" on public.cook_logs;
 create policy "cook_logs: delete own" on public.cook_logs
   for delete to authenticated
   using ((select auth.uid()) = user_id);
+
+
+-- ============================================================
+-- 관리자 (/admin)
+-- 관리자 목록과 관리 기록은 서버(api/admin.js, secret key)만 읽고 씁니다. 브라우저에서는 볼 수 없어요(RLS, 정책 없음).
+-- 관리자 지정: 아래 이메일을 내 계정 이메일로 바꿔 한 번 실행
+--   insert into public.admins (user_id) select id from auth.users where email = 'me@example.com' on conflict do nothing;
+-- ============================================================
+create table if not exists public.admins (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.admins enable row level security;
+
+create table if not exists public.admin_logs (
+  id         bigint generated always as identity primary key,
+  admin_id   uuid references auth.users (id) on delete set null,
+  action     text not null check (char_length(action) <= 40),
+  target     text check (char_length(target) <= 200),     -- 사람이 읽을 대상 이름 (닉네임, 레시피 이름 등)
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_logs_created_idx on public.admin_logs (created_at desc);
+alter table public.admin_logs enable row level security;
+
+-- 모두의 레시피 숨기기: 숨긴 레시피는 쓴 사람만 볼 수 있음
+alter table public.user_recipes add column if not exists hidden boolean not null default false;
+
+drop policy if exists "user_recipes: read all" on public.user_recipes;
+create policy "user_recipes: read all" on public.user_recipes
+  for select to anon, authenticated
+  using (not hidden or (select auth.uid()) = user_id);
+
+-- 숨김 여부는 관리자(서버)만 바꿀 수 있음. 쓴 사람이 고치거나 새로 올려도 그대로 유지
+create or replace function public.user_recipes_keep_hidden()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user in ('anon', 'authenticated') then
+    new.hidden := case when tg_op = 'INSERT' then false else old.hidden end;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists user_recipes_keep_hidden on public.user_recipes;
+create trigger user_recipes_keep_hidden before insert or update on public.user_recipes
+  for each row execute function public.user_recipes_keep_hidden();

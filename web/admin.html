@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>관리자 | 냉장고 퍼먹기</title>
+  <meta name="theme-color" content="#f8f7f4" />
+  <script src="js/theme.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%233b4a3f'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23f8f7f4'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/editorial.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin">
+  <header class="topbar">
+    <div class="wrap topbar-row">
+      <a class="brand" href="/" aria-label="냉장고 퍼먹기 홈으로"><span class="brand-text">냉장고 퍼먹기</span></a>
+      <span class="admin-mark">관리자</span>
+      <nav id="admin-nav" class="nav" aria-label="관리 메뉴" hidden>
+        <button type="button" class="nav-link active" data-tab="dashboard" aria-current="page">대시보드</button>
+        <button type="button" class="nav-link" data-tab="users">회원</button>
+        <button type="button" class="nav-link" data-tab="recipes">모두의 레시피</button>
+        <button type="button" class="nav-link" data-tab="reviews">후기</button>
+      </nav>
+      <div class="topbar-actions">
+        <span id="admin-who" class="admin-who"></span>
+        <button type="button" id="admin-logout" class="btn btn-ghost btn-sm" hidden>로그아웃</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap admin-main">
+    <!-- 로그인 · 권한 없음 · 설정 안내 -->
+    <section id="admin-gate" class="admin-gate" aria-labelledby="gate-title" hidden>
+      <h1 id="gate-title" class="page-title">관리자 로그인</h1>
+      <p id="gate-msg" class="admin-gate-msg"></p>
+      <form id="admin-login" class="admin-login" novalidate>
+        <div class="field">
+          <label for="al-id">아이디 또는 이메일</label>
+          <input id="al-id" type="text" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="al-pw">비밀번호</label>
+          <input id="al-pw" type="password" autocomplete="current-password" required />
+        </div>
+        <p id="al-msg" class="auth-msg" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block">로그인</button>
+      </form>
+    </section>
+
+    <section id="tab-dashboard" class="admin-tab" aria-labelledby="dash-title" hidden>
+      <div class="admin-head">
+        <h1 id="dash-title" class="page-title">대시보드</h1>
+        <p id="dash-updated" class="admin-sub"></p>
+      </div>
+      <div id="dash-body" aria-live="polite"></div>
+    </section>
+
+    <section id="tab-users" class="admin-tab" aria-labelledby="users-title" hidden>
+      <div class="admin-head">
+        <h1 id="users-title" class="page-title">회원</h1>
+        <form class="admin-search" data-search="users" role="search">
+          <label class="visually-hidden" for="users-q">회원 찾기</label>
+          <input id="users-q" class="search" type="search" placeholder="이메일, 아이디, 닉네임, 이름" autocomplete="off" />
+        </form>
+      </div>
+      <div id="users-body" aria-live="polite"></div>
+    </section>
+
+    <section id="tab-recipes" class="admin-tab" aria-labelledby="recipes-title" hidden>
+      <div class="admin-head">
+        <h1 id="recipes-title" class="page-title">모두의 레시피</h1>
+        <form class="admin-search" data-search="recipes" role="search">
+          <label class="visually-hidden" for="recipes-q">레시피 찾기</label>
+          <input id="recipes-q" class="search" type="search" placeholder="요리 이름, 닉네임" autocomplete="off" />
+        </form>
+      </div>
+      <div class="segmented admin-filter" role="group" aria-label="공개 상태">
+        <button type="button" class="seg active" data-status="all" aria-pressed="true">전체</button>
+        <button type="button" class="seg" data-status="shown" aria-pressed="false">공개</button>
+        <button type="button" class="seg" data-status="hidden" aria-pressed="false">숨김</button>
+      </div>
+      <div id="recipes-body" aria-live="polite"></div>
+    </section>
+
+    <section id="tab-reviews" class="admin-tab" aria-labelledby="reviews-title" hidden>
+      <div class="admin-head">
+        <h1 id="reviews-title" class="page-title">후기</h1>
+        <form class="admin-search" data-search="reviews" role="search">
+          <label class="visually-hidden" for="reviews-q">후기 찾기</label>
+          <input id="reviews-q" class="search" type="search" placeholder="후기 내용, 닉네임" autocomplete="off" />
+        </form>
+      </div>
+      <div id="reviews-body" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- 되돌릴 수 없는 작업 확인 -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog" class="dialog-inner admin-confirm">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-body"></p>
+      <div class="admin-confirm-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost">취소</button>
+        <button type="submit" value="ok" id="confirm-ok" class="btn btn-danger"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

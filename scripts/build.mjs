@@ -701,7 +701,7 @@ ${D.RECIPES.map(rssItem).join('\n')}
   </channel>
 </rss>
 `);
-write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 // 지워진 레시피 · 재료의 옛 페이지 정리 (삭제 권한이 없으면 경고만)
 const wantedIng = new Set(ING_PAGES.map((i) => `${i.id}.html`));

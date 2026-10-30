@@ -20,7 +20,7 @@ try {
 
 // .env를 읽은 뒤에 불러와야 GEMINI_MODEL이 반영됨
 const chef = createRequire(import.meta.url)('../api/chef.js');
-const API = { '/api/chef': chef, '/api/login': createRequire(import.meta.url)('../api/login.js'), '/api/prices': createRequire(import.meta.url)('../api/prices.js'), '/api/delete-account': createRequire(import.meta.url)('../api/delete-account.js') };
+const API = { '/api/chef': chef, '/api/login': createRequire(import.meta.url)('../api/login.js'), '/api/prices': createRequire(import.meta.url)('../api/prices.js'), '/api/delete-account': createRequire(import.meta.url)('../api/delete-account.js'), '/api/admin': createRequire(import.meta.url)('../api/admin.js') };
 
 const SECURITY_HEADERS = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers?.[0]?.headers || [];
 

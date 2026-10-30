@@ -16,6 +16,9 @@
     },
     "api/prices.js": {
       "maxDuration": 60
+    },
+    "api/admin.js": {
+      "maxDuration": 30
     }
   },
   "crons": [

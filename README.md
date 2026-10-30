@@ -103,34 +103,34 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (A
    - 개발 중에는 **끄는 것**을 추천합니다. 가입하자마자 로그인됩니다.
    - 켜 두면 가입 후 메일의 인증 링크를 눌러야 로그인할 수 있습니다. 이때는 Authentication → URL Configuration의 **Site URL / Redirect URLs**에 `http://localhost:3000`과 Vercel 배포 주소를 추가하세요.
 
-## AI 셰프 (Gemini)
-
-"요리 찾기" 화면의 **AI 셰프** 칸에서 재료를 고르면(자주 쓰는 재료 · 종류별 탭 · 검색, 목록에 없는 재료는 이름을 적고 Enter) Gemini가 레시피를 새로 만들어 줍니다.
-받은 레시피도 인분 조절, 요리 모드(타이머), "모두의 레시피로 올리기"(작성 폼이 미리 채워짐)를 쓸 수 있습니다.
-
-- **API 키는 서버에만** 둡니다. 브라우저는 `/api/chef`([`api/chef.js`](api/chef.js), Vercel 서버리스 함수)만 부르고, 이 함수가 Gemini를 호출합니다.
-- **토큰 절약 (무료 플랜 기준)**
-  - 기본 모델 `gemini-3.1-flash-lite`: 무료 플랜이 있는 모델 중 가장 저렴함
-  - 생각(thinking)은 최소로, 출력은 최대 1,200토큰, JSON 형식 강제(군더더기 문장 없음)
-  - 항상 1인분으로 받고 인분 계산은 화면에서 함 (인분을 바꿔도 다시 묻지 않음)
-  - 같은 재료 조합은 브라우저(최근 20개)와 서버 메모리(24시간)에 저장해 다시 묻지 않음
+## AI 셰프 (Gemini)
+
+"요리 찾기" 화면의 **AI 셰프** 칸에서 재료를 고르면(자주 쓰는 재료 · 종류별 탭 · 검색, 목록에 없는 재료는 이름을 적고 Enter) Gemini가 레시피를 새로 만들어 줍니다.
+받은 레시피도 인분 조절, 요리 모드(타이머), "모두의 레시피로 올리기"(작성 폼이 미리 채워짐)를 쓸 수 있습니다.
+
+- **API 키는 서버에만** 둡니다. 브라우저는 `/api/chef`([`api/chef.js`](api/chef.js), Vercel 서버리스 함수)만 부르고, 이 함수가 Gemini를 호출합니다.
+- **토큰 절약 (무료 플랜 기준)**
+  - 기본 모델 `gemini-3.1-flash-lite`: 무료 플랜이 있는 모델 중 가장 저렴함
+  - 생각(thinking)은 최소로, 출력은 최대 1,200토큰, JSON 형식 강제(군더더기 문장 없음)
+  - 항상 1인분으로 받고 인분 계산은 화면에서 함 (인분을 바꿔도 다시 묻지 않음)
+  - 같은 재료 조합은 브라우저(최근 20개)와 서버 메모리(24시간)에 저장해 다시 묻지 않음
   - **하루 사용 횟수**: 비회원은 IP당 10번, 회원은 50번, 사이트 전체 900번 (환경변수 `AI_GUEST_DAILY` · `AI_MEMBER_DAILY` · `AI_SITE_DAILY`로 조절)
     - Supabase `ai_usage` 표에 서버만 기록 (IP는 해시로만 저장, 7일 지나면 자동 삭제). 성공한 요청만 세고, 캐시로 답한 요청은 세지 않아요
     - 사이트 전체 상한은 AI Studio의 무료 하루 요청 수(RPD)보다 조금 낮게 잡으세요
     - Supabase 서버 키가 없거나 표가 없으면 하루 한도 없이 IP당 1분에 10번 제한만 걸려요
-  - 연타 막기: IP당 1분에 10번
-- **셰프 프롬프트**: `api/chef.js`의 `SYSTEM_PROMPT`. 전 세계 요리를 통달한 5성급 호텔 총괄 셰프가 자취생 친구에게 쉽게 풀어 설명하는 말투입니다. 자취방 도구만 쓰고, 쉬운 계량 단위만 쓰며, 단계마다 불 세기와 시간, 다음 단계로 넘어갈 신호를 알려 주도록 정해 두었습니다.
-
-### 설정
-
-1. [Google AI Studio](https://aistudio.google.com/apikey)에서 API 키를 만듭니다.
-2. **로컬**: 프로젝트 맨 위 `.env`에 키를 넣고 `npm run dev`를 실행합니다. (`.env`는 git에 올라가지 않습니다. 형식은 `.env.example` 참고)
-   ```
-   GEMINI_API_KEY=여기에_키
-   GEMINI_MODEL=gemini-3.1-flash-lite
-   ```
-3. **배포**: Vercel 프로젝트 → Settings → Environment Variables에 `GEMINI_API_KEY`(필요하면 `GEMINI_MODEL`도)를 추가한 뒤 다시 배포합니다.
-
+  - 연타 막기: IP당 1분에 10번
+- **셰프 프롬프트**: `api/chef.js`의 `SYSTEM_PROMPT`. 전 세계 요리를 통달한 5성급 호텔 총괄 셰프가 자취생 친구에게 쉽게 풀어 설명하는 말투입니다. 자취방 도구만 쓰고, 쉬운 계량 단위만 쓰며, 단계마다 불 세기와 시간, 다음 단계로 넘어갈 신호를 알려 주도록 정해 두었습니다.
+
+### 설정
+
+1. [Google AI Studio](https://aistudio.google.com/apikey)에서 API 키를 만듭니다.
+2. **로컬**: 프로젝트 맨 위 `.env`에 키를 넣고 `npm run dev`를 실행합니다. (`.env`는 git에 올라가지 않습니다. 형식은 `.env.example` 참고)
+   ```
+   GEMINI_API_KEY=여기에_키
+   GEMINI_MODEL=gemini-3.1-flash-lite
+   ```
+3. **배포**: Vercel 프로젝트 → Settings → Environment Variables에 `GEMINI_API_KEY`(필요하면 `GEMINI_MODEL`도)를 추가한 뒤 다시 배포합니다.
+
 ## 회원가입 · 로그인
 
 - **회원가입 항목**: 이름, 닉네임, 아이디, 이메일, 비밀번호, 비밀번호 확인, 필수 동의(만 14세 이상, 개인정보 수집 · 이용)
@@ -166,6 +166,19 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (A
      curl -H "Authorization: Bearer <CRON_SECRET>" https://내도메인/api/prices
      ```
      결과의 `updated`가 반영된 재료 수, `missing`이 KAMIS에서 못 찾은 재료(기준 가격 사용)예요.
+
+## 관리자 페이지 (/admin)
+
+대시보드(회원 · 레시피 · 후기 · AI 사용량과 최근 14일 추이), 회원 관리(찾기 · 로그인 정지 · 강제 탈퇴), 모두의 레시피 관리(숨기기 · 삭제), 후기 삭제를 할 수 있어요. 관리 작업은 모두 `admin_logs`에 기록돼요.
+
+1. Supabase SQL Editor에서 `supabase/schema.sql`을 다시 실행합니다. (`admins` · `admin_logs` 표, 레시피 숨김 칸이 생겨요)
+2. 내 계정을 관리자로 지정합니다. 이메일만 바꿔서 실행하세요.
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = 'me@example.com' on conflict do nothing;
+   ```
+3. `https://내도메인/admin`에서 로그인합니다.
+
+관리자인지는 매 요청마다 서버(`api/admin.js`)가 확인해요. 화면 주소를 알아도 관리자가 아니면 데이터를 받을 수 없고, 검색엔진에는 노출되지 않아요. 숨긴 레시피는 쓴 사람만 볼 수 있어요.
 
 ## 보안
 
