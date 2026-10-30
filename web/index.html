@@ -19,7 +19,7 @@
   <meta property="og:locale" content="ko_KR" />
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"냉장고 퍼먹기","alternateName":["냉장고 파먹기 레시피","refrirecipe"],"url":"https://www.refrirecipe.kr/","description":"냉장고에 있는 재료로 만드는 집밥 · 자취 요리 레시피 추천","inLanguage":"ko-KR"}</script>
-  <meta name="theme-color" content="#f3f4f1" />
+  <meta name="theme-color" content="#f8f7f4" />
   <script src="js/theme.js"></script>
   <script>/* 방문 통계 (Vercel Web Analytics, 배포된 사이트에서만) */ if (!/^(localhost|127\.|\[::1\])/.test(location.hostname)) { const s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s); }</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2323794d'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23fbfbf9'/%3E%3Crect x='20' y='6' width='2' height='4' rx='1' fill='%23fbfbf9'/%3E%3Crect x='20' y='18' width='2' height='6' rx='1' fill='%23fbfbf9'/%3E%3C/svg%3E" />
@@ -27,7 +27,11 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/editorial.css" />
 </head>
 <body>
   <header class="topbar">
@@ -68,8 +72,8 @@
     <div id="view-search">
       <section class="wrap hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <h1 id="hero-title">냉장고에 있는 재료로 <em>오늘 한 끼</em></h1>
-          <p class="hero-sub">재료를 체크하면 지금 만들 수 있는 자취 요리를 골라드려요. 계량은 종이컵과 밥숟가락이면 충분해요.</p>
+          <h1 id="hero-title"><span class="hl">냉장고에 남은</span> <span class="hl hl-indent">재료로 차리는</span> <span class="hl">오늘의 한 끼</span></h1>
+          <p class="hero-sub">문을 열고 보이는 재료만 골라 주세요. 지금 바로 만들 수 있는 요리부터 차례로 펼쳐 드려요. 계량은 종이컵과 밥숟가락이면 충분합니다.</p>
           <div class="hero-cta">
             <button type="button" class="btn btn-primary btn-lg" data-action="focus-picker"><i class="ph ph-basket" aria-hidden="true"></i>재료 고르기</button>
             <a class="btn btn-ghost btn-lg" href="/recipes">전체 레시피</a>
@@ -118,8 +122,8 @@
         <div class="ai-panel">
           <header class="ai-head">
             <span class="ai-badge"><i class="ph ph-sparkle" aria-hidden="true"></i>AI 셰프</span>
-            <h2 id="ai-title">재료만 고르면 레시피를 새로 만들어 드려요</h2>
-            <p>목록에 없는 재료는 직접 적어도 돼요. 전 세계 요리를 아는 셰프가 자취방 도구와 밥숟가락 계량으로 쉽게 풀어 드려요.</p>
+            <h2 id="ai-title">목록에 없는 조합은 셰프가 새로 씁니다</h2>
+            <p>재료를 고르거나 이름을 직접 적어 주세요. 세계 여러 부엌을 거친 셰프가 자취방 도구와 밥숟가락 계량에 맞춰 한 편의 레시피로 풀어 드려요.</p>
           </header>
 
           <form id="ai-form" class="ai-body" novalidate>
@@ -163,8 +167,8 @@
         <div id="empty-state" class="empty">
           <span class="empty-icon"><i class="ph ph-cooking-pot" aria-hidden="true"></i></span>
           <div>
-            <h3>아직 고른 재료가 없어요</h3>
-            <p>재료를 고르면 바로 만들 수 있는 요리부터 보여드려요. 자취방 냉장고에 흔한 묶음으로 한 번에 시작해 보세요.</p>
+            <h3>냉장고가 아직 비어 있어요</h3>
+            <p>재료를 고르면 바로 만들 수 있는 요리부터 보여 드려요. 자취방 냉장고에 흔한 조합 하나를 골라 한 번에 시작해도 좋아요.</p>
             <ul id="quick-bundles" class="bundles" aria-label="재료 묶음으로 시작하기"></ul>
             <p class="quick-label">하나씩 담기</p>
             <div id="quick-start" class="quick"></div>

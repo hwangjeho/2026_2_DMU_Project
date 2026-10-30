@@ -6,8 +6,8 @@
   const KEY = 'fridge:theme';
   // id는 저장값이라 바꾸지 않음 (예전부터 있던 tomato=라이트, blueberry·sesame=다크)
   const THEMES = [
-    { id: 'system', name: '시스템 설정', bg: '#f3f4f1', accent: '#111412' },
-    { id: 'light', group: '기본', mode: '라이트', bg: '#f3f4f1', accent: '#23794d' },
+    { id: 'system', name: '시스템 설정', bg: '#f8f7f4', accent: '#1a1c18' },
+    { id: 'light', group: '기본', mode: '라이트', bg: '#f8f7f4', accent: '#3b4a3f' },
     { id: 'dark', group: '기본', mode: '다크', bg: '#111412', accent: '#54b783' },
     { id: 'tomato', group: '토마토', mode: '라이트', bg: '#f5f3f2', accent: '#b3372a' },
     { id: 'tomato-dark', group: '토마토', mode: '다크', bg: '#171211', accent: '#f17a63' },
