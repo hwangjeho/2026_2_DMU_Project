@@ -331,6 +331,7 @@ const Community = (() => {
             <label class="btn btn-ghost btn-sm review-photo">${icon('camera')}<span>사진</span><input type="file" accept="image/*" hidden /></label>
             <button type="submit" class="btn btn-primary btn-sm">후기 남기기</button>
           </div>
+          <label class="consent rv-consent"><input type="checkbox" name="rvAgree" /><span><b>[필수]</b> 후기와 사진은 누구나 볼 수 있어요. 공개에 동의해요.</span></label>
           <p class="review-photo-name" aria-live="polite"></p>
         </form>`
       : `<p class="review-login">${icon('camera')}<span>만들어 봤다면 사진과 함께 후기를 남겨 주세요.</span><button type="button" class="btn btn-ghost btn-sm" data-action="login">로그인하고 후기 쓰기</button></p>`;
@@ -395,6 +396,10 @@ const Community = (() => {
     if (!nick) {
       msg.textContent = '후기에 보일 닉네임을 적어 주세요.';
       return form.querySelector('#rv-nick').focus();
+    }
+    if (!form.querySelector('[name="rvAgree"]').checked) {
+      msg.textContent = '후기가 공개된다는 안내에 동의해 주세요.';
+      return form.querySelector('[name="rvAgree"]').focus();
     }
     so.sending = true;
     const submit = form.querySelector('[type="submit"]');
@@ -511,6 +516,7 @@ const Community = (() => {
     ed.steps.innerHTML = v.steps.map(stepRow).join('');
     renumber();
     $('#ed-msg').textContent = '';
+    $('#ed-agree').checked = Boolean(ed.editing); // 고칠 때는 올릴 때 이미 동의함
     $('#editor-title').textContent = ed.editing ? '레시피 고치기' : '레시피 만들기';
     $('#ed-submit').textContent = ed.editing ? '저장하기' : '올리기';
     ed.dirty = false;
@@ -596,6 +602,7 @@ const Community = (() => {
     e.preventDefault();
     const fields = collect();
     if (!fields) return;
+    if (!$('#ed-agree').checked) return fail('레시피가 공개된다는 안내에 동의해 주세요.', $('#ed-agree'));
     const submit = $('#ed-submit');
     submit.disabled = true;
     $('#ed-msg').textContent = '';

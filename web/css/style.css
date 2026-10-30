@@ -979,6 +979,34 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .consent b { color: var(--accent); font-weight: 700; }
 .consent a { margin-left: 4px; color: var(--text-faint); font-size: 0.82rem; }
 .consent-all { padding-bottom: 10px; border-bottom: 1px solid var(--line); font-weight: 700; }
+.ed-consent { margin-top: 4px; }
+.rv-consent { margin-top: 10px; font-size: 0.84rem; }
+.ai-privacy { font-size: 0.78rem; line-height: 1.55; color: var(--text-faint); }
+.ai-privacy a { color: inherit; }
+
+/* 쿠키 · 저장소 안내 (js/consent.js) */
+.consent-banner {
+  position: fixed;
+  z-index: calc(var(--z-toast) - 1);
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  max-width: 760px;
+  margin-inline: auto;
+  border: 1px solid var(--text);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+.consent-banner-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; }
+.consent-banner-text { flex: 1 1 320px; font-size: 0.9rem; line-height: 1.6; }
+.consent-banner-text a { color: var(--text-sub); text-underline-offset: 3px; }
+.consent-banner-actions { display: flex; gap: 8px; }
+.consent-banner [aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.footer-btn { padding: 0; border: 0; background: none; color: var(--text-sub); font-size: inherit; font-weight: 600; text-align: left; }
+.footer-btn:hover { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) { .consent-banner { animation: rise 0.4s var(--ease) both; } }
 /* 내 정보 · 회원 탈퇴 */
 .user-btn { gap: 6px; max-width: 220px; }
 .user-btn .user-email { display: inline; max-width: 150px; }

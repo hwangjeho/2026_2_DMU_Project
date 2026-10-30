@@ -142,6 +142,7 @@ function renderAuthForm(message = '') {
         <legend class="visually-hidden">약관 동의</legend>
         <label class="consent consent-all"><input type="checkbox" data-auth="agree-all" /><span>모두 동의해요</span></label>
         <label class="consent"><input type="checkbox" name="agreeAge" /><span><b>[필수]</b> 만 14세 이상이에요</span></label>
+        <label class="consent"><input type="checkbox" name="agreeTerms" /><span><b>[필수]</b> 이용약관에 동의해요 <a href="/terms" target="_blank" rel="noopener">내용 보기</a></span></label>
         <label class="consent"><input type="checkbox" name="agreePrivacy" /><span><b>[필수]</b> 개인정보 수집 · 이용에 동의해요 <a href="/privacy" target="_blank" rel="noopener">내용 보기</a></span></label>
       </fieldset>
     `}
@@ -304,7 +305,7 @@ authForm.addEventListener('submit', async (e) => {
     return;
   }
   if (auth.mode === 'signup' || auth.mode === 'profile') {
-    const agreed = ['agreeAge', 'agreePrivacy'].every((n) => authForm.querySelector(`[name="${n}"]`).checked);
+    const agreed = ['agreeAge', 'agreeTerms', 'agreePrivacy'].every((n) => authForm.querySelector(`[name="${n}"]`).checked);
     if (!agreed) {
       msg.textContent = '필수 항목에 동의해 주세요.';
       authForm.querySelector('.consent-all input').focus();

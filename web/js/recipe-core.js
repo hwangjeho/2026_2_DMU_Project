@@ -133,7 +133,7 @@ const PIECE_G = {
   sukju: { 줌: 50 }, spinach: { 줌: 50 }, chive: { 줌: 40 }, bokchoy: { 개: 40, 줌: 50 }, cilantro: { 줌: 10 }, namul: { 줌: 50 },
   gosari: { 줌: 50 }, frozenveg: { 줌: 50 }, frozenseafood: { 줌: 80 }, frozenbroccoli: { 줌: 60 }, frozenpotato: { 줌: 80 },
   shrimp: { 마리: 15, 줌: 80 }, squid: { 마리: 250 }, jjukkumi: { 마리: 40 }, mackerel: { 마리: 300, 토막: 100 }, salmon: { 토막: 150 },
-  clam: { 줌: 100 }, mussel: { 줌: 100 }, seaweed: { 줌: 10 }, kelp: { 장: 5 },
+  clam: { 줌: 100 }, mussel: { 줌: 100 }, seaweed: { 줌: 5 }, kelp: { 장: 5 },
   somen: { 줌: 90 }, pasta: { 줌: 90 }, dangmyeon: { 줌: 30 }, naengmyeon: { 개: 160 }, ricenoodle: { 줌: 80 }, mozz: { 줌: 40 },
   ramen: { 봉: 120, 봉지: 120 }, softtofu: { 봉: 350, 봉지: 350 }, udon: { 봉: 200, 봉지: 200 }, natto: { 팩: 45 },
   fishcake: { 장: 30 }, cheese: { 장: 20 }, laver: { 장: 2.5 }, bread: { 장: 35 }, ham: { 장: 15, 줄: 20 }, tortilla: { 장: 40 },
@@ -335,9 +335,12 @@ function esc(s) {
 // 작성 폼에서 고를 수 있는 쉬운 계량 단위 (ml, g 없음). '약간'은 양 없이 표시
 const UNITS = ['밥숟가락', '티스푼', '종이컵', '꼬집', '개', '줌', '장', '쪽', '대', '공기', '캔', '팩', '봉지', '약간'];
 
-// 재료 이름 → 재료 id ("김 (김밥김, 구운김)"은 "김"으로도 찾음). 냉장고에 있는지 표시하는 데 씀
+// 재료 이름 → 재료 id ("김 (김밥김, 구운김)"은 "김"으로도, "미역"은 AI가 쓰는 "마른 미역"으로도 찾음). 냉장고에 있는지 표시하는 데 씀
 const ING_BY_NAME = Object.fromEntries(
-  [...INGREDIENTS, ...Object.values(ALWAYS)].flatMap((i) => [[i.name, i.id], [i.name.replace(/\s*\(.*\)$/, ''), i.id]]),
+  [...INGREDIENTS, ...Object.values(ALWAYS)].flatMap((i) => {
+    const short = i.name.replace(/\s*\(.*\)$/, '');
+    return [[i.name, i.id], [short, i.id], [`마른 ${short}`, i.id]];
+  }),
 );
 
 // 재료 줄 이름 (사용자 레시피는 직접 쓴 이름)

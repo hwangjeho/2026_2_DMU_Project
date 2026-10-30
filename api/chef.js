@@ -26,6 +26,7 @@ const SYSTEM_PROMPT = `당신은 한식, 양식, 중식, 일식은 물론 태국
 - 물, 소금, 설탕, 간장, 식용유, 후추는 집에 있다고 보고 자유롭게 씁니다. 쓴 것은 재료 목록에 양과 함께 적습니다.
 - 그 밖의 재료는 꼭 필요할 때만 1~2개 더하고, 없어도 되는 재료는 opt를 true로 합니다.
 - 양은 1인분 기준입니다. 단위는 밥숟가락, 티스푼, 종이컵, 꼬집, 개, 줌, 장, 쪽, 대, 공기, 캔, 팩, 봉지, 약간만 씁니다. ml, g, cc는 쓰지 않습니다.
+- 마른 미역, 다시마, 건표고버섯, 당면처럼 물에 불리면 몇 배로 커지는 말린 재료는 이름에 "마른"을 붙이고 마른 상태의 양으로 적습니다. 1인분에 마른 미역은 반 줌(약 2~3g), 다시마는 손바닥 반만 한 1장, 당면은 1줌을 넘기지 않습니다.
 
 [조리]
 - 자취방 부엌 기준으로 프라이팬, 냄비, 전자레인지, 칼과 도마만 씁니다. 오븐, 에어프라이어, 믹서, 튀김기는 쓰지 않습니다.
@@ -156,12 +157,25 @@ function readInput(body) {
 }
 
 // 모델이 형식을 조금 어겨도 화면이 깨지지 않게 범위를 맞춤
+// 말린 재료는 불리면 몇 배로 커져서, AI가 많이 적어도 1인분 상한으로 줄임 (불린 것은 그대로)
+const DRIED_MAX = [
+  [/미역/, { 줌: 0.5, 밥숟가락: 2 }], // 마른 미역 반 줌 ≈ 2.5g
+  [/다시마/, { 장: 1 }],
+  [/당면/, { 줌: 1 }],
+];
+function driedCap(name, unit, qty) {
+  if (/불린/.test(name)) return qty;
+  const max = DRIED_MAX.find(([re]) => re.test(name))?.[1]?.[unit];
+  return max ? Math.min(qty, max) : qty;
+}
+
 function tidy(raw) {
   const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 20).map((it) => {
     const unit = UNITS.includes(it?.unit) ? it.unit : '약간';
+    const name = clean(it?.name, 30);
     return {
-      name: clean(it?.name, 30),
-      qty: unit === '약간' ? 0 : Math.min(99, Math.max(0.25, Math.round((Number(it?.qty) || 1) * 4) / 4)),
+      name,
+      qty: unit === '약간' ? 0 : driedCap(name, unit, Math.min(99, Math.max(0.25, Math.round((Number(it?.qty) || 1) * 4) / 4))),
       unit,
       opt: Boolean(it?.opt),
     };

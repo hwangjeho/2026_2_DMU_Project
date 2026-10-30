@@ -61,7 +61,7 @@ async function deletePhotos(userId) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST로 요청해 주세요.' });
-  if (!URL_ || !PUBLISHABLE || !SECRET) return send(res, 503, { error: '회원 탈퇴가 아직 설정되지 않았어요. 운영자에게 문의해 주세요.' });
+  if (!URL_ || !PUBLISHABLE || !SECRET) return send(res, 503, { error: '지금 서버 문제로 탈퇴를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.' });
 
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   let body = req.body;

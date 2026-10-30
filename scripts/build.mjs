@@ -128,7 +128,7 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#f8f7f4" />
   <script src="/js/theme.js"></script>
-  <script>/* 방문 통계 (Vercel Web Analytics, 배포된 사이트에서만) */ if (!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)) { const s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s); }</script>
+  <script src="/js/consent.js"></script>
   <link rel="icon" href="${FAVICON}" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
@@ -198,7 +198,10 @@ const footer = `
       </nav>
       <nav class="footer-col" aria-label="안내">
         <h2>안내</h2>
+        <a href="/terms">이용약관</a>
         <a href="/privacy"><strong>개인정보처리방침</strong></a>
+        <a href="/cookies">쿠키 정책</a>
+        <button type="button" class="footer-btn" data-action="cookie-settings">쿠키 설정</button>
         <a href="mailto:jeho0809@naver.com">문의하기</a>
         <a href="/rss.xml">RSS</a>
       </nav>
@@ -488,7 +491,7 @@ function ingredientPage(ing) {
 /* ---------- 파일 쓰기 ---------- */
 /* ---------- 개인정보처리방침 ---------- */
 // 실제로 저장 · 전송하는 정보만 적음. 저장하는 정보가 바뀌면 여기도 함께 고칠 것
-const PRIVACY_DATE = '2026년 10월 29일';
+const PRIVACY_DATE = '2026년 10월 30일';
 function privacyPage() {
   const title = `개인정보처리방침 | ${SITE_NAME}`;
   const description = `${SITE_NAME}가 어떤 정보를 왜 저장하고 언제 지우는지 안내해요.`;
@@ -509,19 +512,19 @@ function privacyPage() {
       <ul>
         <li><b>회원가입 · 로그인</b>: 이름, 닉네임, 아이디, 이메일 주소, 비밀번호, 필수 항목 동의 시각. 비밀번호는 암호화되어 로그인 서비스(Supabase)에 저장되며 운영자도 볼 수 없어요. 이름과 아이디는 본인만 볼 수 있어요.</li>
         <li><b>직접 남기는 정보</b>: 즐겨찾기(레시피, 인분, 그때 고른 재료), 직접 올린 레시피와 닉네임, 추천, 후기와 후기 사진.</li>
-        <li><b>방문 통계</b>: Vercel Web Analytics로 페이지 방문 수 같은 익명 통계를 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요.</li>
-        <li><b>내 기기에만 저장</b>: 고른 재료, 테마, 인분, 요리 기록, 장보기 목록 등은 브라우저 저장소(localStorage)에만 남고 서버로 보내지 않아요.</li>
+        <li><b>방문 통계</b>: 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics로 페이지 방문 수 같은 익명 통계를 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요. 바닥글의 <b>쿠키 설정</b>에서 언제든 바꿀 수 있어요.</li>
+        <li><b>내 기기에 저장</b>: 고른 재료, 테마, 인분, 장보기 목록 등은 브라우저 저장소(localStorage)에만 남아요. 요리 기록은 로그인했을 때 계정에도 저장돼 다른 기기에서도 보여요. 자세한 목록은 <a href="/cookies">쿠키 정책</a>에 있어요.</li>
       </ul>`)}
     ${section('2. 이용 목적', `
       <ul>
         <li>로그인과 계정 확인</li>
-        <li>즐겨찾기, 직접 만든 레시피, 추천, 후기 기능 제공</li>
+        <li>즐겨찾기, 요리 기록, 직접 만든 레시피, 추천, 후기 기능 제공</li>
         <li>문의 응답과 서비스 개선</li>
       </ul>`)}
     ${section('3. 다른 사람에게 보이는 정보', `
       <p>모두의 레시피와 후기에 적은 <b>닉네임, 레시피, 후기, 후기 사진</b>은 로그인하지 않은 사람을 포함해 누구나 볼 수 있어요. 이름, 아이디, 이메일 주소는 공개하지 않아요.</p>`)}
     ${section('4. 보관 기간과 삭제', `
-      <p>로그인한 뒤 상단의 내 닉네임 → <b>회원 탈퇴</b>에서 언제든 직접 탈퇴할 수 있어요. 탈퇴하면 회원 정보와 즐겨찾기, 레시피, 추천, 후기, 후기 사진이 바로 함께 지워지고 되돌릴 수 없어요. 방문 통계는 익명이라 개인별로 지울 대상이 없어요.</p>`)}
+      <p>로그인한 뒤 상단의 내 닉네임 → <b>회원 탈퇴</b>에서 언제든 직접 탈퇴할 수 있어요. 탈퇴하면 회원 정보와 즐겨찾기, 요리 기록, 레시피, 추천, 후기, 후기 사진이 바로 함께 지워지고 되돌릴 수 없어요. 방문 통계는 익명이라 개인별로 지울 대상이 없어요.</p>`)}
     ${section('5. 처리를 맡기는 곳', `
       <p>서비스 운영을 위해 아래 회사의 서비스를 써요. 데이터는 해외 서버에 저장될 수 있어요.</p>
       <ul>
@@ -541,6 +544,111 @@ function privacyPage() {
 `;
 }
 
+
+/* ---------- 정책 페이지 공통 ---------- */
+function policyPage({ slug, name, description, lead, sections, date }) {
+  const title = `${name} | ${SITE_NAME}`;
+  return `${head({ title, description, url: `${SITE}/${slug}` })}
+<body>
+  ${topbar('')}
+  ${breadcrumb([['홈', '/'], [name]])}
+
+  <main class="wrap policy-page">
+    <h1 class="page-title">${name}</h1>
+    <p class="policy-lead">${lead}</p>
+    ${sections.map(([h, body]) => `
+    <section class="policy-section">
+      <h2>${h}</h2>
+      ${body}
+    </section>`).join('')}
+    <p class="policy-date">시행일: ${date}</p>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+/* ---------- 이용약관 ---------- */
+const TERMS_DATE = '2026년 10월 30일';
+function termsPage() {
+  return policyPage({
+    slug: 'terms',
+    name: '이용약관',
+    description: `${SITE_NAME}를 이용할 때 지켜야 할 약속과 운영자의 책임 범위를 안내해요.`,
+    lead: `이 약관은 ${SITE_NAME}(이하 "서비스")를 이용하는 모든 분과 운영자 사이의 약속이에요. 서비스는 무료이고, 로그인하지 않아도 재료 고르기, 레시피 보기, AI 셰프를 쓸 수 있어요.`,
+    date: TERMS_DATE,
+    sections: [
+      ['1. 회원가입과 탈퇴', `
+      <ul>
+        <li>만 14세 이상이면 이 약관과 <a href="/privacy">개인정보처리방침</a>에 동의하고 가입할 수 있어요.</li>
+        <li>가입 정보는 본인의 정확한 정보로 적어 주세요. 다른 사람의 정보로 가입하면 이용이 제한될 수 있어요.</li>
+        <li>계정과 비밀번호는 본인이 관리해요. 로그인한 뒤 내 정보에서 언제든 직접 탈퇴할 수 있어요.</li>
+      </ul>`],
+      ['2. 이용자가 올리는 글과 사진', `
+      <ul>
+        <li>모두의 레시피, 후기, 후기 사진(이하 "게시물")의 권리는 올린 분에게 있어요.</li>
+        <li>올린 분은 서비스가 게시물을 사이트 안에서 보여 주고, 공유 링크와 검색 결과에 노출하는 데 필요한 범위에서 쓰는 것을 허락해요. 게시물을 지우면 이 허락도 끝나요.</li>
+        <li>게시물은 로그인하지 않은 사람을 포함해 누구나 볼 수 있어요.</li>
+      </ul>`],
+      ['3. 올리면 안 되는 것', `
+      <ul>
+        <li>다른 사람의 글, 사진, 레시피를 허락 없이 옮긴 것</li>
+        <li>다른 사람의 개인정보, 욕설, 차별, 음란하거나 불법인 내용</li>
+        <li>광고, 홍보, 같은 내용의 반복 게시</li>
+        <li>건강을 해칠 수 있는 위험한 조리법을 안전한 것처럼 소개하는 내용</li>
+      </ul>
+      <p>이런 게시물은 알리지 않고 숨기거나 지울 수 있고, 반복되면 이용을 제한할 수 있어요.</p>`],
+      ['4. AI 셰프와 레시피 정보', `
+      <ul>
+        <li>AI 셰프의 레시피는 Google Gemini가 만든 것이라 틀린 내용이 있을 수 있어요. 재료의 양, 익힘 정도, 알레르기 재료는 직접 확인해 주세요.</li>
+        <li>칼로리, g · ml, 재료비는 대략적인 값이에요. 건강 관리나 의료 판단의 근거로 쓰지 마세요.</li>
+        <li>AI 셰프는 공정한 이용을 위해 하루 사용 횟수가 정해져 있어요. 자동 프로그램으로 대량 요청하면 이용을 제한할 수 있어요.</li>
+      </ul>`],
+      ['5. 서비스의 변경과 중단', `
+      <p>서비스는 개인이 운영하는 무료 서비스예요. 기능을 바꾸거나 점검, 장애, 운영상 이유로 잠시 또는 완전히 중단할 수 있어요. 완전히 중단할 때는 사이트에 미리 알릴게요.</p>`],
+      ['6. 책임의 범위', `
+      <p>운영자는 서비스를 성실하게 운영하지만, 레시피를 따라 하다 생긴 문제나 이용자끼리의 다툼, 이용자가 올린 게시물의 내용에 대해서는 고의나 중대한 과실이 없으면 책임지지 않아요.</p>`],
+      ['7. 약관의 변경', `
+      <p>약관을 바꿀 때는 시행 7일 전까지 사이트에 알려요. 바뀐 약관에 동의하지 않으면 탈퇴할 수 있어요.</p>`],
+      ['8. 문의', `
+      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
+    ],
+  });
+}
+
+/* ---------- 쿠키 정책 ---------- */
+// 실제로 쓰는 저장소만 적음. 새로 저장하는 값이 생기면 여기도 함께 고칠 것
+const COOKIES_DATE = '2026년 10월 30일';
+function cookiesPage() {
+  return policyPage({
+    slug: 'cookies',
+    name: '쿠키 정책',
+    description: `${SITE_NAME}가 브라우저에 무엇을 저장하고 왜 쓰는지 안내해요.`,
+    lead: `${SITE_NAME}는 광고 쿠키나 다른 사이트를 따라다니는 추적 쿠키를 쓰지 않아요. 대신 서비스가 동작하는 데 필요한 값을 브라우저 저장소(localStorage)에 저장해요.`,
+    date: COOKIES_DATE,
+    sections: [
+      ['1. 꼭 필요한 저장 (항상 사용)', `
+      <p>이 값이 없으면 로그인이나 재료 고르기 같은 기본 기능이 동작하지 않아서, 동의 여부와 관계없이 써요.</p>
+      <ul>
+        <li><b>로그인 상태</b>: 로그인 서비스(Supabase)가 저장하는 로그인 정보. 로그아웃하면 지워져요.</li>
+        <li><b>화면 설정</b>: 테마, 고른 재료, 인분</li>
+        <li><b>내 부엌</b>: 요리 기록, 장보기 목록, 이번 주 식단</li>
+        <li><b>빠르게 보여 주기 위한 임시 저장</b>: AI 셰프 결과(최근 20개), 재료 시세(6시간)</li>
+        <li><b>동의 기록</b>: 이 안내에서 고른 값과 고른 시각</li>
+      </ul>`],
+      ['2. 방문 통계 (허용할 때만)', `
+      <p>화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics를 불러와요. 어떤 페이지가 많이 열리는지 같은 익명 통계만 모으고, 쿠키를 쓰지 않으며 개인을 알아보는 정보는 저장하지 않아요. <b>필수만 허용</b>을 고르면 불러오지 않아요.</p>`],
+      ['3. 외부에서 불러오는 파일', `
+      <p>글꼴(Google Fonts, jsDelivr)과 아이콘은 외부 서버에서 받아 와요. 이 과정에서 해당 서버가 접속 기록(IP 주소 등)을 남길 수 있지만, 서비스는 이 정보를 받지 않아요.</p>`],
+      ['4. 설정 바꾸기', `
+      <p>바닥글의 <b>쿠키 설정</b>을 누르면 언제든 다시 고를 수 있어요. 브라우저 설정에서 사이트 데이터를 지우면 저장된 값이 모두 지워지고, 이때 로그인과 고른 재료도 함께 사라져요. 로그인한 상태의 요리 기록은 계정에 남아 있어 다시 로그인하면 돌아와요.</p>`],
+      ['5. 문의', `
+      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
+    ],
+  });
+}
+
 function write(rel, content) {
   const file = path.join(WEB, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -554,11 +662,13 @@ const wanted = new Set(D.RECIPES.map((r) => `${r.id}.html`));
 D.RECIPES.forEach((r) => write(`recipe/${r.id}.html`, recipePage(r)));
 write('recipes.html', indexPage());
 write('privacy.html', privacyPage());
+write('terms.html', termsPage());
+write('cookies.html', cookiesPage());
 const ingDir = path.join(WEB, 'ingredient');
 fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
 
-const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/privacy`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
+const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}

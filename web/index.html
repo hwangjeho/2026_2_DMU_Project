@@ -21,7 +21,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"냉장고 퍼먹기","alternateName":["냉장고 파먹기 레시피","refrirecipe"],"url":"https://www.refrirecipe.kr/","description":"냉장고에 있는 재료로 만드는 집밥 · 자취 요리 레시피 추천","inLanguage":"ko-KR"}</script>
   <meta name="theme-color" content="#f8f7f4" />
   <script src="js/theme.js"></script>
-  <script>/* 방문 통계 (Vercel Web Analytics, 배포된 사이트에서만) */ if (!/^(localhost|127\.|\[::1\])/.test(location.hostname)) { const s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s); }</script>
+  <script src="js/consent.js"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='5' fill='%2323794d'/%3E%3Crect x='6' y='13' width='20' height='2' fill='%23fbfbf9'/%3E%3Crect x='20' y='6' width='2' height='4' rx='1' fill='%23fbfbf9'/%3E%3Crect x='20' y='18' width='2' height='6' rx='1' fill='%23fbfbf9'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
@@ -148,6 +148,7 @@
               <button type="submit" id="ai-submit" class="btn btn-primary btn-block"><i class="ph ph-sparkle" aria-hidden="true"></i>레시피 받기</button>
               <p id="ai-msg" class="ai-msg" role="status"></p>
               <p id="ai-quota" class="ai-quota" hidden></p>
+              <p class="ai-privacy">고른 재료 이름만 Google Gemini로 보내 레시피를 만들어요. 이름 · 이메일 같은 계정 정보는 보내지 않아요. <a href="/privacy">개인정보처리방침</a></p>
             </aside>
           </form>
 
@@ -257,7 +258,10 @@
       </nav>
       <nav class="footer-col" aria-label="안내">
         <h2>안내</h2>
+        <a href="/terms">이용약관</a>
         <a href="/privacy"><strong>개인정보처리방침</strong></a>
+        <a href="/cookies">쿠키 정책</a>
+        <button type="button" class="footer-btn" data-action="cookie-settings">쿠키 설정</button>
         <a href="mailto:jeho0809@naver.com">문의하기</a>
         <a href="/rss.xml">RSS</a>
       </nav>
@@ -368,6 +372,8 @@
           <legend><label for="ed-tip">나만의 팁</label> <small>선택</small></legend>
           <textarea id="ed-tip" rows="3" maxlength="300" placeholder="예: 참치 기름을 꼭 짜야 느끼하지 않아요."></textarea>
         </fieldset>
+
+        <label class="consent ed-consent"><input type="checkbox" id="ed-agree" /><span><b>[필수]</b> 올린 레시피와 닉네임은 로그인하지 않은 사람을 포함해 누구나 볼 수 있어요. <a href="/terms" target="_blank" rel="noopener">이용약관</a>에 맞게 올릴게요.</span></label>
       </div>
 
       <footer class="editor-foot">
