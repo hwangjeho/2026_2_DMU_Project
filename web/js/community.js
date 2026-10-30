@@ -1,19 +1,10 @@
-// 모두의 레시피: 사용자가 직접 만든 레시피 목록 + 작성 · 수정 · 삭제
-// 기본 레시피(data.js)와 따로 Supabase user_recipes 테이블에 저장되고, 로그인하지 않아도 볼 수 있습니다.
-// 레시피 팝업 · 요리 모드 · 즐겨찾기 · 공유는 main.js의 것을 그대로 씁니다. (id가 'u:'로 시작)
-// 공유 링크: /?u=<레시피 uuid>   목록 바로가기: /?view=community
-// 추천 · 따라 만들기 후기(사진)는 기본 레시피와 사용자 레시피 모두에 붙고, 이번 주 챌린지 · 인기 레시피 · 이달의 셰프를 목록 위에 보여줍니다.
-// (추천 · 후기 테이블이 아직 없으면 그 기능만 숨겨집니다. supabase/schema.sql 참고)
-
 const Community = (() => {
   const PAGE = 24;
   const NICK_KEY = 'fridge:nickname';
   const cm = { q: '', cuisine: 'all', mine: false, sort: 'new', ing: '', items: [], status: 'idle', error: '', done: false, loaded: false, seq: 0 };
 
-  // 추천 · 후기 (ready: null 확인 전, true 사용 가능, false 테이블 없음)
   const so = { ready: null, counts: {}, mine: new Set(), chef: null, reviews: new Map(), sending: false };
 
-  // 이번 주 챌린지 (주마다 차례로 바뀜)
   const CHALLENGES = [
     { ing: 'egg', title: '계란 한 판 다 쓰기', text: '계란 한 판을 일주일 안에 다 써 보세요. 계란이 들어간 나만의 레시피를 올리면 챌린지에 참여돼요.' },
     { ing: 'kimchi', title: '신 김치 구출 작전', text: '너무 시어 버린 김치, 버리지 말고 요리로 살려 보세요.' },
@@ -25,7 +16,7 @@ const Community = (() => {
     { ing: 'spam', title: '스팸 하나로 세 끼', text: '스팸 한 캔으로 세 끼를 만들어 보세요. 짠맛 조절이 관건!' },
   ];
   const WEEK = 7 * 24 * 60 * 60 * 1000;
-  const FIRST_MONDAY = Date.UTC(2026, 0, 5) - 9 * 60 * 60 * 1000; // 2026-01-05(월) 0시 (한국 시간)
+  const FIRST_MONDAY = Date.UTC(2026, 0, 5) - 9 * 60 * 60 * 1000;
   function thisChallenge() {
     const n = Math.floor((Date.now() - FIRST_MONDAY) / WEEK);
     const c = CHALLENGES[((n % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length];
@@ -35,7 +26,7 @@ const Community = (() => {
 
   /* ================= 목록 ================= */
   async function fetchList(reset = true) {
-    const seq = ++cm.seq; // 검색어를 빨리 바꿀 때 늦게 온 이전 응답은 버림
+    const seq = ++cm.seq;
     if (reset) {
       cm.items = [];
       cm.done = false;
@@ -74,7 +65,6 @@ const Community = (() => {
     render();
   }
 
-  // 인기순: 추천을 많이 받은 사용자 레시피부터 (검색 · 종류 · 범위 · 챌린지 조건은 받아 온 뒤 거름)
   async function popularList() {
     const ranked = Object.entries(so.counts)
       .filter(([id, c]) => id.startsWith('u:') && c.likes > 0)
@@ -157,7 +147,6 @@ const Community = (() => {
     list.innerHTML = cm.items.map((recipe, i) => cardHTML({ recipe }, i)).join('');
   }
 
-  // 즐겨찾기 하트 · 내 레시피 표시만 다시 그림
   function repaint() {
     if (cm.loaded && cm.status !== 'loading') render();
   }
@@ -234,7 +223,6 @@ const Community = (() => {
     box.classList.toggle('is-solo', !so.ready);
   }
 
-  // 인기 레시피 중 아직 안 불러온 사용자 레시피를 불러옴
   async function loadTopRecipes() {
     const need = Object.entries(so.counts).filter(([id, x]) => id.startsWith('u:') && x.week_likes > 0 && !state.userRecipes.has(id)).map(([id]) => id.slice(2));
     if (need.length) rememberUserRecipes(await Store.getUserRecipes(need.slice(0, 30)));
@@ -254,7 +242,7 @@ const Community = (() => {
       so.ready = true;
       await loadTopRecipes().catch(() => null);
     } catch {
-      so.ready = false; // 추천 · 후기 없이도 나머지는 그대로 동작
+      so.ready = false;
     } finally {
       renderResults();
       renderFavorites();
@@ -280,7 +268,6 @@ const Community = (() => {
     const id = state.dialog.id;
     const on = !so.mine.has(id);
     const c = (so.counts[id] ||= { likes: 0, week_likes: 0 });
-    // 먼저 화면에 반영하고, 실패하면 되돌림
     const apply = (yes) => {
       if (yes) so.mine.add(id);
       else so.mine.delete(id);
@@ -352,7 +339,6 @@ const Community = (() => {
         : list === 'loading' || list === 'error' ? '' : '<p class="note">아직 후기가 없어요. 첫 번째로 만들어 보고 남겨 주세요.</p>'}`;
   }
 
-  // 사진은 긴 변 1280px JPEG로 줄여서 올림 (용량 · 개인정보(EXIF) 줄이기)
   async function shrinkPhoto(file) {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
@@ -434,7 +420,6 @@ const Community = (() => {
     }
   }
 
-  // 요리를 끝냈을 때: 후기 칸으로 이동
   function promptReview() {
     if (!so.ready || !recipeDialog.open) return;
     const box = $('#reviews');
@@ -448,7 +433,7 @@ const Community = (() => {
     form: $('#editor-form'),
     items: $('#ed-items'),
     steps: $('#ed-steps'),
-    editing: null, // 고치는 중인 레시피 (새로 만들 때는 null)
+    editing: null,
     dirty: false,
   };
 
@@ -466,7 +451,6 @@ const Community = (() => {
     tip: '',
   };
 
-  // 재료 이름 자동완성 (목록에 있는 이름을 고르면 냉장고 재료와 연결됨)
   $('#ing-names').innerHTML = [...new Set([...INGREDIENTS, ...Object.values(ALWAYS)].map((i) => i.name.replace(/\s*\(.*\)$/, '')))]
     .map((n) => `<option value="${esc(n)}"></option>`).join('');
 
@@ -500,7 +484,6 @@ const Community = (() => {
     const v = { ...DEFAULT_ROW, ...row };
     f.querySelector('#ed-name').value = v.name;
     f.querySelector('#ed-author').value = v.author_name || Store.profile?.nickname || load(NICK_KEY, '');
-    // 회원이면 닉네임은 회원 정보에서 가져오고 바꿀 수 없음 (DB도 프로필 닉네임으로 저장해 사칭을 막음)
     const authorEl = f.querySelector('#ed-author');
     authorEl.readOnly = Boolean(Store.profile);
     if (Store.profile) authorEl.value = Store.profile.nickname;
@@ -516,13 +499,12 @@ const Community = (() => {
     ed.steps.innerHTML = v.steps.map(stepRow).join('');
     renumber();
     $('#ed-msg').textContent = '';
-    $('#ed-agree').checked = Boolean(ed.editing); // 고칠 때는 올릴 때 이미 동의함
+    $('#ed-agree').checked = Boolean(ed.editing);
     $('#editor-title').textContent = ed.editing ? '레시피 고치기' : '레시피 만들기';
     $('#ed-submit').textContent = ed.editing ? '저장하기' : '올리기';
     ed.dirty = false;
   }
 
-  // template: 새로 만들 때 미리 채울 값 (챌린지 재료 등)
   function openEditor(recipe = null, template = null) {
     if (!Store.user) {
       openAuth('레시피를 올리려면 로그인해 주세요. 보는 건 로그인 없이도 돼요.');
@@ -541,7 +523,6 @@ const Community = (() => {
     ed.dialog.close();
   }
 
-  // 검사에 걸리면 메시지를 보여주고 해당 칸으로 이동
   function fail(message, el) {
     $('#ed-msg').textContent = message;
     el?.focus();
@@ -627,7 +608,6 @@ const Community = (() => {
   ed.form.addEventListener('input', () => (ed.dirty = true));
 
   ed.form.addEventListener('change', (e) => {
-    // '약간'은 양을 적지 않음
     if (e.target.classList.contains('ed-unit')) {
       const qty = e.target.closest('.ed-row').querySelector('.ed-qty');
       qty.disabled = e.target.value === '약간';
@@ -667,7 +647,6 @@ const Community = (() => {
     renumber();
   });
 
-  // Esc · 바깥 클릭으로 닫을 때도 작성 중이면 한 번 물어봄
   ed.dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
     closeEditor();
@@ -781,4 +760,4 @@ const Community = (() => {
 })();
 
 Community.openFromLink();
-Store.ready.then(Community.loadSocial); // 로그인 확인이 끝나면 추천 수 · 이번 주 인기 · 이달의 셰프를 불러옴
+Store.ready.then(Community.loadSocial);

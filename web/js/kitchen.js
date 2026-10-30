@@ -1,19 +1,13 @@
-// 내 부엌: 요리 도장판(만든 요리 기록) · 장보기 목록 · 이번 주 식단 짜기
-// 그리고 요리 찾기 화면의 "오늘 뭐 먹지?" 뽑기, 결과 이미지 공유, 재료 묶음으로 시작하기
-// 장보기 · 식단은 이 브라우저(localStorage)에만, 요리 기록은 로그인하면 계정(Supabase cook_logs)에도 저장됩니다.
-// main.js의 state · has · adapted · matchRecipes · openRecipe · onSelectionChange 등을 그대로 씁니다.
-
 const Kitchen = (() => {
   const LS_LOG = 'fridge:cooklog';
   const LS_SHOP = 'fridge:shopping';
   const LS_PLAN = 'fridge:plan';
-  const SAVE_PER_SERVING = 10000; // 배달 한 끼(약 1만 5천 원) − 장 본 재료비(약 5천 원)
+  const SAVE_PER_SERVING = 10000;
   const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
   const PLAN_DAYS = { 3: ['월', '수', '금'], 5: ['월', '화', '수', '목', '금'], 7: ['월', '화', '수', '목', '금', '토', '일'] };
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const uid = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-  // 빈 화면의 "재료 묶음으로 시작하기"
   const BUNDLES = [
     { name: '자취 기본템', emoji: '🍳', ings: ['egg', 'rice', 'kimchi', 'ramen'] },
     { name: '편의점 털이', emoji: '🏪', ings: ['spam', 'tuna', 'ramen', 'egg', 'cheese'] },
@@ -22,9 +16,9 @@ const Kitchen = (() => {
   ];
 
   const k = {
-    log: load(LS_LOG, []), // [{ id, recipeId, name, servings, at }] 최신순
-    shop: load(LS_SHOP, []), // [{ key, ing, name, done }]
-    plan: load(LS_PLAN, null), // { n, items: [{ recipeId, name, missing }], buy, usedSel }
+    log: load(LS_LOG, []),
+    shop: load(LS_SHOP, []),
+    plan: load(LS_PLAN, null),
     month: startOfMonth(new Date()),
     planSize: load(LS_PLAN, null)?.n || 5,
   };
@@ -41,8 +35,6 @@ const Kitchen = (() => {
   }
 
   /* ================= 요리 기록 · 도장판 ================= */
-  // 로그인했으면 기록을 계정(Supabase cook_logs)에도 저장해, 브라우저 저장소가 지워지거나 기기가 바뀌어도 남게 함
-  // 각 기록의 u: 주인 계정 id (비회원일 때 찍은 도장은 없음), synced: 계정에 올라갔는지
   const me = () => (Store.isDemo ? null : Store.user?.id || null);
 
   function upload(entries) {
@@ -56,7 +48,6 @@ const Kitchen = (() => {
   let syncing = null;
   function syncLog() {
     syncing = (syncing || Promise.resolve()).then(syncNow).catch(() => {
-      /* 오프라인 등: 이 브라우저 기록은 그대로 두고 다음에 다시 맞춤 */
     });
     return syncing;
   }
@@ -64,21 +55,18 @@ const Kitchen = (() => {
   async function syncNow() {
     const id = me();
     if (!id) {
-      // 로그아웃: 계정에 올라간 기록은 이 기기에서 치움 (비회원일 때 찍은 도장 · 아직 못 올린 도장은 남김)
-      // load: 회원 탈퇴 때 "기록 남기기"로 바뀐 내용 반영
       k.log = load(LS_LOG, []).filter((e) => !e.synced);
       save(LS_LOG, k.log);
       render();
       return;
     }
-    // 비회원일 때 찍은 도장 + 아직 못 올린 내 도장을 계정에 올림
     const pending = k.log.filter((e) => (!e.u || e.u === id) && !e.synced);
     pending.forEach((e) => (e.u = id));
-    if (pending.length && !(await Store.addCookLogs(pending))) return; // 테이블이 없으면 이 브라우저 기록만 씀
+    if (pending.length && !(await Store.addCookLogs(pending))) return;
     const rows = await Store.listCookLogs();
     if (!rows) return;
     const onServer = new Set(rows.map((x) => x.id));
-    const inFlight = k.log.filter((e) => e.u === id && !e.synced && !onServer.has(e.id)); // 동기화 중에 새로 찍은 도장
+    const inFlight = k.log.filter((e) => e.u === id && !e.synced && !onServer.has(e.id));
     k.log = [...inFlight, ...rows.map((x) => ({ id: x.id, recipeId: x.recipe_id, name: x.name, servings: x.servings, at: x.cooked_at, u: id, synced: true }))];
     save(LS_LOG, k.log);
     render();
@@ -97,7 +85,6 @@ const Kitchen = (() => {
     return n;
   }
 
-  // 오늘(또는 어제)까지 며칠 연속으로 요리했는지
   function streak() {
     const days = new Set(k.log.map((e) => dayKey(new Date(e.at))));
     const d = new Date();
@@ -171,7 +158,6 @@ const Kitchen = (() => {
     return ing ? ing : `c:${name}`;
   }
 
-  // 재료 id 목록 또는 { name } 목록을 담음. 이미 있는 건 건너뜀. 새로 담긴 개수를 돌려줌
   function addToShopping(entries) {
     let added = 0;
     for (const e of entries) {
@@ -233,7 +219,6 @@ const Kitchen = (() => {
   /* ================= 이번 주 식단 ================= */
   const required = (r) => r.lines.filter((l) => !l.opt && !ALWAYS[l.id]).map((l) => l.id);
 
-  // 냉장고 재료를 최대한 겹쳐 쓰고, 새로 살 재료는 적게 (살 재료끼리도 겹치게) 고르는 욕심쟁이 방식
   function buildPlan(n, randomness) {
     const sel = state.selected;
     const chosen = [];
@@ -394,7 +379,7 @@ const Kitchen = (() => {
     $('#kt-shop input[type="text"]')?.focus();
   });
 
-  /* ================= 오늘 뭐 먹지? (뽑기) ================= */
+  /* ================= 오늘 뭐 먹지? ================= */
   const pickDialog = $('#pick-dialog');
   let pickTimer = null;
 
@@ -432,7 +417,6 @@ const Kitchen = (() => {
     };
 
     if (reduceMotion() || list.length < 2) return finish();
-    // 슬롯머신처럼 이름이 빠르게 바뀌다가 점점 느려지며 멈춤
     body.innerHTML = `<div class="pick-reel" aria-hidden="true"><span></span></div><h2 id="pick-title" class="visually-hidden">뽑는 중</h2>`;
     const slot = body.querySelector('.pick-reel span');
     let tick = 0;
@@ -441,7 +425,7 @@ const Kitchen = (() => {
       const x = tick === TICKS - 1 ? choice : list[Math.floor(Math.random() * list.length)];
       slot.textContent = adapted(x.recipe).name;
       slot.classList.remove('roll');
-      void slot.offsetWidth; // 애니메이션 다시 시작
+      void slot.offsetWidth;
       slot.classList.add('roll');
       tick += 1;
       if (tick < TICKS) pickTimer = setTimeout(spin, 40 + tick * tick * 1.2);
@@ -506,7 +490,6 @@ const Kitchen = (() => {
     ctx.fillStyle = c.bg;
     ctx.fillRect(0, 0, W, H);
 
-    // 머리말
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = c.accent;
     ctx.font = f(700, 32);
@@ -516,7 +499,6 @@ const Kitchen = (() => {
     ctx.fillText('내 냉장고로', P, P + 140);
     ctx.fillText('만들 수 있는 요리', P, P + 226);
 
-    // 고른 재료 칩 (최대 2줄)
     const ings = INGREDIENTS.filter((i) => state.selected.has(i.id));
     ctx.font = f(600, 30);
     let x = P;
@@ -545,7 +527,6 @@ const Kitchen = (() => {
       ctx.fillText(`외 ${ings.length - shown}개`, x + 6, y + 41);
     }
 
-    // 추천 요리 3개 (바로 만들 수 있는 것부터)
     const all = matchRecipes();
     const top = [...all.ready, ...all.almost].slice(0, 3);
     y += 130;
@@ -562,7 +543,6 @@ const Kitchen = (() => {
       ctx.strokeStyle = c.line;
       ctx.lineWidth = 2;
       ctx.stroke();
-      // 순위 동그라미
       ctx.beginPath();
       ctx.arc(P + 74, top2 + 93, 38, 0, Math.PI * 2);
       ctx.fillStyle = i === 0 ? c.accent : c.soft;
@@ -585,7 +565,6 @@ const Kitchen = (() => {
       }
     });
 
-    // 꼬리말
     ctx.fillStyle = c.accent;
     ctx.font = f(700, 34);
     ctx.fillText('www.refrirecipe.kr', P, H - P);
@@ -704,7 +683,6 @@ const Kitchen = (() => {
     }
   });
 
-  // /?view=kitchen 으로 바로 열기
   if (new URLSearchParams(location.search).get('view') === 'kitchen') setView('kitchen');
   renderBundles();
   render();

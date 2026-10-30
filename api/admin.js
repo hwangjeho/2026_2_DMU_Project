@@ -1,19 +1,3 @@
-// 관리자 페이지(/admin)용 서버 함수: POST /api/admin  { action, ... }   헤더 Authorization: Bearer <로그인 토큰>
-// 요청마다 1) 토큰으로 누구인지 확인  2) public.admins에 있는지 확인한 뒤에만 처리합니다.
-// 회원 정보 · 정지 · 강제 탈퇴는 secret key가 필요해서 서버에서만 합니다. 환경변수는 api/login.js와 같음
-//   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY  (+ AI 하루 한도 표시용 AI_SITE_DAILY)
-//
-// action
-//   dashboard                          대시보드 숫자 · 최근 14일 추이 · 최근 가입 · 인기 레시피 · 관리 기록
-//   users        { q, page }           회원 목록 (이메일 · 아이디 · 닉네임 · 이름으로 찾기)
-//   user-ban     { id, ban }           로그인 정지 / 해제
-//   user-delete  { id }                강제 탈퇴 (후기 사진 → 계정, DB 기록은 함께 삭제)
-//   recipes      { q, page, status }   모두의 레시피 목록 (status: all | shown | hidden)
-//   recipe-hide  { id, hidden }        숨기기 / 다시 보이기
-//   recipe-delete{ id }                삭제 (그 레시피의 추천 · 후기 · 후기 사진도)
-//   reviews      { q, page }           후기 목록
-//   review-delete{ id }                후기 삭제 (사진도)
-
 const URL_ = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const PUBLISHABLE = process.env.SUPABASE_PUBLISHABLE_KEY || '';
 const SECRET = process.env.SUPABASE_SECRET_KEY || '';
@@ -43,7 +27,7 @@ function adminHeaders(extra = {}) {
   return h;
 }
 
-/* ---------- Supabase REST (secret key) ---------- */
+/* ---------- Supabase REST ---------- */
 async function rest(pathAndQuery, { method = 'GET', body, prefer } = {}) {
   const res = await fetch(`${URL_}/rest/v1/${pathAndQuery}`, {
     method,
@@ -60,10 +44,8 @@ async function rest(pathAndQuery, { method = 'GET', body, prefer } = {}) {
   return res.json();
 }
 
-// 표가 없거나 실패해도 대시보드의 나머지는 보이게 (그 칸만 비움)
 const soft = (p) => p.catch(() => null);
 
-// 개수만: Prefer count=exact → Content-Range "0-0/123"
 async function count(table, filter = '') {
   const res = await fetch(`${URL_}/rest/v1/${table}?select=*&limit=1${filter ? `&${filter}` : ''}`, {
     headers: adminHeaders({ prefer: 'count=exact', range: '0-0' }),
@@ -74,7 +56,6 @@ async function count(table, filter = '') {
   return Number.isFinite(total) ? total : null;
 }
 
-// 회원 전체 (작은 서비스 기준, 최대 10,000명)
 async function authUsers() {
   const all = [];
   for (let page = 1; page <= 10; page++) {
@@ -106,7 +87,6 @@ async function deleteObjects(paths) {
   if (!del.ok && del.status !== 404) throw fail(502, `사진 삭제 실패 (HTTP ${del.status})`);
 }
 
-// 이 회원 폴더의 후기 사진을 모두 지움 (api/delete-account.js와 같은 방식)
 async function deleteUserPhotos(userId) {
   for (let round = 0; round < 20; round++) {
     const list = await fetch(`${URL_}/storage/v1/object/list/${BUCKET}`, {
@@ -124,7 +104,7 @@ async function deleteUserPhotos(userId) {
 }
 
 /* ---------- 도구 ---------- */
-const KST = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }); // YYYY-MM-DD
+const KST = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' });
 const kstDay = (d) => KST.format(new Date(d));
 function lastDays(n) {
   const out = [];
@@ -142,7 +122,6 @@ function perDay(days, dates) {
 const since = (days) => Date.now() - days * 86_400_000;
 const isBanned = (u) => Boolean(u.banned_until && new Date(u.banned_until).getTime() > Date.now());
 
-// PostgREST 필터에 넣을 검색어: 문법 문자(쉼표 · 괄호 · 따옴표 · 와일드카드)는 빼고 40자까지
 const searchTerm = (q) => String(q || '').replace(/[,()*%"'\\:.]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 const pageOf = (p) => Math.min(1000, Math.max(1, Math.floor(Number(p) || 1)));
 const tally = (rows, key) => (rows || []).reduce((m, r) => ((m[r[key]] = (m[r[key]] || 0) + 1), m), {});
@@ -200,7 +179,6 @@ async function dashboard() {
       days,
       signups: perDay(days, users.map((u) => u.created_at)),
       recipes: perDay(days, recipeList.map((r) => r.created_at)),
-      // ai_usage는 7일만 보관
       ai: ai ? days.slice(-7).map((d) => ({ day: d, count: aiByDay[d] || 0 })) : null,
     },
     recentUsers: users
@@ -266,7 +244,7 @@ async function banUser(me, { id, ban }) {
   const res = await fetch(`${URL_}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: adminHeaders(),
-    body: JSON.stringify({ ban_duration: ban ? '876000h' : 'none' }), // 정지 = 100년
+    body: JSON.stringify({ ban_duration: ban ? '876000h' : 'none' }),
     signal: timeout(),
   });
   if (!res.ok) throw fail(502, `처리하지 못했어요 (HTTP ${res.status})`);
@@ -276,7 +254,7 @@ async function banUser(me, { id, ban }) {
 
 async function deleteUser(me, { id }) {
   const { label } = await targetMember(me, id);
-  await deleteUserPhotos(id); // 사진 삭제가 실패하면 계정은 그대로 둠
+  await deleteUserPhotos(id);
   const del = await fetch(`${URL_}/auth/v1/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE', headers: adminHeaders(), signal: timeout() });
   if (!del.ok) throw fail(502, `탈퇴 처리 실패 (HTTP ${del.status})`);
   await writeLog(me.id, '강제 탈퇴', label);
@@ -354,7 +332,6 @@ async function listReviews({ q, page }) {
   if (!res.ok && res.status !== 416) throw fail(502, `후기 목록을 불러오지 못했어요 (HTTP ${res.status})`);
   const rows = res.status === 416 ? [] : await res.json();
   const total = Number(String(res.headers.get('content-range') || '').split('/')[1]) || 0;
-  // 모두의 레시피 이름 (기본 레시피 이름은 화면이 data.js로 찾음)
   const userIds = [...new Set(rows.filter((r) => r.recipe_id.startsWith('u:')).map((r) => r.recipe_id.slice(2)).filter((i) => UUID.test(i)))];
   const names = userIds.length ? (await soft(rest(`user_recipes?select=id,name&id=in.(${userIds.join(',')})`))) || [] : [];
   const nameById = Object.fromEntries(names.map((n) => [`u:${n.id}`, n.name]));

@@ -1,9 +1,4 @@
-/* 냉장고 퍼먹기 지면(紙面) 디자인
-   style.css 위에 덮어씌우는 층입니다. 기본 라이트 색을 '에이징된 종이 + 먹 + 세이지 + 테라코타'로 바꾸고,
-   글꼴 · 모서리 · 그림자 · 메인 화면 배치를 잡지 지면처럼 정리합니다.
-   테마 8종도 모두 이 지면 구조에 맞춘 색을 씁니다. */
-
-/* ================= 공통 토큰 (모든 테마) ================= */
+/* ================= 공통 토큰 ================= */
 :root {
   --font-display: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif;
   --r-pill: 2px;
@@ -13,14 +8,13 @@
   --shadow: none;
   --rule: var(--text);
   --point: var(--warn);
-  --gutter: 20px; /* .wrap 좌우 여백과 같게: 굵은 선을 글줄 폭에 맞춤 */
+  --gutter: 20px;
 }
 @media (max-width: 767px) { :root { --gutter: 16px; } }
 
-/* ================= 테마 색 (8종) =================
-   모든 테마가 같은 지면 구조: 종이색 바탕 · 먹색 글자 · 강조색(버튼) · 포인트색(작은 표시).
-   글자 대비는 모두 WCAG AA(4.5:1) 이상. 미리보기 색은 js/theme.js에도 같이 적혀 있음 */
-/* 시스템 설정(테마를 고르지 않음): 기기 설정에 따라 기본 라이트 / 기본 다크 */
+/* ================= 테마 색 =================
+   모든 테마가 같은 지면 구조: 종이색 바탕 · 먹색 글자 · 강조색 · 포인트색.
+   글자 대비는 모두 WCAG AA 이상. 미리보기 색은 js/theme.js에도 같이 적혀 있음 */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     --bg: #f8f7f4;
@@ -61,7 +55,6 @@
     color-scheme: dark;
   }
 }
-/* 기본 라이트 */
 :root[data-theme="light"] {
   --bg: #f8f7f4;
   --surface: #fcfbf9;
@@ -80,7 +73,6 @@
   --shadow-lg: 0 1px 0 #1a1c18, 0 18px 40px rgb(26 28 24 / 0.12);
   color-scheme: light;
 }
-/* 기본 다크 */
 :root[data-theme="dark"] {
   --bg: #1a1c18;
   --surface: #212420;
@@ -99,7 +91,6 @@
   --shadow-lg: 0 0 0 1px #3a3e36, 0 24px 60px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
-/* 토마토 라이트 */
 :root[data-theme="tomato"] {
   --bg: #f7f2ee;
   --surface: #fcf9f6;
@@ -118,7 +109,6 @@
   --shadow-lg: 0 1px 0 #231916, 0 18px 40px rgb(26 28 24 / 0.12);
   color-scheme: light;
 }
-/* 토마토 다크 */
 :root[data-theme="tomato-dark"] {
   --bg: #1d1513;
   --surface: #251c19;
@@ -137,7 +127,6 @@
   --shadow-lg: 0 0 0 1px #45352f, 0 24px 60px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
-/* 블루베리 라이트 */
 :root[data-theme="blueberry-light"] {
   --bg: #f5f5f2;
   --surface: #fbfbf9;
@@ -156,7 +145,6 @@
   --shadow-lg: 0 1px 0 #1b1d26, 0 18px 40px rgb(26 28 24 / 0.12);
   color-scheme: light;
 }
-/* 블루베리 다크 */
 :root[data-theme="blueberry"] {
   --bg: #18191f;
   --surface: #1f2028;
@@ -175,7 +163,6 @@
   --shadow-lg: 0 0 0 1px #383a46, 0 24px 60px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
-/* 흑임자 라이트 */
 :root[data-theme="sesame-light"] {
   --bg: #f3f1ec;
   --surface: #faf9f6;
@@ -194,7 +181,6 @@
   --shadow-lg: 0 1px 0 #1c1a17, 0 18px 40px rgb(26 28 24 / 0.12);
   color-scheme: light;
 }
-/* 흑임자 다크 */
 :root[data-theme="sesame"] {
   --bg: #161513;
   --surface: #1e1d1a;
@@ -243,12 +229,10 @@ h1, h2, .page-title, .r-title { font-weight: 600; }
 .seg.active { background: var(--text); color: var(--bg); box-shadow: none; }
 .seg.active .seg-count { color: inherit; opacity: 0.75; }
 
-/* 재료 그림 문자는 숨기고 이름만 (지면에는 글자로) */
 .ing-tile-emoji, .ai-ing-emoji, .bundle-emoji, .ai-tags [aria-hidden="true"] { display: none; }
 
 /* ================= 상단 바 ================= */
 .topbar { border-bottom: 1px solid var(--rule); background: var(--bg); }
-/* 로고: 씨앗 점 마크 + REFRIRECIPE 워드마크 (색은 테마의 글자색을 따름) */
 .brand { gap: 9px; color: var(--text); }
 .brand-mark { width: auto; height: 34px; }
 .brand-word {
@@ -261,7 +245,6 @@ h1, h2, .page-title, .r-title { font-weight: 600; }
 .brand:hover .brand-mark { color: var(--accent); }
 .brand-mark { transition: color 0.2s var(--ease); }
 
-/* 테마 메뉴: 지면처럼 각진 칸과 먹선 */
 .theme-menu { border-color: var(--text); border-radius: 0; padding: 8px; }
 .theme-menu-title { font-weight: 700; color: var(--text-sub); }
 .theme-option { border-radius: 0; }
@@ -294,7 +277,6 @@ h1, h2, .page-title, .r-title { font-weight: 600; }
 .hero-sub { max-width: 26em; margin: 40px 0 0 auto; font-size: 1.06rem; line-height: 1.75; color: var(--text-sub); }
 .hero-cta { justify-content: flex-end; margin-top: 28px; }
 
-/* 처음 한 번만: 제목 줄이 지면 아래에서 차례로 떠오름 */
 @media (prefers-reduced-motion: no-preference) {
   .hero h1 .hl { animation: ink-in 0.9s var(--ease) both; }
   .hero h1 .hl:nth-child(2) { animation-delay: 0.08s; }
@@ -302,7 +284,6 @@ h1, h2, .page-title, .r-title { font-weight: 600; }
 }
 @keyframes ink-in { from { opacity: 0; transform: translateY(0.35em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10% 0); } }
 
-/* 내 냉장고: 오른쪽 단, 위는 굵은 먹선 */
 .picker {
   margin-top: 120px;
   padding: 20px 0 24px 32px;
@@ -387,7 +368,6 @@ h1, h2, .page-title, .r-title { font-weight: 600; }
 .card:hover .tile-photo img { filter: none; }
 .card-missing { color: var(--warn); }
 
-/* 비어 있을 때: 상자 대신 지면의 한 꼭지 */
 .empty {
   grid-template-columns: minmax(0, 1fr);
   padding: 8px 0 0;
@@ -408,7 +388,6 @@ h1, h2, .page-title, .r-title { font-weight: 600; }
 .quick-label { margin-top: 28px; }
 .empty .quick .chip { border-color: var(--text); }
 
-/* 불러오는 중: 종이 결 위로 빛이 천천히 */
 .skeleton { background: var(--surface-2); border-radius: 0; }
 .skeleton-card { border-radius: 0; }
 

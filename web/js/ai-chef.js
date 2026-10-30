@@ -1,7 +1,3 @@
-// AI 셰프: 재료를 고르거나 적으면 서버(/api/chef → Gemini)가 레시피를 새로 만들어 줌
-// 받은 레시피는 사용자 레시피와 같은 모양(id 'ai:…')으로 바꿔 레시피 팝업 · 요리 모드를 그대로 씁니다.
-// 토큰을 아끼려고 같은 재료 조합은 이 브라우저에 저장해 두고 다시 묻지 않습니다.
-
 const AiChef = (() => {
   const ENDPOINT = '/api/chef';
   const CACHE_KEY = 'fridge:ai-cache';
@@ -19,7 +15,6 @@ const AiChef = (() => {
   const submit = $('#ai-submit');
   const out = $('#ai-result');
 
-  // "김 (김밥김, 구운김)" → "김". AI에게 보내는 이름이자 고른 재료의 기준
   const short = (i) => i.name.replace(/\s*\(.*\)$/, '');
 
   /* ---------- 고른 재료 ---------- */
@@ -46,7 +41,6 @@ const AiChef = (() => {
     } else addIngs([name]);
   }
 
-  // 재료가 바뀌면 이전 추천은 지움 (다른 조합이므로)
   function changed() {
     ai.results = [];
     render();
@@ -73,7 +67,6 @@ const AiChef = (() => {
     $('[data-ai="clear"]').disabled = !ai.ings.length;
   }
 
-  // 왼쪽: 종류 탭 + 재료 버튼. 검색어가 있으면 모든 종류에서 찾고, 없는 재료는 "직접 담기"
   function renderPicker() {
     const q = input.value.trim();
     cats.innerHTML = TABS.map((t) => {
@@ -96,7 +89,6 @@ const AiChef = (() => {
       ${q && !list.length ? '<p class="ai-grid-note">목록에 없는 재료예요. 그대로 담아도 셰프가 알아서 써요.</p>' : ''}`;
   }
 
-  // 입력칸의 글자를 담기 (쉼표로 여러 개). 목록 이름과 같으면 그 재료로
   function flushInput() {
     const parts = input.value.split(/[,，、\n]/);
     input.value = '';
@@ -105,11 +97,10 @@ const AiChef = (() => {
   }
 
   input.addEventListener('keydown', (e) => {
-    if (e.isComposing) return; // 한글 조합 중 Enter는 무시
+    if (e.isComposing) return;
     const q = input.value.trim();
     if (e.key === 'Enter' && q) {
       e.preventDefault();
-      // 검색 결과가 하나뿐이면 그 재료를, 아니면 적은 그대로 담음
       const hits = INGREDIENTS.filter((i) => nameMatches(i.name, q));
       const exact = hits.find((i) => nameKey(short(i)) === nameKey(q));
       const pick = exact || (hits.length === 1 ? hits[0] : null);
@@ -163,7 +154,6 @@ const AiChef = (() => {
     const cached = cacheGet(key);
     if (cached) return cached;
 
-    // 로그인했으면 토큰을 함께 보내 회원 한도(하루 더 많이)로 셈
     const token = await Store.accessToken().catch(() => null);
     const res = await fetch(ENDPOINT, {
       method: 'POST',
@@ -181,7 +171,6 @@ const AiChef = (() => {
     return data.recipe;
   }
 
-  // 오늘 남은 횟수
   function showQuota({ used, limit, member }) {
     const box = $('#ai-quota');
     const left = Math.max(0, limit - used);
@@ -189,7 +178,6 @@ const AiChef = (() => {
     box.innerHTML = `${icon('ticket')}오늘 ${member ? '' : '비회원 '}${limit}번 중 <b>${left}번</b> 남았어요${!member && left <= 3 ? ' · <button type="button" class="btn-link" data-action="login">로그인하면 더 많이</button>' : ''}`;
   }
 
-  // 서버가 준 레시피 → 앱의 레시피 객체 (화면에 넣을 때는 recipe-core가 이스케이프)
   function toRecipe(raw) {
     const n = ++ai.n;
     const row = {
@@ -205,7 +193,6 @@ const AiChef = (() => {
     r.ai = true;
     r.cuisineName = raw.cuisine_name;
     r.raw = raw;
-    // AI 셰프에게 준 재료는 레시피에서 "있음"으로 표시 (내 냉장고에 없어도)
     r.given = new Set([...ai.ings, ...ai.ings.map((n) => ING_BY_NAME[n]).filter(Boolean)]);
     state.userRecipes.set(r.id, r);
     return r;
@@ -295,7 +282,6 @@ const AiChef = (() => {
     }
   });
 
-  // AI 레시피를 내 이름으로 고쳐서 모두의 레시피에 올리기 (작성 폼을 미리 채움)
   function saveAsMine(id) {
     const r = getRecipe(id);
     if (!r?.ai || typeof Community === 'undefined') return;

@@ -1,20 +1,3 @@
-// 재료 · 요리 데이터
-// - 새 재료: INGREDIENTS에 추가 (cat은 CATEGORIES의 id)
-// - 새 요리: RECIPES에 추가. items 한 줄 = [재료 id, 1인분 양, 단위, 1인분 칼로리(kcal), 선택 재료 여부, 메모]
-//   · 단위: 종이컵 / 밥숟가락 / 티스푼 / 꼬집 / 개 · 장 · 줌 · 쪽 · 대 등 (데이터에는 ml, g을 쓰지 않음. 화면의 g · ml은 recipe-core.js가 환산)
-//   · 양이 0이면 인분과 상관없이 단위 글자 그대로 표시 (예: ['pepper', 0, '약간', 0, OPT])
-//   · steps 안의 {재료 id}는 인분에 맞춘 양으로 바뀜 (예: '간장({soy})' → '간장(밥숟가락 1)')
-//   · tools: 쓰는 조리도구. 'pan' 프라이팬, 'pot' 냄비, 'micro' 전자레인지, 'none' 불 없이 (필터에 쓰임)
-//   · steps 안의 "3분", "1분 30초" 같은 시간은 요리 모드에서 타이머 버튼이 됨
-//   · 가진 선택 재료에 따라 조리 순서가 바뀜 (문법은 recipe-core.js의 adaptRecipe 설명 참고)
-//     [[양파({onion}) | 당근({carrot})]] 없는 재료만 빠지는 목록, [ … ] 없으면 빠지는 덩어리,
-//     {을/를} 받침에 맞는 조사, { if: 'egg', then: '…', else: '…' } 재료에 따라 다른 문장
-//   · variants: 가진 재료에 따라 바뀌는 요리 이름 · 덧붙는 팁 (예: 스팸 → '스팸 김치볶음밥')
-//   · photo: 음식 사진 파일 이름 (선택). web/img/recipes/에 넣고 photo: 'kimchi-fried-rice.jpg'처럼 적으면
-//     카드 · 레시피 팝업 · 레시피 페이지 · 검색 결과 미리보기에 쓰임. 가로 4:3, 긴 변 1200px 정도의 JPG를 권장
-// - 칼로리는 일반적인 식품 영양 정보를 바탕으로 한 대략적인 추정치입니다.
-// - 이 파일을 고친 뒤 `npm run build`를 실행하면 레시피별 페이지(web/recipe/)가 다시 만들어집니다.
-
 const OPT = true;
 
 const CATEGORIES = [
@@ -102,7 +85,6 @@ const INGREDIENTS = [
   { id: 'tomatosauce', name: '토마토 파스타소스', emoji: '🥫', cat: 'sauce' },
   { id: 'curry', name: '카레 (가루, 고형)', emoji: '🍛', cat: 'spice' },
 
-  // 더 다양한 재료 (기본 레시피에는 아직 안 쓰이지만 재료 고르기 · AI 셰프에서 씀)
   { id: 'porkbelly', name: '삼겹살', emoji: '🥓', cat: 'meat' },
   { id: 'groundmeat', name: '다짐육 (돼지, 소)', emoji: '🥩', cat: 'meat' },
   { id: 'chickenbreast', name: '닭가슴살', emoji: '🍗', cat: 'meat' },
@@ -191,7 +173,6 @@ const INGREDIENTS = [
   { id: 'creamsauce', name: '크림 파스타소스', emoji: '🥫', cat: 'sauce' },
   { id: 'stock', name: '육수 코인 (다시팩)', emoji: '🧊', cat: 'sauce' },
 
-  // 손질된 재료 · 조미료 · 양념
   { id: 'mincedgarlic', name: '다진 마늘', emoji: '🧄', cat: 'prepped' },
   { id: 'slicedgarlic', name: '편 마늘', emoji: '🧄', cat: 'prepped' },
   { id: 'mincedginger', name: '다진 생강', emoji: '🫚', cat: 'prepped' },
@@ -265,8 +246,6 @@ const INGREDIENTS = [
   { id: 'salsa', name: '살사 소스', emoji: '🍅', cat: 'sauce' },
 ];
 
-// 항상 집에 있다고 보는 것. 드롭다운에 나오지 않고, 선택하지 않아도 레시피 추천에 쓰임
-// (기본 양념을 여기서 빼고 INGREDIENTS로 옮기면 다시 직접 선택하는 재료가 됨)
 const ALWAYS = {
   water: { id: 'water', name: '물', emoji: '💧' },
   salt: { id: 'salt', name: '소금', emoji: '🧂' },
@@ -283,7 +262,6 @@ const CUISINES = [
   { id: 'japanese', name: '일식' },
 ];
 
-// level: 1 쉬움 · 2 보통 · 3 어려움
 const RECIPES = [
   /* ===================== 한식 ===================== */
   {

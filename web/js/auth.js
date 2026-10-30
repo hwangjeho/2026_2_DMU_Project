@@ -1,15 +1,7 @@
-// 로그인 · 회원가입 · 프로필 완성
-// - 로그인: 아이디 또는 이메일 + 비밀번호
-// - 회원가입: 이름, 닉네임, 아이디, 이메일, 비밀번호, 비밀번호 확인, 필수 동의(만 14세 이상, 개인정보 수집 · 이용)
-// - 프로필 완성: 예전에 이메일만으로 가입해 프로필이 없는 회원에게 이름 · 닉네임 · 아이디를 받음
-// 형식 규칙은 supabase/schema.sql의 profiles 제약과 같게 유지합니다. (화면 검사 + DB 검사 두 번)
-// 비밀번호 규칙은 Supabase 대시보드(Authentication → Providers → Email)에서도 같이 걸어 두세요.
-
 const RESERVED = ['admin', 'administrator', 'root', 'system', 'support', 'help', 'master', 'manager', 'operator',
   'staff', 'official', 'null', 'undefined', 'test', '운영자', '관리자', '운영진', '공식', '냉장고퍼먹기'];
 const isReserved = (v) => RESERVED.includes(v.trim().toLowerCase());
 
-// 칸마다 [검사 함수, 안내 문구]. 검사 함수는 문제가 있으면 오류 문구, 없으면 ''
 const RULES = {
   fullName: {
     help: '실명 2~20자 (한글 또는 영문)',
@@ -40,7 +32,6 @@ const RULES = {
   },
 };
 
-// 비밀번호 조건 (화면에 체크리스트로 보여줌)
 function passwordChecks(pw, { username = '', email = '' } = {}) {
   const local = email.split('@')[0].toLowerCase();
   const lower = pw.toLowerCase();
@@ -66,7 +57,6 @@ const MODES = {
   account: { title: '내 정보', submit: '탈퇴하기', switch: '' },
 };
 
-// 내 정보 + 회원 탈퇴 (탈퇴는 펼쳐야 보이고, 비밀번호 + 확인 체크가 있어야 진행)
 function accountHTML(message) {
   const p = Store.profile;
   const row = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
@@ -172,7 +162,6 @@ function renderPwRules() {
 }
 
 /* ================= 검사 ================= */
-// 칸 하나의 오류 문구 ('' = 통과)
 function fieldError(name) {
   const v = name === 'password' || name === 'password2' ? val(name) : val(name).trim();
   if (RULES[name]) {
@@ -195,7 +184,6 @@ function fieldError(name) {
   return '';
 }
 
-// 칸 아래 문구: 오류면 빨간 글씨, 통과하면 원래 안내 (중복 확인 결과가 있으면 그것)
 function showField(name, okText = '') {
   const box = authForm.querySelector(`[data-field="${name}"]`);
   if (!box) return '';
@@ -210,7 +198,6 @@ function showField(name, okText = '') {
   return err;
 }
 
-// 아이디 · 닉네임 중복 확인 (칸을 벗어날 때)
 async function checkTaken(name) {
   const v = val(name).trim();
   if (fieldError(name) || !v) return showField(name);
@@ -235,7 +222,6 @@ authForm.addEventListener('input', (e) => {
   if (!name) return;
   $('#auth-msg').textContent = '';
   if (name === 'username') {
-    // 아이디는 소문자로 (대문자를 치면 바로 바꿔 줌)
     const pos = e.target.selectionStart;
     e.target.value = e.target.value.toLowerCase();
     e.target.setSelectionRange(pos, pos);
@@ -291,7 +277,6 @@ authForm.addEventListener('submit', async (e) => {
   const msg = $('#auth-msg');
   const fields = FIELDS[auth.mode];
   fields.forEach((f) => auth.touched.add(f));
-  // 모든 칸의 오류를 한 번에 보여주고, 첫 번째 칸으로 이동
   const bad = fields.filter((f) => showField(f));
   const first = bad[0];
   if (first) {
@@ -311,7 +296,6 @@ authForm.addEventListener('submit', async (e) => {
       authForm.querySelector('.consent-all input').focus();
       return;
     }
-    // 제출 직전에 아이디 · 닉네임 중복 한 번 더
     const res = await Store.checkAvailable({ username: val('username').trim().toLowerCase(), nickname: val('nickname').trim() });
     if (res) {
       if (res.username === false) auth.taken.username = val('username').trim().toLowerCase();
@@ -353,7 +337,7 @@ authForm.addEventListener('submit', async (e) => {
       await Store.deleteAccount(val('password'), { clearLocal: authForm.querySelector('[name="clearLocal"]').checked });
       authDialog.close();
       toast('탈퇴가 끝났어요. 그동안 이용해 주셔서 고마워요.');
-      setTimeout(() => location.reload(), 2000); // 화면에 남은 기록까지 깨끗하게
+      setTimeout(() => location.reload(), 2000);
     } else {
       await Store.completeProfile({
         username: val('username').trim().toLowerCase(),
@@ -376,8 +360,6 @@ authDialog.addEventListener('click', (e) => {
   if (e.target === authDialog || e.target.closest('[data-close]')) authDialog.close();
 });
 
-// 예전에 이메일만으로 가입한 회원: 로그인하면 한 번 프로필을 채워 달라고 안내
-// 상단 바의 닉네임을 누르면 내 정보, 로그아웃하면 내 정보 창을 닫음
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-action="account"]') && Store.user) openAuth('', 'account');
 });

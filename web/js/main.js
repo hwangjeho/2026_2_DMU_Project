@@ -1,13 +1,8 @@
-// 냉장고 퍼먹기: 재료 선택 → 요리 추천(필터) → 레시피(인분 · 칼로리 · 공유) → 요리 모드 → 즐겨찾기
-// data.js(재료·요리), recipe-core.js(계량·칼로리·아이콘), store.js(로그인·즐겨찾기·사용자 레시피)를 사용합니다.
-// 사용자 레시피(id가 'u:'로 시작)도 같은 레시피 팝업 · 요리 모드 · 즐겨찾기를 씁니다. 목록 · 작성 폼은 community.js
-
-const ALMOST_LIMIT = 2; // 필수 재료가 이 개수 이하로 부족하면 "조금만 더" 목록에 표시
+const ALMOST_LIMIT = 2;
 const MAX_SERVINGS = 10;
 const LS = { selected: 'fridge:selected', servings: 'fridge:servings' };
-const QUICK_START = ['egg', 'rice', 'kimchi', 'ramen', 'tofu', 'onion']; // 빈 화면의 "자주 있는 재료"
+const QUICK_START = ['egg', 'rice', 'kimchi', 'ramen', 'tofu', 'onion'];
 
-// 결과 필터 (여러 개를 고르면 모두 만족하는 요리만)
 const FILTERS = [
   { id: 'quick', label: '10분 컷', icon: 'timer', test: (r) => r.time <= 10 },
   { id: 'easy', label: '쉬움', icon: 'thumbs-up', test: (r) => r.level === 1 },
@@ -23,10 +18,10 @@ const state = {
   filters: new Set(),
   activeCat: CATEGORIES[0].id,
   view: 'search',
-  favorites: new Map(), // recipe_id → 즐겨찾기 행
-  favStatus: 'idle', // idle | loading | error
-  dialog: null, // 열려 있는 레시피 { id, servings }
-  userRecipes: new Map(), // 'u:…' → 불러온 사용자 레시피
+  favorites: new Map(),
+  favStatus: 'idle',
+  dialog: null,
+  userRecipes: new Map(),
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -44,9 +39,7 @@ function load(key, fallback) {
 function save(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* 저장 실패해도 동작에는 문제 없음 */
-  }
+  } catch {}
 }
 
 function clampServings(n) {
@@ -62,12 +55,10 @@ function toast(message) {
   toastTimer = setTimeout(() => (el.hidden = true), 2600);
 }
 
-// 기본 레시피 또는 불러온 사용자 레시피
 function getRecipe(id) {
   return RECIPE[id] || state.userRecipes.get(id);
 }
 
-// 사용자 레시피 행들을 기억해 두고 레시피 객체로 돌려줌
 function rememberUserRecipes(rows) {
   return rows.map((row) => {
     const r = userRecipeFromRow(row);
@@ -77,27 +68,21 @@ function rememberUserRecipes(rows) {
 }
 
 function isMine(r) {
-  return Boolean(r?.user && Store.user && r.ownerId === Store.user.id); // 데모 모드는 user.id가 'demo'
+  return Boolean(r?.user && Store.user && r.ownerId === Store.user.id);
 }
 
-// AI 셰프 레시피(id 'ai:…')도 r.user가 true라 사용자 레시피처럼 다루고, r.ai로 구분해 공유 · 즐겨찾기 · 추천 · 후기는 숨김
-
-// 1인분 칼로리. 사용자 레시피는 작성자가 적은 값(없으면 null)
 function recipeKcal(r) {
   return r.user ? r.kcal : kcalPerServing(r, has);
 }
 
-// 가진 재료에 맞춘 이름 · 조리 순서 · 팁
 function adapted(r) {
   return adaptRecipe(r, has);
 }
 
-// 레시피의 재료 한 줄을 가졌는지: 내 냉장고 + (AI 레시피면) AI 셰프에게 준 재료
 function owns(r, l) {
   return has(l.id) || Boolean(r?.given && (r.given.has(l.id) || r.given.has(lineName(l))));
 }
 
-// 가진 재료인지 (물 · 기본 양념처럼 항상 있다고 보는 재료 포함)
 function has(id) {
   return Boolean(ALWAYS[id]) || state.selected.has(id);
 }
@@ -110,7 +95,6 @@ function matchRecipes() {
   for (const recipe of RECIPES) {
     const required = recipe.lines.filter((l) => !l.opt && !ALWAYS[l.id]);
     const missing = required.filter((l) => !has(l.id)).map((l) => l.id);
-    // 기본 양념만으로 걸리는 요리는 빼기 위해, 직접 고른 재료가 하나 이상 쓰여야 함
     const used = required.filter((l) => state.selected.has(l.id)).length;
     const extra = recipe.lines.filter((l) => l.opt && state.selected.has(l.id)).length;
     if (!used) continue;
@@ -201,7 +185,6 @@ dd.items.addEventListener('change', (e) => {
   if (e.target.checked) state.selected.add(e.target.value);
   else state.selected.delete(e.target.value);
   onSelectionChange();
-  // 목록을 다시 그린 뒤, 방금 누른 타일에만 담기/빼기 연출을 준다
   const tile = dd.items.querySelector(`.ing-tile[data-id="${e.target.value}"]`);
   if (tile) {
     tile.classList.add(e.target.checked ? 'pop-in' : 'pop-out');
@@ -223,8 +206,6 @@ $('#dd-done').addEventListener('click', () => {
   dd.trigger.focus();
 });
 
-// 바깥 클릭 / Esc 로 닫기
-// (클릭 처리 중 목록을 다시 그리면 e.target이 화면에서 빠지므로 composedPath로 확인)
 document.addEventListener('click', (e) => {
   if (!dd.panel.hidden && !e.composedPath().includes($('#dropdown'))) openDropdown(false);
 });
@@ -244,7 +225,7 @@ function onSelectionChange() {
   if (typeof Kitchen !== 'undefined') Kitchen.onSelection();
 }
 
-let shownTags = null; // 직전에 그린 태그 (새로 담긴 재료만 등장 연출을 주기 위해)
+let shownTags = null;
 function renderSelected() {
   const ids = INGREDIENTS.filter((i) => state.selected.has(i.id));
   $('#dd-count').textContent = ids.length;
@@ -303,7 +284,6 @@ function renderResults() {
     : '<li class="none">해당하는 요리가 없어요.</li>';
 }
 
-// 사진이 있으면 사진, 없으면 요리 종류 아이콘
 function tileHTML(recipe) {
   const src = photoUrl(recipe);
   return src
@@ -311,7 +291,6 @@ function tileHTML(recipe) {
     : `<span class="tile">${icon(dishIcon(recipe))}</span>`;
 }
 
-// 추천 수 (community.js가 불러온 뒤에만 보임)
 function likeBadge(id) {
   const n = typeof Community !== 'undefined' ? Community.likes(id) : 0;
   return n ? `<span class="card-likes" aria-label="추천 ${n}개">${icon('thumbs-up')}${n}</span>` : '';
@@ -364,8 +343,6 @@ function openRecipe(id, servings = state.servings) {
   if (!recipeDialog.open) recipeDialog.showModal();
 }
 
-// 재료 한 줄 (팝업용: 내가 가진 재료인지 표시)
-// 사용자 레시피에서 목록에 없는 이름으로 쓴 재료는 있는지 알 수 없으므로 점으로 표시
 function ingHTML(l, servings, r) {
   const [cls, mark, label] = ALWAYS[l.id]
     ? ['basic', '기본', '기본 재료']
@@ -380,10 +357,9 @@ function ingHTML(l, servings, r) {
     </li>`;
 }
 
-// 재료비: 필수 재료 + 가진 선택 재료를 쓰는 만큼. 재료별 금액은 펼쳐서 보기
 function costHTML(r, servings) {
   const c = recipeCost(r, servings, (l) => !l.opt || owns(r, l));
-  if (!c.lines.some((x) => x.cost > 0)) return ''; // 값을 매길 수 있는 재료가 하나도 없으면 숨김
+  if (!c.lines.some((x) => x.cost > 0)) return '';
   const date = c.date ? `${Number(c.date.slice(5, 7))}월 ${Number(c.date.slice(8, 10))}일` : '';
   const isLive = (l) => Boolean(LIVE_PRICE[l.id ?? ING_BY_NAME[l.name]]);
   return `
@@ -415,8 +391,6 @@ function kcalHTML(per, servings) {
       </div>
     </section>`;
 }
-
-// 계량 도움말 MEASURE_HELP는 recipe-core.js에 있음
 
 function renderRecipe() {
   const { id, servings } = state.dialog;
@@ -504,7 +478,6 @@ function renderRecipe() {
   if (!r.ai && typeof Community !== 'undefined') Community.mountRecipe(id);
 }
 
-// 내 재료에 맞춰 바뀌었음을 알려주는 줄
 function adaptNoteHTML(r) {
   const opt = r.lines.filter((l) => l.opt && l.id && !ALWAYS[l.id]);
   const used = opt.filter((l) => has(l.id)).map((l) => info(l.id).name);
@@ -525,7 +498,6 @@ recipeDialog.addEventListener('click', (e) => {
 recipeDialog.addEventListener('close', () => (state.dialog = null));
 
 /* ================= 공유 ================= */
-// 기본 레시피는 미리 만든 /recipe/<id> 페이지, 사용자 레시피는 /?u=<uuid> (앱에서 바로 열림)
 async function shareRecipe(id) {
   const r = getRecipe(id);
   if (location.protocol === 'file:') {
@@ -541,7 +513,7 @@ async function shareRecipe(id) {
       await navigator.share(data);
       return;
     } catch (err) {
-      if (err.name === 'AbortError') return; // 사용자가 공유 창을 닫음
+      if (err.name === 'AbortError') return;
     }
   }
   try {
@@ -556,7 +528,7 @@ async function shareRecipe(id) {
 const cook = {
   dialog: $('#cook-dialog'),
   step: 0,
-  timer: null, // { end, total, interval }
+  timer: null,
   wakeLock: null,
   audio: null,
 };
@@ -622,19 +594,17 @@ async function requestWakeLock() {
       renderWake();
     });
   } catch {
-    cook.wakeLock = null; // 지원하지 않거나 배터리 절약 모드
+    cook.wakeLock = null;
   }
   renderWake();
 }
 
-// 다른 앱에 다녀오면 화면 꺼짐 방지가 풀리므로 다시 요청
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && cook.dialog.open) requestWakeLock();
 });
 
 function startTimer(sec) {
   stopTimer();
-  // 알람 소리는 사용자가 누른 순간에 오디오를 열어둬야 나중에 재생됨
   try {
     cook.audio ||= new (window.AudioContext || window.webkitAudioContext)();
     cook.audio.resume();
@@ -729,7 +699,6 @@ async function refreshFavorites() {
   }
   try {
     const list = Store.user ? await Store.listFavorites() : [];
-    // 즐겨찾기한 사용자 레시피 중 아직 안 불러온 것 (지워진 레시피는 "더 이상 제공되지 않아요"로 표시)
     const need = list.map((f) => f.recipe_id).filter((id) => id.startsWith('u:') && !state.userRecipes.has(id)).map((id) => id.slice(2));
     if (need.length) rememberUserRecipes(await Store.getUserRecipes(need));
     state.favorites = new Map(list.map((f) => [f.recipe_id, f]));
@@ -848,7 +817,6 @@ function renderFavorites() {
 }
 
 /* ================= 로그인 ================= */
-// 로그인 · 회원가입 폼(openAuth)은 auth.js. 여기서는 상단 바의 로그인 상태만 그림
 function renderAuthArea() {
   const area = $('#auth-area');
   if (Store.isDemo) {
@@ -957,11 +925,9 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-// 레시피 페이지에서 넘어온 링크: /?recipe=kimchi-fried-rice&servings=2&cook=1
 function openFromLink() {
   const params = new URLSearchParams(location.search);
 
-  // 재료별 페이지의 "○○ 넣고 냉장고 털기" (/?add=egg,kimchi): 재료를 담고 결과로 이동
   const add = (params.get('add') || '').split(',').filter((x) => ING[x]);
   if (add.length) {
     add.forEach((x) => state.selected.add(x));
@@ -973,7 +939,6 @@ function openFromLink() {
     $('.results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // 레시피 · 재료 페이지 상단 메뉴: /?view=favorites, /?login=1 (모두의 레시피 · 내 부엌은 community.js · kitchen.js가 처리)
   if (params.get('view') === 'favorites') setView('favorites');
   const authParam = ['login', 'account'].find((k) => params.get(k) === '1');
   if (authParam) {
@@ -1005,7 +970,6 @@ async function start() {
     toast('로그인 정보를 확인하지 못했어요.');
   }
   renderAuthArea();
-  // 오늘 재료 시세 (없으면 기준 가격 그대로)
   Store.listPrices().then((rows) => {
     applyLivePrices(rows);
     if (state.dialog) renderRecipe();

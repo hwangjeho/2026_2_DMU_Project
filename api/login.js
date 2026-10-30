@@ -1,14 +1,3 @@
-// 아이디로 로그인: POST /api/login { username, password } → { access_token, refresh_token }
-// 아이디로 이메일을 찾는 일은 서버에서만 합니다. (브라우저에 다른 사람의 이메일이 드러나지 않게)
-// 1) secret key로 public.login_email(아이디) 호출 → 이메일
-// 2) 그 이메일 + 비밀번호로 Supabase 로그인 → 세션을 브라우저에 돌려주고, 브라우저가 setSession
-// 이메일로 로그인할 때는 이 함수를 거치지 않고 브라우저가 바로 Supabase에 로그인합니다.
-//
-// 환경변수 (.env / Vercel)
-//   SUPABASE_URL              https://xxxx.supabase.co
-//   SUPABASE_PUBLISHABLE_KEY  sb_publishable_... (예전 anon key도 됨)
-//   SUPABASE_SECRET_KEY       sb_secret_... (예전 service_role key도 됨) ← 절대 브라우저 코드에 넣지 말 것
-
 const URL_ = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const PUBLISHABLE = process.env.SUPABASE_PUBLISHABLE_KEY || '';
 const SECRET = process.env.SUPABASE_SECRET_KEY || '';
@@ -16,7 +5,6 @@ const SECRET = process.env.SUPABASE_SECRET_KEY || '';
 const USERNAME = /^[a-z][a-z0-9_]{3,15}$/;
 const WRONG = '아이디 또는 비밀번호가 맞지 않아요.';
 
-// 비밀번호 대입을 막기 위한 요청 제한: IP당 5분에 10번 (서버 인스턴스 메모리)
 const RATE = { windowMs: 5 * 60_000, max: 10 };
 const hits = new Map();
 function limited(ip) {
@@ -28,7 +16,6 @@ function limited(ip) {
   return list.length > RATE.max;
 }
 
-// 새 secret key(sb_secret_…)는 apikey 헤더만, 예전 service_role(JWT)은 Authorization도 필요
 function adminHeaders() {
   const h = { apikey: SECRET, 'content-type': 'application/json' };
   if (SECRET.startsWith('eyJ')) h.authorization = `Bearer ${SECRET}`;
@@ -76,7 +63,6 @@ module.exports = async function handler(req, res) {
       return send(res, 502, { error: '로그인 서버에 문제가 있어요. 이메일로 로그인해 주세요.' });
     }
     const email = await lookup.json();
-    // 없는 아이디도 같은 문구로 (어떤 아이디가 있는지 알 수 없게)
     if (!email || typeof email !== 'string') return send(res, 400, { error: WRONG });
 
     const token = await fetch(`${URL_}/auth/v1/token?grant_type=password`, {

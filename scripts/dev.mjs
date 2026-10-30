@@ -1,7 +1,3 @@
-// 로컬 개발 서버: `npm run dev` → http://localhost:3000
-// web/ 폴더를 Vercel과 같은 방식(cleanUrls)으로 보여주고, /api/chef(AI 셰프)를 실행합니다.
-// .env 파일의 GEMINI_API_KEY 등을 읽어 씁니다. (.env는 git에 올라가지 않음)
-
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -18,7 +14,6 @@ try {
   console.warn('.env 파일이 없어요. AI 셰프를 쓰려면 .env에 GEMINI_API_KEY를 넣어 주세요.');
 }
 
-// .env를 읽은 뒤에 불러와야 GEMINI_MODEL이 반영됨
 const chef = createRequire(import.meta.url)('../api/chef.js');
 const API = { '/api/chef': chef, '/api/login': createRequire(import.meta.url)('../api/login.js'), '/api/prices': createRequire(import.meta.url)('../api/prices.js'), '/api/delete-account': createRequire(import.meta.url)('../api/delete-account.js'), '/api/admin': createRequire(import.meta.url)('../api/admin.js') };
 
@@ -40,7 +35,6 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
-// /recipes → recipes.html, /recipe/abc → recipe/abc.html, / → index.html
 function resolveFile(urlPath) {
   const safe = path.normalize(decodeURIComponent(urlPath)).replace(/^([/\\])+/, '');
   const base = path.join(WEB, safe);
@@ -68,7 +62,6 @@ function readBody(req) {
 }
 
 http.createServer(async (req, res) => {
-  // vercel.json의 보안 헤더와 같게 (HSTS는 https에서만 의미가 있어 뺌)
   for (const h of SECURITY_HEADERS) if (h.key !== 'Strict-Transport-Security') res.setHeader(h.key, h.value);
   const { pathname } = new URL(req.url, `http://${req.headers.host}`);
 

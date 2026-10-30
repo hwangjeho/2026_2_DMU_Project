@@ -113,7 +113,7 @@
         </section>
       </section>
 
-      <!-- ============ AI 셰프 (재료를 고르거나 적으면 Gemini가 레시피를 만듦) ============ -->
+      <!-- ============ AI 셰프 ============ -->
       <section id="ai-chef" class="wrap ai-chef" aria-labelledby="ai-title">
         <div class="ai-panel">
           <header class="ai-head">
@@ -193,7 +193,7 @@
       <div id="fav-list"></div>
     </section>
 
-    <!-- ============ 내 부엌 (요리 도장판 · 장보기 · 이번 주 식단, 이 브라우저에 저장) ============ -->
+    <!-- ============ 내 부엌 ============ -->
     <section id="view-kitchen" class="wrap page-section" aria-labelledby="kt-title" hidden>
       <div class="page-head">
         <div>
@@ -208,7 +208,7 @@
       <section id="kt-plan" class="panel" aria-labelledby="plan-title"></section>
     </section>
 
-    <!-- ============ 모두의 레시피 (사용자 레시피, 기본 레시피와 따로) ============ -->
+    <!-- ============ 모두의 레시피 ============ -->
     <section id="view-community" class="wrap page-section" aria-labelledby="cm-title" hidden>
       <div class="page-head">
         <div>
@@ -269,7 +269,6 @@
     </div>
   </footer>
 
-  <!-- 레시피 상세 -->
   <dialog id="recipe-dialog" aria-labelledby="recipe-title">
     <div class="dialog-inner">
       <button type="button" class="btn-icon dialog-close" data-close aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>
@@ -277,7 +276,6 @@
     </div>
   </dialog>
 
-  <!-- 레시피 만들기 / 고치기 -->
   <dialog id="editor-dialog" class="editor-dialog" aria-labelledby="editor-title">
     <form id="editor-form" class="editor" novalidate>
       <header class="editor-head">
@@ -380,13 +378,10 @@
     </form>
   </dialog>
 
-  <!-- 로그인 / 회원가입 -->
   <dialog id="auth-dialog" aria-labelledby="auth-title">
-    <!-- 내용은 js/auth.js가 로그인 · 회원가입 · 프로필 완성에 맞춰 그림 -->
     <form id="auth-form" class="dialog-inner auth-form" novalidate>    </form>
   </dialog>
 
-  <!-- 요리 모드 (전체 화면) -->
   <dialog id="cook-dialog" class="cook-dialog" aria-label="요리 모드">
     <div class="cook-inner">
       <div id="cook-body"></div>
@@ -398,7 +393,6 @@
     </div>
   </dialog>
 
-  <!-- 오늘 뭐 먹지? (랜덤 뽑기) -->
   <dialog id="pick-dialog" class="pick-dialog" aria-labelledby="pick-title">
     <div class="dialog-inner">
       <button type="button" class="btn-icon dialog-close" data-close aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>
@@ -407,7 +401,6 @@
     </div>
   </dialog>
 
-  <!-- 결과 이미지 공유 -->
   <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
     <div class="dialog-inner">
       <button type="button" class="btn-icon dialog-close" data-close aria-label="닫기"><i class="ph ph-x" aria-hidden="true"></i></button>

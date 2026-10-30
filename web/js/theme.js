@@ -1,10 +1,5 @@
-// 테마: 시스템 설정 + 기본 · 토마토 · 블루베리 · 흑임자 (각각 라이트/다크). 모두 지면 디자인(css/editorial.css)에 맞춘 색
-// <head>에서 바로 실행해 첫 화면부터 저장된 테마로 그립니다. (깜빡임 방지)
-// 색 값은 css/editorial.css의 :root[data-theme="…"] 블록에 있고, 여기 bg/accent는 메뉴 미리보기용입니다.
-
 (() => {
   const KEY = 'fridge:theme';
-  // id는 저장값이라 바꾸지 않음 (예전부터 있던 tomato=라이트, blueberry·sesame=다크)
   const THEMES = [
     { id: 'system', name: '시스템 설정', bg: '#f8f7f4', accent: '#1a1c18' },
     { id: 'light', group: '기본', mode: '라이트', bg: '#f8f7f4', accent: '#3b4a3f' },
@@ -24,15 +19,12 @@
   try {
     const saved = localStorage.getItem(KEY);
     if (byId[saved]) current = saved;
-  } catch {
-    /* 저장소를 못 쓰면 시스템 설정 */
-  }
+  } catch {}
 
   function apply(id) {
     current = id;
     if (id === 'system') root.removeAttribute('data-theme');
     else root.dataset.theme = id;
-    // 모바일 브라우저 주소창 색
     const shown = id === 'system' ? byId[systemDark.matches ? 'dark' : 'light'] : byId[id];
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', shown.bg);
   }
@@ -41,9 +33,7 @@
     apply(id);
     try {
       localStorage.setItem(KEY, id);
-    } catch {
-      /* 이번 방문 동안만 적용 */
-    }
+    } catch {}
     render();
   }
 
@@ -64,7 +54,6 @@
       </button>`;
   }
 
-  // 시스템 설정 한 줄 + 맛별로 [라이트] [다크] 한 줄씩
   function render() {
     if (!menu) return;
     const groups = [...new Set(THEMES.filter((t) => t.group).map((t) => t.group))];
@@ -100,7 +89,6 @@
       btn.focus();
     });
 
-    // 키보드: ↑↓ ←→로 이동, Esc로 닫기
     menu.addEventListener('keydown', (e) => {
       const opts = [...menu.querySelectorAll('.theme-option')];
       const i = opts.indexOf(document.activeElement);

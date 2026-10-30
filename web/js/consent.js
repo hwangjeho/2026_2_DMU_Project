@@ -1,8 +1,3 @@
-// 쿠키 · 저장소 동의 배너
-// <head>에서 바로 실행: 방문 통계(Vercel Web Analytics)는 "모두 허용"을 고른 경우에만 불러옵니다.
-// 로그인 · 테마 · 고른 재료처럼 서비스에 꼭 필요한 저장은 동의와 관계없이 씁니다. (/cookies 참고)
-// 고른 값은 localStorage 'fridge:consent' = { v: 'all' | 'essential', at: ISO 시각 }
-
 (() => {
   const KEY = 'fridge:consent';
   const deployed = !/^(localhost|127\.|\[::1\])/.test(location.hostname) && location.protocol !== 'file:';
@@ -38,11 +33,8 @@
   function choose(v) {
     try {
       localStorage.setItem(KEY, JSON.stringify({ v, at: new Date().toISOString() }));
-    } catch {
-      /* 저장소를 못 쓰면 이번 방문 동안만 */
-    }
+    } catch {}
     if (v === 'all') loadAnalytics();
-    // 이미 불러온 통계는 새로고침해야 멈춤 (필수만으로 바꾼 경우)
     else if (analyticsOn) location.reload();
     hide();
   }
@@ -71,7 +63,6 @@
 
   function mount() {
     if (!read()) show();
-    // 바닥글의 "쿠키 설정"으로 다시 열기
     document.addEventListener('click', (e) => {
       if (!e.target.closest('[data-action="cookie-settings"]')) return;
       e.preventDefault();

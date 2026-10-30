@@ -1,6 +1,3 @@
-// 관리자 페이지: 대시보드 · 회원 · 모두의 레시피 · 후기
-// 데이터는 모두 서버(/api/admin)가 관리자인지 확인한 뒤에만 돌려줍니다. 이 파일은 그리기만 해요.
-
 (() => {
   const $ = (s) => document.querySelector(s);
   const configured = Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY && window.supabase);
@@ -38,7 +35,6 @@
     toastTimer = setTimeout(() => (el.hidden = true), 2600);
   }
 
-  // 되돌릴 수 없는 작업은 한 번 더 확인 → true / false
   function confirmAction({ title, body, ok }) {
     const dlg = $('#confirm-dialog');
     $('#confirm-title').textContent = title;
@@ -95,7 +91,7 @@
       $('#admin-nav').hidden = false;
       showTab(st.tab, dash);
     } catch (err) {
-      if (err.status === 403) return showGate(`${user.email} 계정은 관리자가 아니에요. supabase/schema.sql의 "관리자 지정" 안내대로 등록해 주세요.`, { login: false });
+      if (err.status === 403) return showGate(`${user.email} 계정은 관리자가 아니에요. README의 "관리자 페이지" 안내대로 등록해 주세요.`, { login: false });
       if (err.status === 401) return showGate(err.message);
       showGate(err.message, { login: false });
     }
@@ -183,7 +179,6 @@
     return `<div class="kpi"><dt>${label}</dt><dd>${num(value)}</dd>${note ? `<p class="kpi-note">${note}</p>` : ''}</div>`;
   }
 
-  // 단일 계열 막대: 막대에 올리거나 초점을 주면 그날 수치. 표로 보기도 함께
   function barChart({ title, unit, days, values }) {
     const max = Math.max(1, ...values);
     const total = values.reduce((a, b) => a + b, 0);

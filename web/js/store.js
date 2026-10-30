@@ -1,17 +1,13 @@
-// 데이터 계층: 로그인 + 즐겨찾기 + 사용자 레시피 + 추천 · 후기
-// CONFIG가 채워져 있으면 Supabase, 비어 있으면 데모 모드(localStorage)를 사용합니다.
-// 화면 코드(main.js)는 Store의 함수만 호출합니다.
-
 const Store = (() => {
   const configured = Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY && window.supabase);
   const sb = configured ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY) : null;
   const DEMO_KEY = 'fridge:favorites';
   const listeners = [];
   let user = null;
-  let profile = null; // { username, nickname, full_name } (없으면 null)
-  let profileState = 'none'; // ok | missing(가입은 했지만 프로필 없음) | unavailable(테이블 없음) | none
+  let profile = null;
+  let profileState = 'none';
   let markReady;
-  const ready = new Promise((resolve) => (markReady = resolve)); // init()이 끝나면 풀림 (실패해도)
+  const ready = new Promise((resolve) => (markReady = resolve));
 
   function demoRead() {
     try {
@@ -29,7 +25,6 @@ const Store = (() => {
     }
   }
 
-  // 사용자 레시피: 데모 모드에서는 이 브라우저에만 저장
   const DEMO_RECIPES_KEY = 'fridge:user-recipes';
   const RECIPE_COLUMNS = 'id, user_id, author_name, name, cuisine, minutes, level, tools, base_servings, kcal, items, steps, tip, created_at, updated_at';
 
@@ -49,7 +44,6 @@ const Store = (() => {
     }
   }
 
-  // Supabase 오류 메시지를 한국어로
   function friendly(error) {
     const msg = error?.message || String(error);
     if (/Invalid login credentials/i.test(msg)) return '아이디(이메일) 또는 비밀번호가 맞지 않아요.';
@@ -77,7 +71,6 @@ const Store = (() => {
     return data;
   }
 
-  // 추천 · 후기 읽기: 테이블이 아직 없으면 null (기능을 숨기기 위해), 그 밖의 오류는 그대로
   async function social(promise) {
     const { data, error } = await promise;
     if (!error) return data;
@@ -85,7 +78,6 @@ const Store = (() => {
     throw new Error(friendly(error));
   }
 
-  // 쓰기용: 성공하면 true, 테이블이 아직 없으면 null, 그 밖의 오류는 그대로
   async function saved(promise) {
     const { error } = await promise;
     if (!error) return true;
@@ -93,7 +85,6 @@ const Store = (() => {
     throw new Error(friendly(error));
   }
 
-  // 데모 모드용 추천 · 후기 (이 브라우저에만)
   const DAY = 24 * 60 * 60 * 1000;
   const PHOTO_BUCKET = 'review-photos';
   const DEMO_LIKES_KEY = 'fridge:likes';
@@ -127,7 +118,6 @@ const Store = (() => {
     });
   }
 
-  // 로그인한 사람의 프로필. 테이블이 아직 없으면 unavailable (회원가입 확장 기능만 꺼짐)
   async function loadProfile() {
     profile = null;
     profileState = 'none';
@@ -177,7 +167,6 @@ const Store = (() => {
         const next = session?.user ?? null;
         if (next?.id === user?.id) return;
         user = next;
-        // 이 콜백 안에서 바로 Supabase를 부르면 멈출 수 있어 한 박자 뒤에 (supabase-js 안내)
         setTimeout(async () => {
           await loadProfile();
           listeners.forEach((fn) => fn(user));
@@ -190,7 +179,6 @@ const Store = (() => {
       listeners.push(fn);
     },
 
-    // 아이디 또는 이메일로 로그인. 아이디는 서버(/api/login)가 이메일로 바꿔 로그인한 뒤 세션만 돌려줌
     async signIn(identifier, password) {
       const id = identifier.trim();
       if (id.includes('@')) {
@@ -208,8 +196,6 @@ const Store = (() => {
       await call(sb.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }));
     },
 
-    // 회원가입. 이름 · 닉네임 · 아이디는 가입 정보에 실어 보내고, DB 트리거가 profiles에 저장
-    // 반환값: 바로 로그인됐으면 true, 메일 인증이 필요하면 false
     async signUp({ email, password, username, nickname, fullName }) {
       const data = await call(sb.auth.signUp({
         email,
@@ -222,28 +208,21 @@ const Store = (() => {
       return Boolean(data.session);
     },
 
-    // 오늘 재료 시세 [{ ing_id, won_per_100, item, price_date }]. 6시간 동안 이 브라우저에 저장해 두고 씀
-    // 표가 없거나 실패하면 [] (화면은 기준 가격으로 계산)
     async listPrices() {
       if (!sb) return [];
       const KEY = 'fridge:prices';
       try {
         const c = JSON.parse(localStorage.getItem(KEY) || 'null');
         if (c && Date.now() - c.at < 6 * 3600_000) return c.rows;
-      } catch {
-        /* 저장소를 못 쓰면 매번 불러옴 */
-      }
+      } catch {}
       const { data, error } = await sb.from('ingredient_prices').select('ing_id, won_per_100, item, price_date');
       if (error) return [];
       try {
         localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), rows: data }));
-      } catch {
-        /* 무시 */
-      }
+      } catch {}
       return data;
     },
 
-    // 아이디 · 닉네임 중복 확인 → { username: true/false, nickname: true/false }. 확인할 수 없으면 null
     async checkAvailable({ username = null, nickname = null }) {
       if (!sb) return null;
       const { data, error } = await sb.rpc('signup_available', { p_username: username, p_nickname: nickname });
@@ -251,15 +230,12 @@ const Store = (() => {
       return data;
     },
 
-    // 서버 함수에 "누구인지" 알려 줄 로그인 토큰 (없으면 null)
     async accessToken() {
       if (!sb || !user) return null;
       const { data } = await sb.auth.getSession();
       return data.session?.access_token ?? null;
     },
 
-    // 회원 탈퇴: 서버(/api/delete-account)가 비밀번호를 확인한 뒤 사진 · 계정을 지움 (DB 기록은 함께 삭제)
-    // clearLocal이면 이 기기에만 있던 요리 기록 · 장보기 · 식단도 지움
     async deleteAccount(password, { clearLocal = true } = {}) {
       if (!sb || !user) throw new Error('로그인이 필요해요.');
       if (location.protocol === 'file:') throw new Error('회원 탈퇴는 배포된 사이트나 npm run dev에서만 할 수 있어요.');
@@ -273,36 +249,27 @@ const Store = (() => {
       }).catch(() => null);
       const body = res ? await res.json().catch(() => ({})) : {};
       if (!res || !res.ok) throw new Error(body.error || '탈퇴 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      // 계정은 이미 지워졌으니 이 기기의 로그인 정보만 정리
       await sb.auth.signOut({ scope: 'local' }).catch(() => {});
       const keys = ['fridge:nickname', 'fridge:favorites'];
       if (clearLocal) keys.push('fridge:cooklog', 'fridge:shopping', 'fridge:plan');
       else {
-        // 남기기로 했으면 요리 기록을 "비회원 기록"으로 바꿔 둠 (로그아웃 정리 때 지워지지 않게)
         try {
           const log = JSON.parse(localStorage.getItem('fridge:cooklog') || '[]');
           localStorage.setItem('fridge:cooklog', JSON.stringify(log.map(({ u, synced, ...e }) => e)));
-        } catch {
-          /* 무시 */
-        }
+        } catch {}
       }
       keys.forEach((k) => {
         try {
           localStorage.removeItem(k);
-        } catch {
-          /* 무시 */
-        }
+        } catch {}
       });
     },
 
-    // 요리 도장판 기록 (로그인했을 때만). 표가 아직 없으면 null → 화면은 이 브라우저 기록만 씀
-    // [{ id, recipe_id, name, servings, cooked_at }] 최신순
     async listCookLogs() {
       if (!sb || !user) return null;
       return social(sb.from('cook_logs').select('id, recipe_id, name, servings, cooked_at').order('cooked_at', { ascending: false }).limit(1000));
     },
 
-    // entries: [{ id, recipeId, name, servings, at }]. 이미 올린 기록은 건너뜀
     async addCookLogs(entries) {
       if (!sb || !user || !entries.length) return null;
       const rows = entries.map((e) => ({
@@ -321,7 +288,6 @@ const Store = (() => {
       return saved(sb.from('cook_logs').delete().eq('id', id));
     },
 
-    // 프로필이 없는 기존 회원이 직접 채우기
     async completeProfile({ username, nickname, fullName }) {
       await call(sb.from('profiles').insert({ id: user.id, username, nickname, full_name: fullName }));
       await loadProfile();
@@ -332,7 +298,6 @@ const Store = (() => {
       await call(sb.auth.signOut());
     },
 
-    // [{ recipe_id, recipe_name, servings, ingredients, created_at }] 최신순
     async listFavorites() {
       if (!sb) return demoRead();
       if (!user) return [];
@@ -343,7 +308,6 @@ const Store = (() => {
       );
     },
 
-    // 같은 요리를 다시 저장하면 인분·재료만 갱신
     async saveFavorite(fav) {
       if (!sb) {
         const list = demoRead().filter((f) => f.recipe_id !== fav.recipe_id);
@@ -364,9 +328,7 @@ const Store = (() => {
       await call(sb.from('favorites').delete().eq('recipe_id', recipeId));
     },
 
-    /* ---------- 사용자 레시피 (모두의 레시피) ---------- */
-    // 비로그인도 읽을 수 있음. 최신순, offset부터 limit개
-    // ing: 이 재료(재료 id)를 쓰는 레시피만 (챌린지용)
+    /* ---------- 사용자 레시피 ---------- */
     async listUserRecipes({ q = '', cuisine = 'all', mine = false, ing = '', offset = 0, limit = 24 } = {}) {
       const word = q.trim().replace(/[%_\\,()]/g, '');
       if (!sb) {
@@ -382,14 +344,12 @@ const Store = (() => {
       return call(query.order('created_at', { ascending: false }).range(offset, offset + limit - 1));
     },
 
-    // id(uuid) 목록으로 가져오기. 지워진 레시피는 결과에 없음
     async getUserRecipes(ids) {
       if (!ids.length) return [];
       if (!sb) return demoRecipes().filter((r) => ids.includes(r.id));
       return call(sb.from('user_recipes').select(RECIPE_COLUMNS).in('id', ids));
     },
 
-    // id가 있으면 고치고, 없으면 새로 만듦. 저장된 행을 돌려줌
     async saveUserRecipe(fields, id = null) {
       if (!sb) {
         const list = demoRecipes();
@@ -416,10 +376,8 @@ const Store = (() => {
       await call(sb.from('user_recipes').delete().eq('id', id));
     },
 
-    /* ---------- 추천 · 후기 (기본 레시피와 사용자 레시피 모두) ---------- */
-    // supabase/schema.sql의 추천 · 후기 부분을 아직 실행하지 않았으면 읽기 함수는 null을 돌려줌 (화면에서 기능을 숨김)
+    /* ---------- 추천 · 후기 ---------- */
 
-    // { recipe_id: { likes, week_likes } }
     async likeCounts() {
       if (!sb) {
         const counts = {};
@@ -434,7 +392,6 @@ const Store = (() => {
       return rows && Object.fromEntries(rows.map((r) => [r.recipe_id, { likes: r.likes, week_likes: r.week_likes }]));
     },
 
-    // 내가 추천한 recipe_id 목록
     async myLikes() {
       if (!sb) return demoLikes().map((l) => l.recipe_id);
       if (!user) return [];
@@ -454,14 +411,12 @@ const Store = (() => {
         : sb.from('recipe_likes').delete().eq('recipe_id', recipeId).eq('user_id', user.id));
     },
 
-    // 이달의 자취 셰프 (추천을 가장 많이 받은 사람) 또는 null
     async chefOfMonth() {
       if (!sb) return null;
       const rows = await social(sb.from('monthly_chefs').select('author_name, likes, recipes').order('likes', { ascending: false }).limit(1));
       return rows?.[0] || null;
     },
 
-    // 후기 목록 (최신순). 사진은 공개 주소(photo_url)로
     async listReviews(recipeId) {
       if (!sb) return demoReviews().filter((r) => r.recipe_id === recipeId);
       const rows = await social(
@@ -474,7 +429,6 @@ const Store = (() => {
       }));
     },
 
-    // photo: 줄여 둔 이미지 Blob (선택)
     async addReview({ recipe_id, author_name, body, photo }) {
       if (!sb) {
         const photo_url = photo ? await blobToDataUrl(photo) : null;
@@ -491,7 +445,7 @@ const Store = (() => {
       try {
         return await call(sb.from('recipe_reviews').insert({ recipe_id, author_name, body, photo_path, user_id: user.id }).select().single());
       } catch (err) {
-        if (photo_path) sb.storage.from(PHOTO_BUCKET).remove([photo_path]); // 글 저장에 실패하면 올린 사진도 정리
+        if (photo_path) sb.storage.from(PHOTO_BUCKET).remove([photo_path]);
         throw err;
       }
     },

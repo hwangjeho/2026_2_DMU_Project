@@ -1,14 +1,3 @@
-// 레시피별 페이지 생성기: `npm run build`
-// web/js/data.js의 레시피로 아래 파일을 만듭니다. (Vercel은 배포할 때 자동으로 실행)
-//   web/recipe/<id>.html  레시피마다 한 장 (구글 검색 노출 · 카톡 공유 미리보기용)
-//   web/recipes.html      전체 레시피 목록
-//   web/ingredient/<id>.html  재료별 레시피 모음 ("계란 요리"처럼 재료로 검색해 들어오는 입구)
-//   web/sitemap.xml       검색엔진에 제출할 주소 목록
-//   web/rss.xml           레시피 RSS 피드 (네이버 서치어드바이저 · RSS 리더용)
-//   web/robots.txt
-// 사이트 주소는 환경변수 SITE_URL → (Vercel에서 빌드하면) 운영 도메인 → http://localhost:3000 순서로 정합니다.
-// 로컬에서 운영 주소로 만들어 보려면: SITE_URL=https://www.refrirecipe.kr npm run build
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +6,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.join(ROOT, 'web');
 const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 
-// 브라우저용 스크립트(data.js, recipe-core.js)를 그대로 실행해서 같은 계산 함수를 씀
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
   kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, metaHTML,
@@ -39,7 +27,6 @@ const stripTags = (html) => html.replace(/<[^>]+>/g, '');
 const jsonLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
 const recipeUrl = (r) => `${SITE}/recipe/${r.id}`;
 const { icon } = D;
-// 검색엔진 · RSS용 재료 양: "15ml (밥숟가락 1)", 선택 재료는 "50g (1개, 선택)"
 const amountLabel = (l) => {
   const m = D.metricAmount(l, 1);
   const easy = D.amount(l, 1);
@@ -47,7 +34,6 @@ const amountLabel = (l) => {
   return `${easy}${l.opt ? ' (선택)' : ''}`;
 };
 
-// 단계 요약 이름: 첫 문장(괄호 속 양은 빼고) 40자 이내. 예: "1단계: 팬에 식용유를 두르고 중불로 달군다"
 const stepName = (text, i) => {
   const t = text.replace(/\([^)]*\)/g, '').split(/\.(\s|$)/)[0].replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim();
   return `${i + 1}단계: ${t.length > 40 ? `${t.slice(0, 39)}…` : t}`;
@@ -60,7 +46,6 @@ function describe(r) {
     + '종이컵과 밥숟가락으로 쉽게 계량하는 자취생 냉장고 파먹기 레시피예요.';
 }
 
-// 필수 재료가 많이 겹치는 요리 4개 (같은 요리 종류면 가산점)
 function related(r) {
   const mine = new Set(r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id]).map((l) => l.id));
   return D.RECIPES.filter((o) => o.id !== r.id)
@@ -75,7 +60,6 @@ function related(r) {
 }
 
 /* ---------- 재료별 페이지 대상 ---------- */
-// 레시피 3개 이상에 쓰이는 재료만 (양념류는 주재료로 3번 이상 쓰일 때만) — 내용이 빈약한 페이지는 만들지 않음
 const shortName = (ing) => ing.name.replace(/\s*\(.*\)$/, '');
 const withJosa = (word, token) => word + D.josa(word, token);
 const usesOf = (id) => ({
@@ -92,7 +76,6 @@ const ingUrl = (id) => `${SITE}/ingredient/${id}`;
 /* ---------- 공통 틀 ---------- */
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -4 84 86'%3E%3Crect x='-6' y='-4' width='84' height='86' rx='14' fill='%23f8f7f4'/%3E%3Cg fill='%231a1c18'%3E%3Cellipse cx='41.1' cy='5.5' rx='4.6' ry='5.4'/%3E%3Cellipse cx='17.8' cy='15.8' rx='4.6' ry='5.4'/%3E%3Cellipse cx='59' cy='15.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='9.2' cy='23.6' rx='4.6' ry='5.4'/%3E%3Cellipse cx='33.9' cy='27.6' rx='4.6' ry='5.4'/%3E%3Cellipse cx='47.6' cy='30.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='66.2' cy='33' rx='4.6' ry='5.4'/%3E%3Cellipse cx='17.8' cy='36.9' rx='4.6' ry='5.4'/%3E%3Cellipse cx='34.2' cy='41.2' rx='4.6' ry='5.4'/%3E%3Cellipse cx='5' cy='45.6' rx='4.6' ry='5.4'/%3E%3Cellipse cx='55' cy='49.7' rx='4.6' ry='5.4'/%3E%3Cellipse cx='43.4' cy='50.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='24.4' cy='53.3' rx='4.6' ry='5.4'/%3E%3Cellipse cx='10.7' cy='62.8' rx='4.6' ry='5.4'/%3E%3Cellipse cx='52' cy='62.1' rx='4.6' ry='5.4'/%3E%3Cellipse cx='32.2' cy='73' rx='4.6' ry='5.4'/%3E%3C/g%3E%3C/svg%3E";
 
-// 레시피 사진: 파일이 실제로 있을 때만 씀 (없으면 경고하고 아이콘으로)
 const missingPhotos = new Set();
 const photoOf = (r) => {
   const src = D.photoUrl(r);
@@ -143,7 +126,6 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
 </head>`;
 }
 
-// 앱(index.html)과 같은 상단 바. 현재 페이지에 맞는 메뉴를 강조
 function topbar(active) {
   const link = (href, ic, text, key) =>
     `<a class="nav-link ${active === key ? 'active' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}>${icon(ic)}<span class="nav-text">${text}</span></a>`;
@@ -167,7 +149,7 @@ function topbar(active) {
           <div id="theme-menu" class="theme-menu" role="menu" aria-label="테마" hidden></div>
         </div>
         <a id="auth-link" class="btn btn-primary btn-sm" href="/?login=1">${icon('sign-in')}로그인</a>
-        <script>/* 이 브라우저에 로그인 정보가 있으면 "내 정보"로 */ try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) { const a = document.getElementById('auth-link'); a.href = '/?account=1'; a.className = 'btn btn-ghost btn-sm'; a.innerHTML = '<i class="ph ph-user-circle" aria-hidden="true"></i>내 정보'; } } catch {}</script>
+        <script>try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) { const a = document.getElementById('auth-link'); a.href = '/?account=1'; a.className = 'btn btn-ghost btn-sm'; a.innerHTML = '<i class="ph ph-user-circle" aria-hidden="true"></i>내 정보'; } } catch {}</script>
       </div>
     </div>
   </header>`;
@@ -180,7 +162,6 @@ function breadcrumb(crumbs) {
   </nav>`;
 }
 
-// 사이트 공통 꼬리말 (web/index.html의 footer와 같은 내용으로 유지)
 const footer = `
   <footer class="site-footer">
     <div class="wrap footer-grid">
@@ -236,7 +217,6 @@ function recipePage(r) {
   const description = describe(r);
   const rel = related(r);
 
-  // 재료 한 줄. 레시피 페이지에서는 "가진 재료" 정보가 없으므로 기본 재료만 표시
   const row = (l) => {
     const i = r.lines.indexOf(l);
     const basic = Boolean(D.ALWAYS[l.id]);
@@ -249,7 +229,6 @@ function recipePage(r) {
   };
   const required = r.lines.filter((l) => !l.opt);
   const optional = r.lines.filter((l) => l.opt);
-  // 가진 재료에 따라 바뀌는 이름 (예: 스팸 → 스팸 김치볶음밥). 검색어로도 걸리도록 페이지에 적어 둠
   const variants = (r.variants || []).filter((v) => v.name).map((v) => {
     const names = [].concat(v.if).flatMap((c) => c.split('|')).map((id) => shortName(D.info(id)));
     const last = names[names.length - 1];
@@ -272,7 +251,6 @@ function recipePage(r) {
     recipeYield: '1인분',
     nutrition: { '@type': 'NutritionInformation', calories: `${kcal} kcal` },
     recipeIngredient: r.lines.map((l) => `${D.info(l.id).name} ${amountLabel(l)}`),
-    // 단계마다 요약 이름 + 그 단계로 바로 가는 주소 (구글 권장 항목)
     recipeInstructions: D.adaptRecipe(r).steps.map((s, i) => {
       const text = stripTags(D.stepHTML(r, s, 1));
       return { '@type': 'HowToStep', position: i + 1, name: stepName(text, i), text, url: `${recipeUrl(r)}#step-${i + 1}` };
@@ -424,10 +402,8 @@ function ingredientPage(ing) {
   const others = (r) => r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id] && l.id !== ing.id).map((l) => shortName(D.info(l.id)));
   const solo = req.filter((r) => others(r).length === 0);
   const withMore = req.filter((r) => others(r).length > 0).sort((a, b) => others(a).length - others(b).length || a.time - b.time);
-  // 선택 재료로 넣었을 때 이름이 바뀌는 요리는 바뀐 이름으로 (예: 스팸 → 스팸 김치볶음밥)
   const optName = (r) => D.adaptRecipe(r, (id) => id === ing.id || Boolean(D.ALWAYS[id]) || !r.lines.find((l) => l.id === id)?.opt).name;
 
-  // 함께 자주 쓰는 재료 (페이지가 있는 것만)
   const together = new Map();
   all.forEach((r) => r.lines.forEach((l) => {
     if (l.id !== ing.id && HAS_PAGE.has(l.id)) together.set(l.id, (together.get(l.id) || 0) + 1);
@@ -488,9 +464,7 @@ function ingredientPage(ing) {
 `;
 }
 
-/* ---------- 파일 쓰기 ---------- */
 /* ---------- 개인정보처리방침 ---------- */
-// 실제로 저장 · 전송하는 정보만 적음. 저장하는 정보가 바뀌면 여기도 함께 고칠 것
 const PRIVACY_DATE = '2026년 10월 30일';
 function privacyPage() {
   const title = `개인정보처리방침 | ${SITE_NAME}`;
@@ -618,7 +592,6 @@ function termsPage() {
 }
 
 /* ---------- 쿠키 정책 ---------- */
-// 실제로 쓰는 저장소만 적음. 새로 저장하는 값이 생기면 여기도 함께 고칠 것
 const COOKIES_DATE = '2026년 10월 30일';
 function cookiesPage() {
   return policyPage({
@@ -649,6 +622,7 @@ function cookiesPage() {
   });
 }
 
+/* ---------- 파일 쓰기 ---------- */
 function write(rel, content) {
   const file = path.join(WEB, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -674,8 +648,6 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
 </urlset>
 `);
-// RSS 2.0: 레시피마다 항목 하나 (요리 이름 · 요약 · 재료 · 만드는 법)
-// 레시피에는 작성일이 없어 항목별 pubDate는 넣지 않고, 채널의 lastBuildDate만 빌드 시각으로 둠
 const cdata = (s) => `<![CDATA[${String(s).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
 const rssItem = (r) => {
   const ings = r.lines.filter((l) => !D.ALWAYS[l.id]).map((l) => `${D.info(l.id).name} ${amountLabel(l)}`);
@@ -703,7 +675,6 @@ ${D.RECIPES.map(rssItem).join('\n')}
 `);
 write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-// 지워진 레시피 · 재료의 옛 페이지 정리 (삭제 권한이 없으면 경고만)
 const wantedIng = new Set(ING_PAGES.map((i) => `${i.id}.html`));
 for (const [dir, keep] of [[recipeDir, wanted], [ingDir, wantedIng]]) {
   for (const f of fs.readdirSync(dir)) {

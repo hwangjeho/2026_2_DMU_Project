@@ -1,6 +1,3 @@
-// 레시피 페이지(/recipe/…)용: 인분 바꾸기, 공유하기
-// 페이지 내용은 scripts/build.mjs가 미리 만들어 두고, 여기서는 인분에 맞춰 숫자만 다시 계산합니다.
-
 (() => {
   const page = document.querySelector('[data-recipe]');
   const r = page && RECIPE[page.dataset.recipe];
@@ -11,7 +8,6 @@
   let servings = 1;
 
   function render() {
-    // 조리 순서 속 양, 재료 목록의 g · ml(위)과 쉬운 계량(아래)
     document.querySelectorAll('[data-line]').forEach((el) => {
       el.textContent = amountText(r.lines[Number(el.dataset.line)], servings);
     });

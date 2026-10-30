@@ -1,7 +1,3 @@
-// 레시피 계산 공통 도구. 앱 화면(main.js), 레시피 페이지(recipe-page.js),
-// 페이지 생성기(scripts/build.mjs)가 함께 씁니다. data.js 다음에 불러와야 합니다.
-// 아이콘은 Phosphor Icons (https://phosphoricons.com) 클래스 이름입니다.
-
 const TOOLS = {
   pan: { name: '프라이팬', icon: 'flame' },
   pot: { name: '냄비', icon: 'cooking-pot' },
@@ -11,7 +7,6 @@ const TOOLS = {
 
 const icon = (name, extra = '') => `<i class="ph ph-${name}${extra ? ` ${extra}` : ''}" aria-hidden="true"></i>`;
 
-// 요리 종류에 맞는 대표 아이콘 (카드 · 레시피 머리에 표시)
 const DISH_ICONS = [
   [/계란찜|오믈렛|타마고/, 'egg'],
   [/짬뽕|찌개|국$|수프/, 'bowl-steam'],
@@ -33,17 +28,14 @@ const ING = Object.fromEntries(INGREDIENTS.map((i) => [i.id, i]));
 const RECIPE = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 const CUISINE = Object.fromEntries(CUISINES.map((c) => [c.id, c]));
 
-// items 배열을 다루기 쉬운 객체로 변환
 RECIPES.forEach((r) => {
   r.lines = r.items.map(([id, qty, unit, kcal, opt = false, note = '']) => ({ id, qty, unit, kcal, opt, note }));
 });
 
-// 레시피 사진 (data.js의 photo: 'kimchi-fried-rice.jpg' → web/img/recipes/ 안의 파일). 없으면 null
 function photoUrl(recipe) {
   return recipe.photo ? `/img/recipes/${recipe.photo}` : null;
 }
 
-// 재료 이름 검색: 띄어쓰기 · 대소문자 무시 ("다진마늘"로 "다진 마늘"을 찾음)
 const nameKey = (s) => String(s).replace(/\s+/g, '').toLowerCase();
 function nameMatches(name, q) {
   return nameKey(name).includes(nameKey(q));
@@ -61,10 +53,9 @@ function toolsText(recipe) {
   return recipe.tools.map((t) => TOOLS[t].name).join(', ');
 }
 
-// 카드 · 레시피 머리의 정보 줄 (구분점 대신 간격으로 나눔)
 function metaHTML(recipe, kcal) {
   const items = [
-    `<span class="label">${recipe.cuisineName ? esc(recipe.cuisineName) : CUISINE[recipe.cuisine].name}</span>`, // AI 레시피는 태국식 등 자유 표기
+    `<span class="label">${recipe.cuisineName ? esc(recipe.cuisineName) : CUISINE[recipe.cuisine].name}</span>`,
     `<span class="meta-item">${icon('clock')}${recipe.time}분</span>`,
     `<span class="meta-item">${levelText(recipe.level)}</span>`,
     kcal == null ? '' : `<span class="meta-item">${kcal}kcal</span>`,
@@ -83,9 +74,8 @@ function fmtNumber(n) {
   return (whole ? String(whole) : '') + frac || '0';
 }
 
-// 1인분 양 × 인분 → "종이컵 1½컵", "밥숟가락 2", "한 꼬집", "3개" …
 function amount(line, servings) {
-  if (!line.qty) return line.unit; // 약간, 넉넉히
+  if (!line.qty) return line.unit;
   let q = line.qty * servings;
   if (line.unit === '꼬집') {
     q = Math.max(1, Math.round(q));
@@ -97,14 +87,10 @@ function amount(line, servings) {
   return `${n}${line.unit}`;
 }
 
-/* ---------- g · ml 환산 (대략) ---------- */
-// 레시피 데이터는 쉬운 계량(밥숟가락, 개, 줌 …)으로 적고, 화면에는 g · ml을 먼저 보여준 뒤 쉬운 계량을 함께 적습니다.
-// 숟가락 · 종이컵은 부피(ml)로 바꾸고, 장 · 가루처럼 액체가 아닌 재료는 밀도를 곱해 g으로 바꿉니다.
-// 개 · 줌 · 장처럼 셀 수 있는 단위는 재료마다 대략적인 무게를 씁니다. 표에 없으면 g · ml 없이 쉬운 계량만 보여줍니다.
+/* ---------- g · ml 환산 ---------- */
 const UNIT_ML = { 밥숟가락: 15, 티스푼: 5, 종이컵: 180 };
-const PINCH_G = 0.5; // 한 꼬집
+const PINCH_G = 0.5;
 
-// 1ml당 g (숟가락 · 종이컵으로 재는 비액체 재료)
 const DENSITY = {
   sugar: 0.85, salt: 1.2, gochujang: 1.25, doenjang: 1.2, gochugaru: 0.45, starch: 0.6, flour: 0.55, flourplain: 0.55,
   frymix: 0.55, pancakemix: 0.55, breadcrumb: 0.25, oats: 0.4, curry: 0.6, butter: 0.95, mayo: 0.95, ketchup: 1.15,
@@ -115,10 +101,9 @@ const DENSITY = {
   bakingpowder: 0.9, yeongyeoja: 1.1, wasabi: 1.1, tomatopaste: 1.1, jjajang: 0.6, cupsoup: 0.6, anchovy: 0.3, rice: 0.8,
 };
 
-// 셀 수 있는 단위 한 개의 무게(g)
 const PIECE_G = {
   rice: { 공기: 210 }, cupbap: { 개: 210 },
-  kimchi: { 줌: 50, 장: 30, 개: 30 }, kkakdugi: { 줌: 50, 개: 10 }, // 김치 한 줌 · 한 잎, 깍두기 한 조각
+  kimchi: { 줌: 50, 장: 30, 개: 30 }, kkakdugi: { 줌: 50, 개: 10 },
   egg: { 개: 50 }, quailegg: { 개: 10 }, boiledegg: { 개: 50 },
   onion: { 개: 200 }, chili: { 개: 10 }, zucchini: { 개: 300 }, potato: { 개: 150 }, carrot: { 개: 150 }, paprika: { 개: 150 },
   cucumber: { 개: 200 }, tomato: { 개: 150 }, cherrytomato: { 개: 15 }, bellpepper: { 개: 120 }, eggplant: { 개: 150 },
@@ -148,8 +133,6 @@ function fmtMetric(n, unit) {
   return `${r || 0.5}${unit}`;
 }
 
-// 1인분 양 × 인분 → "15ml", "200g" (모르면 null). 쉬운 계량과 같은 반올림을 거친 양으로 계산
-// 숫자로: { n: 15, unit: 'ml' } (재료비 계산에도 씀). 모르면 null
 function metricValue(line, servings) {
   if (!line.qty) return null;
   const id = line.id ?? ING_BY_NAME[line.name];
@@ -168,15 +151,12 @@ function metricAmount(line, servings) {
   return v ? fmtMetric(v.n, v.unit) : null;
 }
 
-// 조리 순서 · 요리 모드 · 검색엔진용 글: "15ml, 밥숟가락 1" (g · ml을 모르면 쉬운 계량만)
 function amountText(line, servings) {
   const m = metricAmount(line, servings);
   const easy = amount(line, servings);
   return m ? `${m}, ${easy}` : easy;
 }
 
-// 재료 목록의 양 칸: 위에 g · ml, 아래에 쉬운 계량 · 칼로리
-// i를 주면 레시피 페이지에서 인분을 바꿀 때 다시 계산할 수 있게 data- 속성을 붙임
 function ingAmtHTML(line, servings, i = null) {
   const m = metricAmount(line, servings);
   const easy = amount(line, servings);
@@ -184,7 +164,6 @@ function ingAmtHTML(line, servings, i = null) {
   return `<span class="ing-amt"><b${at('amt-main')}>${m || easy}</b><span class="ing-sub"><span class="ing-measure"${at('amt-sub')}>${m ? easy : ''}</span>${line.kcal ? `<span class="ing-kcal"${at('kcal-line')}>${Math.round(line.kcal * servings)}kcal</span>` : ''}</span></span>`;
 }
 
-// 계량 도움말 (레시피 팝업 · 레시피 페이지)
 const MEASURE_HELP = `
   <p class="measure-help">
     <span><b>밥숟가락</b> 약 15ml</span>
@@ -195,13 +174,12 @@ const MEASURE_HELP = `
   </p>`;
 
 /* ---------- 칼로리 ---------- */
-// 1인분 칼로리: 필수 재료 + (has로 확인되는) 가진 선택 재료
 function kcalPerServing(recipe, has = () => false) {
   const sum = recipe.lines.reduce((acc, l) => acc + (!l.opt || has(l.id) ? l.kcal : 0), 0);
   return Math.round(sum / 10) * 10;
 }
 
-const MEAL_KCAL = 700; // 성인 한 끼 기준 (하루 약 2,000~2,500kcal ÷ 3)
+const MEAL_KCAL = 700;
 
 function kcalLevel(kcal) {
   if (kcal <= 450) return { label: '가벼운 한 끼', cls: 'light' };
@@ -210,7 +188,6 @@ function kcalLevel(kcal) {
 }
 
 /* ---------- 조리 순서 ---------- */
-// {재료id} → 인분에 맞춘 양. data-line은 인분을 바꿀 때 다시 계산하는 데 쓰임
 function stepHTML(recipe, step, servings, isMissing = () => false) {
   return step.replace(/\{(\w+)\}/g, (_, key) => {
     const i = recipe.lines.findIndex((l) => l.id === key);
@@ -221,18 +198,6 @@ function stepHTML(recipe, step, servings, isMissing = () => false) {
 }
 
 /* ---------- 가진 재료에 맞춘 레시피 ---------- */
-// 같은 요리라도 가진 선택 재료에 따라 이름 · 조리 순서 · 팁이 달라짐
-// - steps 한 줄이 문자열이면: 그 안의 재료가 모두 "없는 선택 재료"일 때 저절로 빠짐 ([덩어리]가 있으면 덩어리만 빠짐)
-// - { if: 'egg', then: '…', else: '…' }: egg가 있으면 then, 없으면 else (else가 없으면 단계가 빠짐)
-//   if에 배열을 주면 모두 있어야 함, 'a|b'처럼 쓰면 하나만 있어도 됨
-// - variants: [{ if: 'spam', name: '스팸 김치볶음밥', tip: '…' }]
-//   이름은 조건이 맞는 첫 번째 것, 팁은 조건이 맞는 것 모두 기본 팁 뒤에 붙음
-// - 문장 안에서도 없는 재료 부분만 뺄 수 있음
-//   [[양파({onion}) | 당근({carrot})]] 목록: 없는 선택 재료 항목은 빠지고 나머지는 ", "로 이어짐
-//   [참치({tuna})를 쓴다면 이때 넣는다.] 덩어리: 안의 선택 재료가 모두 없으면 통째로 빠짐 (안에 목록을 넣어도 됨)
-//   양파{-onion}: 양은 표시하지 않고 "어떤 재료 이야기인지"만 알려줌 (없으면 빠지는 판단에만 쓰임)
-//   {을/를} {이/가} {은/는} {과/와} {으로/로}: 바로 앞 글자의 받침에 맞춰 골라짐 ("양파({onion}){을/를}" → 양파를)
-// has를 주지 않으면 선택 재료를 모두 가진 "전체 버전"이 됨 (레시피 페이지 · 검색엔진용)
 function meets(cond, has) {
   if (Array.isArray(cond)) return cond.every((c) => meets(c, has));
   return cond.split('|').some((id) => has(id));
@@ -246,13 +211,10 @@ function josa(before, token) {
   const [withFinal, withoutFinal] = JOSA[token];
   if (code < 0 || code > 11171) return withoutFinal;
   const final = code % 28;
-  if (token === '으로/로') return final && final !== 8 ? withFinal : withoutFinal; // ㄹ받침은 "로"
+  if (token === '으로/로') return final && final !== 8 ? withFinal : withoutFinal;
   return final ? withFinal : withoutFinal;
 }
 
-// optional: 이 레시피의 선택 재료인지, skip: 빼야 하는(= 없는 선택 재료)인지
-// 물 · 소금처럼 항상 있는 재료는 덩어리를 남길지 판단할 때 보지 않음
-// "두부" + 을/를 → "두부를" (화면 문구용)
 function withJosa(word, token) {
   return word + josa(word, token);
 }
@@ -272,7 +234,6 @@ function fitText(text, optional, skip) {
 }
 
 function adaptRecipe(recipe, has = () => true) {
-  // 사용자 레시피는 직접 쓴 글 그대로 (대괄호 등을 문법으로 해석하지 않음)
   if (recipe.user) return { name: recipe.name, steps: recipe.steps, tips: [recipe.tip].filter(Boolean), changed: false };
   const optional = new Set(recipe.lines.filter((l) => l.opt).map((l) => l.id));
   const isOpt = (id) => optional.has(id);
@@ -284,7 +245,6 @@ function adaptRecipe(recipe, has = () => true) {
     let text;
     if (typeof s === 'string') {
       const ids = [...s.matchAll(/\{-?(\w+)\}/g)].map((m) => m[1]);
-      // [덩어리]가 있는 문장은 남는 부분이 있으므로 통째로 빼지 않음 (목록만 있으면 뺌)
       const hasPart = /(?<!\[)\[(?!\[[^[])/.test(s);
       text = !hasPart && ids.length > 0 && ids.every(skip) ? '' : s;
     } else {
@@ -305,7 +265,6 @@ function adaptRecipe(recipe, has = () => true) {
   };
 }
 
-// 문장 속 시간 → 타이머 후보(초). "1~2분"은 긴 쪽, "1분 30초"는 90초
 function stepTimers(step) {
   const found = [];
   const re = /(\d+)(?:\s*~\s*(\d+))?\s*분(?:\s*(\d+)\s*초)?|(\d+)\s*초/g;
@@ -327,15 +286,13 @@ function fmtClock(sec) {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-/* ---------- 사용자 레시피 (모두의 레시피) ---------- */
+/* ---------- 사용자 레시피 ---------- */
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-// 작성 폼에서 고를 수 있는 쉬운 계량 단위 (ml, g 없음). '약간'은 양 없이 표시
 const UNITS = ['밥숟가락', '티스푼', '종이컵', '꼬집', '개', '줌', '장', '쪽', '대', '공기', '캔', '팩', '봉지', '약간'];
 
-// 재료 이름 → 재료 id ("김 (김밥김, 구운김)"은 "김"으로도, "미역"은 AI가 쓰는 "마른 미역"으로도 찾음). 냉장고에 있는지 표시하는 데 씀
 const ING_BY_NAME = Object.fromEntries(
   [...INGREDIENTS, ...Object.values(ALWAYS)].flatMap((i) => {
     const short = i.name.replace(/\s*\(.*\)$/, '');
@@ -343,21 +300,17 @@ const ING_BY_NAME = Object.fromEntries(
   }),
 );
 
-// 재료 줄 이름 (사용자 레시피는 직접 쓴 이름)
 function lineName(l) {
   return l.name ?? info(l.id).name;
 }
 
-// DB 행 → 기본 레시피와 같은 모양. id는 기본 레시피와 겹치지 않게 'u:' 접두사
-// 이름 · 재료 이름은 그대로 두고(화면에 넣을 때 esc), steps · tip은 HTML로 바로 쓰이므로 여기서 이스케이프
-// 링크 · 이미지 주소로 써도 되는 것만 (javascript: 같은 주소 막기)
 function safeUrl(u) {
   const s = String(u || '').trim();
   return /^https:\/\//i.test(s) || /^data:image\/(jpeg|png|webp);base64,/i.test(s) ? s : '';
 }
 
 function userRecipeFromRow(row) {
-  const uid = String(row.id ?? '').replace(/[^\w-]/g, ''); // uuid만 남김 (data-id 등 속성에 그대로 들어가도 안전하게)
+  const uid = String(row.id ?? '').replace(/[^\w-]/g, '');
   const base = Math.min(10, Math.max(1, Number(row.base_servings) || 1));
   const tools = (row.tools || []).filter((t) => TOOLS[t]);
   return {

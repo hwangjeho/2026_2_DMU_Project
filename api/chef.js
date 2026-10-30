@@ -1,19 +1,6 @@
-// AI 셰프: 재료 목록 → Gemini로 레시피 1개 만들기
-// POST /api/chef  { ingredients: ['계란', '김치'], exclude: ['김치볶음밥'] }
-//   → { recipe: { name, cuisine, cuisine_name, minutes, level, tools, kcal, items, steps, tip } }
-// API 키는 서버 환경변수(GEMINI_API_KEY)에만 두고 브라우저로 보내지 않습니다.
-// Vercel에서는 이 파일이 그대로 서버리스 함수가 되고, 로컬에서는 scripts/dev.mjs가 불러 씁니다.
-//
-// 토큰 아끼기 (무료 플랜 기준)
-//   - 가장 저렴한 flash-lite 모델, 생각(thinking) 최소, 출력 길이 제한
-//   - JSON 형식을 강제해 군더더기 문장 없이 필요한 값만 받음
-//   - 항상 1인분으로 받고 인분 계산은 화면에서 (인분마다 다시 묻지 않음)
-//   - 같은 재료 조합은 서버 메모리와 브라우저에 캐시
-
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const ENDPOINT = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
-// web/js/recipe-core.js의 UNITS와 같게 유지
 const UNITS = ['밥숟가락', '티스푼', '종이컵', '꼬집', '개', '줌', '장', '쪽', '대', '공기', '캔', '팩', '봉지', '약간'];
 const TOOLS = ['pan', 'pot', 'micro', 'none'];
 const CUISINES = ['korean', 'western', 'chinese', 'japanese', 'other'];
@@ -43,7 +30,6 @@ const SYSTEM_PROMPT = `당신은 한식, 양식, 중식, 일식은 물론 태국
 - 피할 요리가 주어지면 그것과 다른 요리를 고릅니다.
 - 재료가 음식이 아니거나 요리를 만들 수 없으면 error에 이유를 한 문장으로 적습니다.`;
 
-// Gemini 구조화 출력 형식 (이 모양의 JSON만 돌려받음)
 const SCHEMA = {
   type: 'OBJECT',
   properties: {
@@ -74,13 +60,13 @@ const SCHEMA = {
   propertyOrdering: ['error', 'name', 'cuisine', 'cuisine_name', 'minutes', 'level', 'tools', 'kcal', 'items', 'steps', 'tip'],
 };
 
-/* ---------- 남용 막기 · 캐시 (서버 인스턴스 메모리, 재시작하면 비워짐) ---------- */
-const RATE = { windowMs: 60_000, max: 10 }; // 연타 막기: IP당 1분에 10번 (하루 횟수는 아래 DB 한도)
+/* ---------- 남용 막기 · 캐시 ---------- */
+const RATE = { windowMs: 60_000, max: 10 };
 const hits = new Map();
-const cache = new Map(); // 재료 조합 → 레시피
+const cache = new Map();
 const CACHE_MAX = 200;
 const CACHE_TTL = 24 * 60 * 60 * 1000;
-let thinkingUnsupported = false; // 모델이 생각 설정을 안 받으면 다음부터 빼고 보냄
+let thinkingUnsupported = false;
 
 function limited(ip) {
   const now = Date.now();
@@ -102,13 +88,11 @@ function cacheSet(key, recipe) {
   cache.set(key, { recipe, at: Date.now() });
 }
 
-/* ---------- 하루 사용 횟수 (Supabase ai_usage, 서버 인스턴스끼리 공유) ---------- */
-// 비회원은 IP마다, 회원은 계정마다 하루 횟수 + 사이트 전체 하루 상한. 숫자는 환경변수로 바꿀 수 있음
-// Supabase 서버 키가 없으면(로컬 등) 하루 한도 없이 위의 1분 제한만 씀
+/* ---------- 하루 사용 횟수 ---------- */
 const crypto = require('node:crypto');
 const LIMITS = {
-  guest: Number(process.env.AI_GUEST_DAILY) || 10,
-  member: Number(process.env.AI_MEMBER_DAILY) || 50,
+  guest: Number(process.env.AI_GUEST_DAILY) || 5,
+  member: Number(process.env.AI_MEMBER_DAILY) || 100,
   site: Number(process.env.AI_SITE_DAILY) || 900,
 };
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
@@ -128,7 +112,6 @@ async function rpc(fn, args) {
   return res.status === 204 ? null : res.json();
 }
 
-// 누가 부르는지: 로그인 토큰이 맞으면 회원, 아니면 IP(해시)
 async function whoIs(req, ip) {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (token) {
@@ -156,10 +139,8 @@ function readInput(body) {
   return { ingredients: list(body?.ingredients, 15, 20), exclude: list(body?.exclude, 5, 40) };
 }
 
-// 모델이 형식을 조금 어겨도 화면이 깨지지 않게 범위를 맞춤
-// 말린 재료는 불리면 몇 배로 커져서, AI가 많이 적어도 1인분 상한으로 줄임 (불린 것은 그대로)
 const DRIED_MAX = [
-  [/미역/, { 줌: 0.5, 밥숟가락: 2 }], // 마른 미역 반 줌 ≈ 2.5g
+  [/미역/, { 줌: 0.5, 밥숟가락: 2 }],
   [/다시마/, { 장: 1 }],
   [/당면/, { 줌: 1 }],
 ];
@@ -220,7 +201,6 @@ async function askGemini(key, { ingredients, exclude }) {
 
   if (!res.ok) {
     const msg = data?.error?.message || '';
-    // 모델이 생각 설정을 지원하지 않으면 한 번만 빼고 다시 시도
     if (res.status === 400 && !thinkingUnsupported && /thinking/i.test(msg)) {
       thinkingUnsupported = true;
       return askGemini(key, { ingredients, exclude });
@@ -292,11 +272,9 @@ module.exports = async function handler(req, res) {
   const cached = cacheGet(cacheKey);
   if (cached) return send(res, 200, { recipe: cached, cached: true });
 
-  // Vercel이 넣어 주는 x-real-ip를 먼저 (x-forwarded-for는 사용자가 앞부분을 꾸밀 수 있음)
   const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return send(res, 429, { error: '요청이 너무 잦아요. 1분쯤 뒤에 다시 해 주세요.' });
 
-  // 하루 횟수: 성공한 요청만 셈 (실패하면 돌려줌, 캐시로 답한 요청은 위에서 이미 끝남)
   let who = null;
   let usage = null;
   if (quotaOn()) {
@@ -304,12 +282,11 @@ module.exports = async function handler(req, res) {
       who = await whoIs(req, ip);
       const r = await rpc('ai_take', { p_key: who.key, p_limit: who.limit, p_site_limit: LIMITS.site });
       if (!r?.ok) {
-        const self = r?.reason !== 'site'; // 사이트 전체가 찬 경우엔 개인 남은 횟수를 보여주지 않음
+        const self = r?.reason !== 'site';
         return send(res, 429, { error: quotaMessage(r || {}, who), quota: r?.reason || 'self', ...(self ? { usage: { used: r?.used ?? who.limit, limit: who.limit, member: who.member } } : {}) });
       }
       usage = { used: r.used, limit: r.limit, member: who.member };
     } catch (err) {
-      // 기록 저장소에 문제가 있으면(표가 아직 없음 등) 막지 않고 1분 제한만으로 계속 (서비스가 멈추지 않게)
       console.error('quota check failed:', err.message);
       who = null;
     }
