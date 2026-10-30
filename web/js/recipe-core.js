@@ -118,6 +118,7 @@ const DENSITY = {
 // 셀 수 있는 단위 한 개의 무게(g)
 const PIECE_G = {
   rice: { 공기: 210 }, cupbap: { 개: 210 },
+  kimchi: { 줌: 50, 장: 30, 개: 30 }, kkakdugi: { 줌: 50, 개: 10 }, // 김치 한 줌 · 한 잎, 깍두기 한 조각
   egg: { 개: 50 }, quailegg: { 개: 10 }, boiledegg: { 개: 50 },
   onion: { 개: 200 }, chili: { 개: 10 }, zucchini: { 개: 300 }, potato: { 개: 150 }, carrot: { 개: 150 }, paprika: { 개: 150 },
   cucumber: { 개: 200 }, tomato: { 개: 150 }, cherrytomato: { 개: 15 }, bellpepper: { 개: 120 }, eggplant: { 개: 150 },
