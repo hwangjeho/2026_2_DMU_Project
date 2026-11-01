@@ -36,6 +36,11 @@ function photoUrl(recipe) {
   return recipe.photo ? `/img/recipes/${recipe.photo}` : null;
 }
 
+function dishTile(recipe, src = null) {
+  const ch = Array.from(String(recipe.name || '').trim())[0] || '?';
+  return `<span class="tile tile-mono" data-cuisine="${esc(recipe.cuisine || 'other')}" aria-hidden="true"><span class="tile-ch">${esc(ch)}</span>${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>`;
+}
+
 const nameKey = (s) => String(s).replace(/\s+/g, '').toLowerCase();
 function nameMatches(name, q) {
   return nameKey(name).includes(nameKey(q));

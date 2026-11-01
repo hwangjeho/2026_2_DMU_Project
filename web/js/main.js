@@ -225,12 +225,26 @@ function onSelectionChange() {
   if (typeof Kitchen !== 'undefined') Kitchen.onSelection();
 }
 
+// 첫 화면 씨앗: 담은 재료 수만큼 하나씩 채움
+function renderSeeds(n, animate) {
+  document.querySelectorAll('#hero-seeds .seed').forEach((seed, i) => {
+    const on = i < n;
+    if (on && animate && !seed.classList.contains('on')) {
+      seed.classList.remove('sprout');
+      void seed.getBBox();
+      seed.classList.add('sprout');
+    }
+    seed.classList.toggle('on', on);
+  });
+}
+
 let shownTags = null;
 function renderSelected() {
   const ids = INGREDIENTS.filter((i) => state.selected.has(i.id));
   $('#dd-count').textContent = ids.length;
   $('#dd-count').hidden = ids.length === 0;
   $('#reset-btn').disabled = ids.length === 0;
+  renderSeeds(ids.length, shownTags !== null);
   const prev = shownTags;
   shownTags = new Set(ids.map((i) => i.id));
   $('#selected-tags').innerHTML = ids.length
@@ -285,10 +299,7 @@ function renderResults() {
 }
 
 function tileHTML(recipe) {
-  const src = photoUrl(recipe);
-  return src
-    ? `<span class="tile tile-photo"><img src="${src}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('tile-photo');this.parentNode.innerHTML='${icon(dishIcon(recipe)).replace(/"/g, '&quot;')}'" /></span>`
-    : `<span class="tile">${icon(dishIcon(recipe))}</span>`;
+  return dishTile(recipe, photoUrl(recipe));
 }
 
 function likeBadge(id) {
@@ -405,7 +416,7 @@ function renderRecipe() {
   $('#recipe-body').innerHTML = `
     ${photoUrl(r) ? `<img class="r-photo" src="${photoUrl(r)}" alt="${esc(r.name)} 완성 사진" onerror="this.remove()" />` : ''}
     <header class="r-head">
-      <span class="tile">${icon(dishIcon(r))}</span>
+      ${dishTile(r)}
       <div>
         ${metaHTML(r)}
         <h2 id="recipe-title" class="r-title">${esc(a.name)}</h2>

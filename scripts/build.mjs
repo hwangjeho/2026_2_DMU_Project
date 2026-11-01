@@ -8,7 +8,7 @@ const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
-  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, metaHTML,
+  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, dishTile, metaHTML,
   metricAmount, ingAmtHTML };`)();
 
 const PRODUCTION_URL = 'https://www.refrirecipe.kr';
@@ -85,9 +85,7 @@ const photoOf = (r) => {
   missingPhotos.add(src);
   return null;
 };
-const tileOf = (r) => (photoOf(r)
-  ? `<span class="tile tile-photo"><img src="${photoOf(r)}" alt="" loading="lazy" /></span>`
-  : `<span class="tile">${icon(D.dishIcon(r))}</span>`);
+const tileOf = (r) => D.dishTile(r, photoOf(r));
 
 function head({ title, description, url, type = 'website', ld, image = OG_IMAGE }) {
   return `<!doctype html>
