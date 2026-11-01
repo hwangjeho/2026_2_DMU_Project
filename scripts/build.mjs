@@ -146,8 +146,7 @@ function topbar(active) {
           <button type="button" id="theme-btn" class="btn-icon" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="테마 바꾸기" title="테마 바꾸기"><i class="ph ph-palette" aria-hidden="true"></i></button>
           <div id="theme-menu" class="theme-menu" role="menu" aria-label="테마" hidden></div>
         </div>
-        <a id="auth-link" class="btn btn-primary btn-sm" href="/?login=1">${icon('sign-in')}로그인</a>
-        <script>try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) { const a = document.getElementById('auth-link'); a.href = '/?account=1'; a.className = 'btn btn-ghost btn-sm'; a.innerHTML = '<i class="ph ph-user-circle" aria-hidden="true"></i>내 정보'; } } catch {}</script>
+        <div id="auth-area" class="auth-area"><a class="btn btn-primary btn-sm" href="/?login=1">${icon('sign-in')}로그인</a></div>
       </div>
     </div>
   </header>`;
@@ -190,7 +189,9 @@ const footer = `
       <p>운영 황제호 · 문의 <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>
       <p class="footer-copy">© 2026 냉장고 퍼먹기. All rights reserved.</p>
     </div>
-  </footer>`;
+  </footer>
+  <script src="/js/config.js"></script>
+  <script src="/js/site-auth.js"></script>`;
 
 function cardHTML(r, i = 0, { name = r.name, note = '' } = {}) {
   return `
