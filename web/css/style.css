@@ -1456,6 +1456,28 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .plan-summary { display: grid; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 0.9rem; color: var(--text-sub); }
 .plan-summary b { margin-right: 6px; color: var(--text); }
 .plan-summary .btn { justify-self: start; margin-top: 4px; }
+.plan-list li { grid-template-columns: 44px minmax(0, 1fr); }
+.plan-main strong small { font-family: var(--font); font-size: 0.78rem; font-weight: 600; color: var(--text-faint); }
+.plan-why { font-size: 0.84rem; color: var(--text-sub); }
+.plan-card .tile { width: 48px; height: 48px; font-size: 1.35rem; }
+.plan-error { margin-bottom: 14px; padding: 10px 0; border-top: 2px solid var(--warn); color: var(--warn); font-size: 0.9rem; font-weight: 600; }
+.plan-skel { display: block; grid-column: 1 / -1; height: 96px; }
+.plan-nutri { display: grid; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.plan-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: var(--text-sub); font-size: 0.9rem; }
+.plan-total b { font-family: var(--font-display, inherit); font-size: 1.8rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.plan-by { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 0.82rem; color: var(--text-faint); }
+.macro-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.macro-bars li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 92px; align-items: center; gap: 12px; font-size: 0.88rem; }
+.macro-name small { margin-left: 4px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.macro-track { position: relative; height: 10px; background: var(--surface-2); }
+.macro-range { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.macro-fill { position: absolute; left: 0; top: 3px; height: 4px; background: var(--text); }
+.macro-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+.macro-val small { margin-left: 4px; font-size: 0.76rem; font-weight: 600; color: inherit; }
+.macro-val.is-off { color: var(--warn); }
+.plan-tip { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; }
+.plan-tip .ph { margin-top: 3px; color: var(--point, var(--accent)); }
+@media (max-width: 480px) { .macro-bars li { grid-template-columns: 84px minmax(0, 1fr) 76px; gap: 8px; } }
 
 @media (max-width: 900px) {
   .kitchen-grid { grid-template-columns: minmax(0, 1fr); }

@@ -4,7 +4,6 @@ const Kitchen = (() => {
   const LS_PLAN = 'fridge:plan';
   const SAVE_PER_SERVING = 10000;
   const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
-  const PLAN_DAYS = { 3: ['월', '수', '금'], 5: ['월', '화', '수', '목', '금'], 7: ['월', '화', '수', '목', '금', '토', '일'] };
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const uid = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -18,9 +17,10 @@ const Kitchen = (() => {
   const k = {
     log: load(LS_LOG, []),
     shop: load(LS_SHOP, []),
-    plan: load(LS_PLAN, null),
+    plan: load(LS_PLAN, null)?.v === 2 ? load(LS_PLAN, null) : null,
     month: startOfMonth(new Date()),
-    planSize: load(LS_PLAN, null)?.n || 5,
+    planBusy: false,
+    planError: '',
   };
 
   /* ================= 날짜 도구 ================= */
@@ -216,90 +216,198 @@ const Kitchen = (() => {
         : `<p class="panel-empty">레시피에서 <b>부족한 재료 담기</b>를 누르거나, 식단을 짠 뒤 <b>장보기에 담기</b>를 누르면 여기에 모여요.</p>`}`;
   }
 
-  /* ================= 이번 주 식단 ================= */
+  /* ================= 하루 세 끼 ================= */
+  const SLOTS = [['breakfast', '아침'], ['lunch', '점심'], ['dinner', '저녁']];
+  const STAPLES = new Set(['rice', 'cupbap', 'pasta', 'ramen', 'somen', 'udon', 'bread', 'tortilla', 'tteok', 'dumpling', 'dangmyeon']);
+  const RICE_BOWL = { kcal: 300, c: 67, p: 7, f: 1 };
   const required = (r) => r.lines.filter((l) => !l.opt && !ALWAYS[l.id]).map((l) => l.id);
+  const needsRice = (r) => !r.lines.some((l) => STAPLES.has(l.id));
 
-  function buildPlan(n, randomness) {
+  // 국 · 찌개 · 반찬처럼 밥 · 면 · 빵이 없는 요리는 밥 한 공기를 더해 한 끼로 계산
+  function mealOf(r) {
+    const m = recipeMacros(r, has);
+    const rice = needsRice(r);
+    const missing = required(r).filter((id) => !state.selected.has(id));
+    if (rice && !state.selected.has('rice')) missing.push('rice');
+    return rice
+      ? { kcal: m.kcal + RICE_BOWL.kcal, c: m.c + RICE_BOWL.c, p: m.p + RICE_BOWL.p, f: m.f + RICE_BOWL.f, rice, missing }
+      : { ...m, rice, missing };
+  }
+
+  function planCandidates(avoid) {
     const sel = state.selected;
-    const chosen = [];
-    const buy = new Set();
-    const used = new Set();
-    for (let i = 0; i < n; i++) {
-      let best = null;
-      let bestScore = -Infinity;
-      for (const r of RECIPES) {
-        if (chosen.includes(r)) continue;
-        const missing = required(r).filter((id) => !sel.has(id));
-        if (sel.size && missing.length > 2) continue;
-        const selLines = r.lines.filter((l) => sel.has(l.id)).map((l) => l.id);
-        const fresh = selLines.filter((id) => !used.has(id)).length;
-        const newBuy = missing.filter((id) => !buy.has(id)).length;
-        const reuseBuy = missing.length - newBuy;
-        const prev = chosen[chosen.length - 1];
-        const repeatCuisine = prev && prev.cuisine === r.cuisine ? 1 : 0;
-        const repeatDish = chosen.some((c) => dishIcon(c) === dishIcon(r)) ? 1 : 0;
-        const score = fresh * 3 + selLines.length + reuseBuy * 1.5 - newBuy * 2.5 - repeatCuisine * 0.7 - repeatDish * 0.8 + Math.random() * randomness;
-        if (score > bestScore) {
-          bestScore = score;
-          best = r;
-        }
+    const rows = RECIPES.map((r) => ({ r, meal: mealOf(r) }))
+      .filter((x) => !sel.size || x.meal.missing.length <= 2)
+      .map((x) => ({ ...x, rand: Math.random() }))
+      .sort((a, b) => a.meal.missing.length - b.meal.missing.length || a.rand - b.rand);
+    const fresh = rows.filter((x) => !avoid.includes(x.r.id));
+    return (fresh.length >= 9 ? fresh : rows).slice(0, 20);
+  }
+
+  function dayTotal(meals) {
+    return meals.reduce((t, m) => ({ kcal: t.kcal + m.kcal, c: t.c + m.c, p: t.p + m.p, f: t.f + m.f }), { kcal: 0, c: 0, p: 0, f: 0 });
+  }
+
+  // AI를 쓸 수 없을 때: 후보 조합을 모두 따져 영양 비율이 권장 범위에 가장 가까운 세 끼
+  function localPlan(pool) {
+    const off = (v, [lo, hi]) => (v < lo ? lo - v : v > hi ? v - hi : 0);
+    let best = null;
+    let bestScore = Infinity;
+    for (const b of pool) for (const l of pool) for (const d of pool) {
+      if (b === l || l === d || b === d) continue;
+      const t = dayTotal([b.meal, l.meal, d.meal]);
+      const sh = macroShare(t);
+      const score = off(sh.c, MACRO_TARGET.c) + off(sh.p, MACRO_TARGET.p) * 1.5 + off(sh.f, MACRO_TARGET.f)
+        + Math.max(0, 50 - t.p) * 0.5 + off(t.kcal, [1400, 2200]) / 40
+        + (b.meal.missing.length + l.meal.missing.length + d.meal.missing.length) * 2
+        + (b.meal.kcal > l.meal.kcal ? 3 : 0) + (b.r.cuisine === l.r.cuisine && l.r.cuisine === d.r.cuisine ? 2 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = [b, l, d];
       }
-      if (!best) break;
-      chosen.push(best);
-      required(best).filter((id) => !sel.has(id)).forEach((id) => buy.add(id));
-      best.lines.filter((l) => sel.has(l.id)).forEach((l) => used.add(l.id));
     }
+    return { meals: best.map((x, i) => ({ slot: SLOTS[i][0], id: x.r.id, why: '' })), tip: '' };
+  }
+
+  async function aiPlan(pool) {
+    const token = await Store.accessToken();
+    const res = await fetch('/api/chef', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({
+        mode: 'plan',
+        candidates: pool.map(({ r, meal }) => ({ id: r.id, name: `${adapted(r).name}${meal.rice ? '+밥' : ''}`, kcal: meal.kcal, c: meal.c, p: meal.p, f: meal.f, miss: meal.missing.length })),
+      }),
+    }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok || !data.plan) {
+      const err = new Error(data.error || 'AI 서버에 연결하지 못했어요.');
+      err.status = res?.status || 0;
+      throw err;
+    }
+    return data.plan;
+  }
+
+  // 부족한 영양을 채울 곁들임 (AI가 팁을 주지 않았을 때)
+  function fallbackTip(t) {
+    const sh = macroShare(t);
+    if (sh.p < MACRO_TARGET.p[0] || t.p < 50) return '단백질이 조금 부족해요. 우유 한 잔이나 삶은 달걀을 곁들여 보세요.';
+    if (sh.f > MACRO_TARGET.f[1]) return '지방이 많은 편이에요. 국물은 남기고 채소나 과일을 곁들여 보세요.';
+    if (sh.c > MACRO_TARGET.c[1]) return '탄수화물이 많은 편이에요. 밥을 조금 덜고 두부나 달걀을 더해 보세요.';
+    if (t.kcal < 1400) return '하루 열량이 적은 편이에요. 간식으로 과일이나 요거트를 더해 보세요.';
+    return '균형이 잘 맞는 하루예요. 물을 충분히 마셔 주세요.';
+  }
+
+  async function buildPlan() {
+    if (k.planBusy) return;
+    const pool = planCandidates(k.plan?.meals?.map((m) => m.id) || []);
+    if (pool.length < 3) {
+      k.planError = '식단을 짤 요리가 부족해요. 요리 찾기에서 냉장고 재료를 더 골라 주세요.';
+      render();
+      return;
+    }
+    k.planBusy = true;
+    k.planError = '';
+    render();
+    let plan = null;
+    let note = '';
+    if (!Store.isDemo) {
+      try {
+        plan = await aiPlan(pool);
+      } catch (err) {
+        if (err.status === 401) {
+          k.planBusy = false;
+          k.planError = err.message;
+          render();
+          return;
+        }
+        note = `AI를 쓸 수 없어 자동으로 짰어요. (${err.message})`;
+      }
+    }
+    if (!plan) plan = localPlan(pool);
+    const byId = Object.fromEntries(pool.map((x) => [x.r.id, x]));
+    const meals = plan.meals.filter((m) => byId[m.id]);
+    const total = dayTotal(meals.map((m) => byId[m.id].meal));
     k.plan = {
-      n,
-      fromFridge: sel.size > 0,
-      items: chosen.map((r) => ({ recipeId: r.id, name: adapted(r).name, missing: required(r).filter((id) => !sel.has(id)) })),
-      buy: [...buy],
-      usedSel: [...used],
+      v: 2,
+      at: new Date().toISOString(),
+      ai: !note && !Store.isDemo,
+      note,
+      meals: meals.map((m) => ({ slot: m.slot, recipeId: m.id, why: m.why })),
+      tip: plan.tip || fallbackTip(total),
+      buy: [...new Set(meals.flatMap((m) => byId[m.id].meal.missing))],
     };
+    k.planBusy = false;
     save(LS_PLAN, k.plan);
     render();
   }
 
+  function macroBars(t) {
+    const sh = macroShare(t);
+    return `
+      <ul class="macro-bars">
+        ${[['c', '탄수화물', t.c], ['p', '단백질', t.p], ['f', '지방', t.f]].map(([key, label, g]) => {
+          const [lo, hi] = MACRO_TARGET[key];
+          const v = sh[key];
+          const state = v < lo ? '권장보다 낮음' : v > hi ? '권장보다 높음' : '권장 범위';
+          return `
+          <li>
+            <span class="macro-name">${label} <small>${g}g</small></span>
+            <span class="macro-track" role="img" aria-label="${label} ${v}%, ${state} (권장 ${lo}~${hi}%)">
+              <span class="macro-range" style="left:${lo}%;width:${hi - lo}%"></span>
+              <span class="macro-fill" style="width:${Math.min(100, v)}%"></span>
+            </span>
+            <span class="macro-val${state === '권장 범위' ? '' : ' is-off'}">${v}%<small>${state === '권장 범위' ? '' : state.replace('권장보다 ', '')}</small></span>
+          </li>`;
+        }).join('')}
+      </ul>`;
+  }
+
   function planHTML() {
     const p = k.plan;
-    const days = p ? PLAN_DAYS[p.n] || PLAN_DAYS[5] : [];
-    const items = p ? p.items.filter((it) => RECIPE[it.recipeId]) : [];
+    const meals = p ? p.meals.filter((m) => RECIPE[m.recipeId]).map((m) => ({ ...m, r: RECIPE[m.recipeId], meal: mealOf(RECIPE[m.recipeId]) })) : [];
+    const canAI = Store.isDemo || Store.user;
+    const button = !canAI
+      ? `<button type="button" class="btn btn-primary btn-sm" data-action="login">${icon('sign-in')}로그인하고 짜기</button>`
+      : `<button type="button" class="btn btn-primary btn-sm" data-kt="build-plan" ${k.planBusy ? 'disabled' : ''}>${icon(k.planBusy ? 'spinner-gap' : p ? 'arrows-clockwise' : 'sparkle', k.planBusy ? 'spin' : '')}${k.planBusy ? '짜는 중이에요' : p ? '다시 짜기' : '세 끼 짜기'}</button>`;
+    const total = meals.length ? dayTotal(meals.map((m) => m.meal)) : null;
     return `
       <div class="panel-head">
         <div>
-          <h2 id="plan-title">이번 주 식단</h2>
-          <p class="panel-desc">냉장고 재료를 최대한 겹쳐 쓰고, 새로 살 재료는 적게 골라 드려요.</p>
+          <h2 id="plan-title">오늘의 세 끼</h2>
+          <p class="panel-desc">냉장고 재료로 아침, 점심, 저녁을 영양 균형에 맞춰 골라 드려요.</p>
         </div>
-        <div class="plan-controls">
-          <div class="segmented" role="group" aria-label="끼니 수">
-            ${[3, 5, 7].map((n) => `<button type="button" class="seg ${k.planSize === n ? 'active' : ''}" data-kt="plan-size" data-n="${n}" aria-pressed="${k.planSize === n}">${n}끼</button>`).join('')}
-          </div>
-          <button type="button" class="btn btn-primary btn-sm" data-kt="build-plan">${icon(p ? 'arrows-clockwise' : 'calendar-check')}${p ? '다시 짜기' : '식단 짜기'}</button>
-        </div>
+        <div class="plan-controls">${button}</div>
       </div>
-      ${!state.selected.size ? `<p class="plan-hint">${icon('info')}<span>요리 찾기에서 냉장고 재료를 고르면 그 재료 위주로 짜 드려요. 지금은 재료가 많이 겹치는 요리로 골라요.</span></p>` : ''}
-      ${items.length ? `
-        <ol class="plan-list">${items.map((it, i) => {
-          const r = RECIPE[it.recipeId];
-          return `
+      ${!canAI ? `<p class="plan-hint">${icon('info')}<span>하루 식단 짜기는 회원 기능이에요. 로그인하면 AI가 탄수화물, 단백질, 지방 비율을 맞춰 세 끼를 골라 드려요.</span></p>` : ''}
+      ${canAI && !state.selected.size ? `<p class="plan-hint">${icon('info')}<span>요리 찾기에서 냉장고 재료를 고르면 그 재료 위주로 짜 드려요. 지금은 새로 살 재료가 적은 요리로 골라요.</span></p>` : ''}
+      ${k.planError ? `<p class="plan-error" role="alert">${esc(k.planError)}</p>` : ''}
+      ${k.planBusy ? `<ol class="plan-list" aria-busy="true">${SLOTS.map(() => '<li><span class="skeleton plan-skel"></span></li>').join('')}</ol>` : meals.length ? `
+        <ol class="plan-list">${meals.map((m) => `
           <li>
-            <span class="plan-day">${days[i] || i + 1}</span>
-            <button type="button" class="plan-card" data-action="open-recipe" data-id="${r.id}">
-              <span class="tile">${icon(dishIcon(r))}</span>
+            <span class="plan-day">${SLOTS.find(([id]) => id === m.slot)?.[1] || ''}</span>
+            <button type="button" class="plan-card" data-action="open-recipe" data-id="${m.r.id}">
+              ${dishTile(m.r)}
               <span class="plan-main">
-                <strong>${esc(adapted(r).name)}</strong>
-                <span class="plan-meta">${r.time}분 · ${levelText(r.level)} · ${kcalPerServing(r, has)}kcal</span>
-                ${it.missing.length ? `<span class="plan-buy">${icon('shopping-cart-simple')}살 것: ${it.missing.map((id) => info(id).name).join(', ')}</span>` : `<span class="plan-ok">${icon('check')}지금 재료로 바로</span>`}
+                <strong>${esc(adapted(m.r).name)}${m.meal.rice ? '<small> + 밥 한 공기</small>' : ''}</strong>
+                <span class="plan-meta">${m.meal.kcal}kcal · 탄 ${m.meal.c}g · 단 ${m.meal.p}g · 지 ${m.meal.f}g</span>
+                ${m.why ? `<span class="plan-why">${esc(m.why)}</span>` : ''}
+                ${m.meal.missing.length ? `<span class="plan-buy">${icon('shopping-cart-simple')}살 것: ${m.meal.missing.map((id) => info(id).name).join(', ')}</span>` : `<span class="plan-ok">${icon('check')}지금 재료로 바로</span>`}
               </span>
             </button>
-          </li>`;
-        }).join('')}</ol>
+          </li>`).join('')}</ol>
+        <div class="plan-nutri">
+          <p class="plan-total"><b>${total.kcal.toLocaleString()}</b><small>kcal</small> 하루 합계 <span class="plan-by">${p.ai ? `${icon('sparkle')}AI가 고른 식단` : '자동으로 짠 식단'}</span></p>
+          ${macroBars(total)}
+          <p class="plan-tip">${icon('lightbulb')}<span>${esc(p.tip)}</span></p>
+          ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
+          <p class="note">옅은 칸은 한국인 영양섭취기준의 권장 비율이에요. 영양 수치는 재료 열량으로 계산한 대략적인 값이에요.</p>
+        </div>
         <div class="plan-summary">
-          ${p.usedSel.length ? `<p><b>쓰는 내 재료</b> ${p.usedSel.map((id) => info(id).name).join(', ')}</p>` : ''}
           <p><b>새로 살 재료</b> ${p.buy.length ? p.buy.map((id) => info(id).name).join(', ') : '없어요. 지금 냉장고로 충분해요!'}</p>
           ${p.buy.length ? `<button type="button" class="btn btn-ghost btn-sm" data-kt="plan-to-shop">${icon('shopping-cart-simple')}살 재료 장보기에 담기</button>` : ''}
         </div>`
-        : `<p class="panel-empty">끼니 수를 고르고 <b>식단 짜기</b>를 눌러 보세요.</p>`}`;
+        : canAI ? `<p class="panel-empty"><b>세 끼 짜기</b>를 누르면 아침, 점심, 저녁을 골라 드려요.</p>` : ''}`;
   }
 
   /* ================= 그리기 ================= */
@@ -344,11 +452,8 @@ const Kitchen = (() => {
         toast(`${withJosa(bought.map((s) => s.name).join(', '), '을/를')} 냉장고에 넣었어요.`);
         break;
       }
-      case 'plan-size':
-        k.planSize = Number(btn.dataset.n);
-        break;
       case 'build-plan':
-        buildPlan(k.planSize, k.plan ? 4 : 0.6);
+        buildPlan();
         return;
       case 'plan-to-shop': {
         const n = addToShopping(k.plan.buy);

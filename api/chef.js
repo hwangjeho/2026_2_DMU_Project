@@ -178,20 +178,19 @@ function tidy(raw) {
 }
 
 /* ---------- Gemini 호출 ---------- */
-async function askGemini(key, { ingredients, exclude }) {
-  const prompt = `재료: ${ingredients.join(', ')}${exclude.length ? `\n피할 요리: ${exclude.join(', ')}` : ''}`;
+async function callGemini(key, { system, prompt, schema, maxOutputTokens, temperature }) {
   const generationConfig = {
     responseMimeType: 'application/json',
-    responseSchema: SCHEMA,
-    maxOutputTokens: 1200,
-    temperature: 0.8,
+    responseSchema: schema,
+    maxOutputTokens,
+    temperature,
     ...(thinkingUnsupported ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } }),
   };
   const res = await fetch(ENDPOINT(MODEL), {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig,
     }),
@@ -203,7 +202,7 @@ async function askGemini(key, { ingredients, exclude }) {
     const msg = data?.error?.message || '';
     if (res.status === 400 && !thinkingUnsupported && /thinking/i.test(msg)) {
       thinkingUnsupported = true;
-      return askGemini(key, { ingredients, exclude });
+      return callGemini(key, { system, prompt, schema, maxOutputTokens, temperature });
     }
     const err = new Error(friendly(res.status, msg));
     err.status = res.status === 429 ? 429 : 502;
@@ -219,20 +218,75 @@ async function askGemini(key, { ingredients, exclude }) {
     err.status = 422;
     throw err;
   }
-  let raw;
   try {
-    raw = JSON.parse(text);
+    return { raw: JSON.parse(text), tokens: data.usageMetadata?.totalTokenCount ?? null };
   } catch {
     const err = new Error('AI 셰프의 답이 중간에 끊겼어요. 다시 시도해 주세요.');
     err.status = 502;
     throw err;
   }
+}
+
+async function askGemini(key, { ingredients, exclude }) {
+  const prompt = `재료: ${ingredients.join(', ')}${exclude.length ? `\n피할 요리: ${exclude.join(', ')}` : ''}`;
+  const { raw, tokens } = await callGemini(key, { system: SYSTEM_PROMPT, prompt, schema: SCHEMA, maxOutputTokens: 1200, temperature: 0.8 });
   if (raw.error && !raw.name) {
     const err = new Error(clean(raw.error, 120));
     err.status = 422;
     throw err;
   }
-  return { recipe: tidy(raw), tokens: data.usageMetadata?.totalTokenCount ?? null };
+  return { recipe: tidy(raw), tokens };
+}
+
+/* ---------- 하루 세 끼 식단 ---------- */
+// 레시피를 새로 만들지 않고 화면이 보낸 후보 중에서 고르기만 함 (영양 숫자는 화면이 재료 열량으로 계산한 값)
+const PLAN_PROMPT = `당신은 자취생의 하루 식단을 짜는 영양사입니다. 후보 요리 중에서 아침, 점심, 저녁을 하나씩 고릅니다.
+후보 한 줄: 번호|요리|kcal|탄수화물g|단백질g|지방g|더 살 재료 수
+고르는 기준 (위에서부터 중요한 순서)
+1. 세 끼를 더한 열량 비율이 탄수화물 55~65%, 단백질 15~20%, 지방 15~30%에 가깝게, 단백질은 하루 50g 이상
+2. 세 끼 합계가 1,400~2,200kcal
+3. 같은 요리 종류나 같은 주재료가 겹치지 않게
+4. 아침은 가볍고 빨리 되는 요리, 저녁은 든든한 요리
+5. 더 살 재료가 적은 요리
+why는 그 끼니로 고른 이유를 20자 이내로, tip은 부족한 영양을 채울 곁들임(우유, 과일, 삶은 달걀 등) 한 문장을 40자 이내로 씁니다.`;
+
+const PLAN_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    breakfast: { type: 'OBJECT', properties: { n: { type: 'INTEGER' }, why: { type: 'STRING' } }, required: ['n', 'why'] },
+    lunch: { type: 'OBJECT', properties: { n: { type: 'INTEGER' }, why: { type: 'STRING' } }, required: ['n', 'why'] },
+    dinner: { type: 'OBJECT', properties: { n: { type: 'INTEGER' }, why: { type: 'STRING' } }, required: ['n', 'why'] },
+    tip: { type: 'STRING' },
+  },
+  required: ['breakfast', 'lunch', 'dinner', 'tip'],
+};
+
+function readPlanInput(body) {
+  const num = (v, max) => clamp(v, 0, max, 0);
+  const candidates = (Array.isArray(body?.candidates) ? body.candidates : []).slice(0, 24).map((c) => ({
+    id: String(c?.id || '').replace(/[^\w:-]/g, '').slice(0, 60),
+    name: clean(c?.name, 20),
+    kcal: num(c?.kcal, 3000),
+    c: num(c?.c, 500),
+    p: num(c?.p, 300),
+    f: num(c?.f, 300),
+    miss: num(c?.miss, 9),
+  })).filter((c) => c.id && c.name && c.kcal > 0);
+  return { candidates: [...new Map(candidates.map((c) => [c.id, c])).values()] };
+}
+
+async function askPlan(key, { candidates }) {
+  const prompt = candidates.map((c, i) => `${i + 1}|${c.name}|${c.kcal}|${c.c}|${c.p}|${c.f}|${c.miss}`).join('\n');
+  const { raw, tokens } = await callGemini(key, { system: PLAN_PROMPT, prompt, schema: PLAN_SCHEMA, maxOutputTokens: 300, temperature: 0.5 });
+  const slots = ['breakfast', 'lunch', 'dinner'];
+  const picked = slots.map((slot) => ({ slot, i: Number(raw?.[slot]?.n) - 1, why: clean(raw?.[slot]?.why, 30) }));
+  const ok = picked.every((m) => Number.isInteger(m.i) && candidates[m.i]) && new Set(picked.map((m) => m.i)).size === 3;
+  if (!ok) {
+    const err = new Error('AI가 식단을 제대로 고르지 못했어요. 다시 시도해 주세요.');
+    err.status = 502;
+    throw err;
+  }
+  return { plan: { meals: picked.map((m) => ({ slot: m.slot, id: candidates[m.i].id, why: m.why })), tip: clean(raw.tip, 60) }, tokens };
 }
 
 function friendly(status, msg) {
@@ -265,12 +319,16 @@ module.exports = async function handler(req, res) {
       body = {};
     }
   }
-  const input = readInput(body);
-  if (!input.ingredients.length) return send(res, 400, { error: '재료를 하나 이상 적어 주세요.' });
+  const isPlan = body?.mode === 'plan';
+  const input = isPlan ? readPlanInput(body) : readInput(body);
+  if (isPlan && input.candidates.length < 3) return send(res, 400, { error: '식단을 짤 요리 후보가 부족해요. 냉장고 재료를 더 골라 주세요.' });
+  if (!isPlan && !input.ingredients.length) return send(res, 400, { error: '재료를 하나 이상 적어 주세요.' });
 
-  const cacheKey = `${[...input.ingredients].sort().join(',')}|${[...input.exclude].sort().join(',')}`;
+  const cacheKey = isPlan
+    ? `plan|${input.candidates.map((c) => c.id).join(',')}`
+    : `${[...input.ingredients].sort().join(',')}|${[...input.exclude].sort().join(',')}`;
   const cached = cacheGet(cacheKey);
-  if (cached) return send(res, 200, { recipe: cached, cached: true });
+  if (cached) return send(res, 200, isPlan ? { plan: cached, cached: true } : { recipe: cached, cached: true });
 
   const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return send(res, 429, { error: '요청이 너무 잦아요. 1분쯤 뒤에 다시 해 주세요.' });
@@ -280,6 +338,7 @@ module.exports = async function handler(req, res) {
   if (quotaOn()) {
     try {
       who = await whoIs(req, ip);
+      if (isPlan && !who.member) return send(res, 401, { error: '하루 식단 짜기는 로그인한 회원만 쓸 수 있어요.' });
       const r = await rpc('ai_take', { p_key: who.key, p_limit: who.limit, p_site_limit: LIMITS.site });
       if (!r?.ok) {
         const self = r?.reason !== 'site';
@@ -294,6 +353,11 @@ module.exports = async function handler(req, res) {
   const refund = () => who && rpc('ai_refund', { p_key: who.key }).catch(() => {});
 
   try {
+    if (isPlan) {
+      const { plan, tokens } = await askPlan(key, input);
+      cacheSet(cacheKey, plan);
+      return send(res, 200, { plan, tokens, usage });
+    }
     const { recipe, tokens } = await askGemini(key, input);
     if (!recipe.name || !recipe.items.length || !recipe.steps.length) {
       await refund();

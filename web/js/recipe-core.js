@@ -184,6 +184,48 @@ function kcalPerServing(recipe, has = () => false) {
   return Math.round(sum / 10) * 10;
 }
 
+// 재료 열량 중 탄수화물 · 단백질 · 지방이 차지하는 비율 (식품성분표 기준 근삿값)
+const MACRO_RATIO = {
+  rice: [0.89, 0.09, 0.02], egg: [0.02, 0.35, 0.63], oil: [0, 0, 1], sesameoil: [0, 0, 1], butter: [0, 0, 1], mayo: [0.02, 0.01, 0.97],
+  pork: [0, 0.36, 0.64], beef: [0, 0.43, 0.57], chicken: [0, 0.64, 0.36], bacon: [0.01, 0.13, 0.86], ham: [0.07, 0.33, 0.6],
+  spam: [0.04, 0.17, 0.79], sausage: [0.07, 0.16, 0.77], tuna: [0, 0.45, 0.55], shrimp: [0, 0.9, 0.1], squid: [0.09, 0.84, 0.07],
+  oyster: [0.27, 0.49, 0.24], fishcake: [0.4, 0.28, 0.32], crabstick: [0.52, 0.44, 0.04],
+  pasta: [0.82, 0.14, 0.04], ramen: [0.57, 0.09, 0.34], somen: [0.88, 0.11, 0.01], udon: [0.85, 0.11, 0.04], dangmyeon: [1, 0, 0],
+  bread: [0.74, 0.14, 0.12], tortilla: [0.68, 0.11, 0.21], flour: [0.86, 0.12, 0.02], starch: [1, 0, 0], tteok: [0.92, 0.07, 0.01],
+  dumpling: [0.47, 0.15, 0.38], potato: [0.89, 0.1, 0.01], sugar: [1, 0, 0], ketchup: [0.95, 0.05, 0],
+  tofu: [0.1, 0.4, 0.5], softtofu: [0.15, 0.4, 0.45], yubu: [0.14, 0.21, 0.65], natto: [0.24, 0.32, 0.44], soymilk: [0.43, 0.25, 0.32],
+  milk: [0.31, 0.21, 0.48], cheese: [0.06, 0.23, 0.71], mozz: [0.03, 0.3, 0.67],
+  soy: [0.6, 0.4, 0], gochujang: [0.89, 0.08, 0.03], doenjang: [0.36, 0.3, 0.34], gochugaru: [0.59, 0.14, 0.27], curry: [0.35, 0.05, 0.6],
+  tomatosauce: [0.61, 0.12, 0.27], kimchi: [0.56, 0.28, 0.16], laver: [0.48, 0.48, 0.04],
+  onion: [0.88, 0.11, 0.01], garlic: [0.84, 0.15, 0.01], greenonion: [0.78, 0.18, 0.04], carrot: [0.88, 0.08, 0.04], cabbage: [0.78, 0.18, 0.04],
+  paprika: [0.82, 0.12, 0.06], tomato: [0.74, 0.16, 0.1], mushroom: [0.55, 0.35, 0.1], spinach: [0.55, 0.35, 0.1], cucumber: [0.8, 0.15, 0.05],
+  chive: [0.6, 0.3, 0.1], radish: [0.86, 0.12, 0.02], chili: [0.75, 0.15, 0.1], beansprout: [0.45, 0.45, 0.1], zucchini: [0.65, 0.25, 0.1],
+};
+const MACRO_DEFAULT = [0.6, 0.15, 0.25];
+
+// 1인분 탄수화물 · 단백질 · 지방(g)과 열량. 사용자 · AI 레시피는 재료 열량이 없어 계산하지 않음(null)
+function recipeMacros(recipe, has = () => false) {
+  if (recipe.user) return null;
+  let c = 0;
+  let p = 0;
+  let f = 0;
+  recipe.lines.forEach((l) => {
+    if (!l.kcal || (l.opt && !has(l.id))) return;
+    const [rc, rp, rf] = MACRO_RATIO[l.id] || MACRO_DEFAULT;
+    c += (l.kcal * rc) / 4;
+    p += (l.kcal * rp) / 4;
+    f += (l.kcal * rf) / 9;
+  });
+  return { kcal: kcalPerServing(recipe, has), c: Math.round(c), p: Math.round(p), f: Math.round(f) };
+}
+
+// 탄 · 단 · 지가 열량에서 차지하는 비율(%) — 권장(한국인 영양섭취기준): 탄 55~65, 단 7~20, 지 15~30
+const MACRO_TARGET = { c: [55, 65], p: [15, 20], f: [15, 30] };
+function macroShare({ c, p, f }) {
+  const total = c * 4 + p * 4 + f * 9 || 1;
+  return { c: Math.round((c * 400) / total), p: Math.round((p * 400) / total), f: Math.round((f * 900) / total) };
+}
+
 const MEAL_KCAL = 700;
 
 function kcalLevel(kcal) {
