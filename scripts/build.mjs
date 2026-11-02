@@ -473,7 +473,7 @@ function ingredientPage(ing) {
 }
 
 /* ---------- 개인정보처리방침 ---------- */
-const PRIVACY_DATE = '2026년 10월 30일';
+const PRIVACY_DATE = '2026년 11월 02일';
 function privacyPage() {
   const title = `개인정보처리방침 | ${SITE_NAME}`;
   const description = `${SITE_NAME}가 어떤 정보를 왜 저장하고 언제 지우는지 안내해요.`;
@@ -561,7 +561,7 @@ function policyPage({ slug, name, description, lead, sections, date }) {
 }
 
 /* ---------- 이용약관 ---------- */
-const TERMS_DATE = '2026년 11월 02일';
+const TERMS_DATE = '2026년 10월 30일';
 function termsPage() {
   return policyPage({
     slug: 'terms',
