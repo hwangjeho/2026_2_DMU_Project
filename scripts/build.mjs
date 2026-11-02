@@ -178,6 +178,7 @@ const footer = `
       </nav>
       <nav class="footer-col" aria-label="안내">
         <h2>안내</h2>
+        <a href="/about">사이트 소개</a>
         <a href="/terms">이용약관</a>
         <a href="/privacy"><strong>개인정보처리방침</strong></a>
         <a href="/cookies">쿠키 정책</a>
@@ -536,7 +537,7 @@ function policyPage({ slug, name, description, lead, sections, date }) {
       <h2>${h}</h2>
       ${body}
     </section>`).join('')}
-    <p class="policy-date">시행일: ${date}</p>
+    ${date ? `<p class="policy-date">시행일: ${date}</p>` : ''}
   </main>
   ${footer}
 </body>
@@ -623,6 +624,57 @@ function cookiesPage() {
   });
 }
 
+/* ---------- 사이트 소개 ---------- */
+function aboutPage() {
+  const byCuisine = D.CUISINES.map((c) => `${c.name} ${D.RECIPES.filter((r) => r.cuisine === c.id).length}가지`).join(', ');
+  return policyPage({
+    slug: 'about',
+    name: '사이트 소개',
+    description: `${SITE_NAME}는 냉장고에 남은 재료로 지금 만들 수 있는 집밥 · 자취 요리를 찾아 주는 레시피 사이트예요.`,
+    lead: `${SITE_NAME}는 "냉장고에 이것밖에 없는데 뭘 해 먹지?"라는 고민에서 시작했어요. 장을 새로 보지 않아도, 냉장고에 남은 재료만 골라 넣으면 지금 바로 만들 수 있는 요리를 찾아 드려요.`,
+    sections: [
+      ['1. 왜 만들었나요', `
+      <p>혼자 살면서 저녁은 거의 배달로 해결했어요. 퇴근하고 지친 채로 냉장고를 열면 반쯤 남은 양파, 유통기한이 다가오는 계란, 언제 샀는지 모를 김치가 있었지만, 이걸로 뭘 만들 수 있을지 떠오르지 않아 결국 배달 앱을 켜곤 했어요. 그렇게 한 달을 보내고 나면 배달비와 음식값은 쌓여 있었고, 냉장고 속 재료는 그대로 버려졌어요.</p>
+      <p>돌아보니 요리를 못해서가 아니라, 지금 있는 재료로 무엇을 만들 수 있는지 몰라서 시작을 못 했던 거였어요. 레시피를 검색하면 집에 없는 재료나 저울, 계량컵이 필요한 경우가 많았고, 4인분 기준인 양을 혼자 먹을 만큼 줄이는 것도 번거로웠어요.</p>
+      <p>그래서 냉장고에 있는 재료만 고르면 지금 바로 만들 수 있는 요리를 알려 주고, 종이컵과 밥숟가락만으로 1인분을 잴 수 있는 사이트를 만들었어요. 거창한 요리가 아니어도 괜찮아요. 일주일에 한두 번이라도 배달 대신 직접 만든 한 끼를 먹는 것, ${SITE_NAME}는 그 작은 변화를 돕고 싶어요.</p>`],
+      ['2. 이런 분을 위해 만들었어요', `
+      <ul>
+        <li>혼자 살아서 재료가 조금씩 남고, 남은 재료를 버리기 아까운 분</li>
+        <li>계량컵이나 저울 없이 종이컵과 밥숟가락으로 요리하는 분</li>
+        <li>프라이팬 하나, 전자레인지 하나로 끝나는 간단한 요리를 찾는 분</li>
+        <li>배달 대신 집밥을 해 먹고 싶지만 무엇부터 해야 할지 모르는 분</li>
+      </ul>`],
+      ['3. 무엇을 할 수 있나요', `
+      <ul>
+        <li><b>재료로 요리 찾기</b>: 재료 ${D.INGREDIENTS.length}가지 중 냉장고에 있는 것을 고르면, 지금 만들 수 있는 요리와 1~2가지만 더 사면 되는 요리를 나눠 보여 줘요. 소금, 설탕, 간장, 식용유, 후추는 집에 늘 있다고 보고 따로 고르지 않아도 돼요.</li>
+        <li><b>직접 정리한 레시피 ${D.RECIPES.length}가지</b>: ${byCuisine}. 모든 레시피에 재료 양, 조리 순서, 도구, 걸리는 시간, 1인분 칼로리, 셰프의 팁을 담았어요. <a href="/recipes">전체 레시피</a>에서 한눈에 볼 수 있어요.</li>
+        <li><b>자취방 맞춤 필터</b>: 10분 안에 끝나는 요리, 쉬운 요리, 도구 하나로 끝나 설거지가 적은 요리, 불 없이 전자레인지로만 만드는 요리, 500kcal 이하 요리만 골라 볼 수 있어요.</li>
+        <li><b>요리 모드</b>: 조리 순서를 한 단계씩 큰 글씨로 보여 주고, "3분 볶는다" 같은 시간은 누르면 바로 타이머가 돼요.</li>
+        <li><b>AI 셰프</b>: 목록에 없는 재료 조합은 AI가 새 레시피를 써 드려요.</li>
+        <li><b>모두의 레시피</b>: 이용자가 직접 만든 레시피와 따라 만든 후기를 나누는 공간이에요.</li>
+      </ul>`],
+      ['4. 계량은 이렇게 해요', `
+      <p>모든 재료는 g · ml을 먼저 적고, 그 아래에 집에 있는 도구로 재는 방법을 함께 적어요. 인분을 바꾸면 재료 양과 조리 순서 속 계량이 같이 바뀌어요.</p>
+      <ul>
+        <li><b>밥숟가락 1</b> = 약 15ml</li>
+        <li><b>티스푼 1</b> = 약 5ml</li>
+        <li><b>종이컵 1컵</b> = 약 180ml</li>
+        <li><b>한 꼬집</b> = 약 0.5g</li>
+      </ul>
+      <p>개 · 줌 · 장처럼 세는 재료는 재료마다 평균 무게로 바꿔 계산해요.</p>`],
+      ['5. 레시피 정보를 볼 때 알아 두세요', `
+      <ul>
+        <li>칼로리와 g · ml은 재료의 평균 열량과 무게로 계산한 대략적인 값이에요. 건강 관리나 의료 판단의 근거로 쓰지 마세요.</li>
+        <li>AI 셰프의 레시피는 AI가 만든 것이라 틀린 내용이 있을 수 있어요. 알레르기 재료와 익힘 정도는 꼭 직접 확인해 주세요.</li>
+        <li>모두의 레시피와 후기는 이용자가 올린 글이에요. 운영 원칙은 <a href="/terms">이용약관</a>에 있어요.</li>
+      </ul>`],
+      ['6. 운영자', `
+      <p>${SITE_NAME}는 개인이 운영하는 무료 서비스예요. 레시피가 틀렸거나, 있었으면 하는 요리나 기능이 있다면 편하게 알려 주세요.</p>
+      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
+    ],
+  });
+}
+
 /* ---------- 파일 쓰기 ---------- */
 function write(rel, content) {
   const file = path.join(WEB, rel);
@@ -639,11 +691,12 @@ write('recipes.html', indexPage());
 write('privacy.html', privacyPage());
 write('terms.html', termsPage());
 write('cookies.html', cookiesPage());
+write('about.html', aboutPage());
 const ingDir = path.join(WEB, 'ingredient');
 fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
 
-const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
+const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/about`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
