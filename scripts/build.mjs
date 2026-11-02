@@ -110,6 +110,8 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   <meta name="theme-color" content="#f8f7f4" />
   <script src="/js/theme.js"></script>
   <script src="/js/consent.js"></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7161832844616615"
+     crossorigin="anonymous"></script>
   <link rel="icon" href="${FAVICON}" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
