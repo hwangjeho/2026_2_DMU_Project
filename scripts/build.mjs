@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STORIES } from './content/stories.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.join(ROOT, 'web');
@@ -308,6 +309,11 @@ function recipePage(r) {
             <p>${esc(r.tip)}</p>
           </div>
         </aside>
+
+        ${STORIES[r.id] ? `<h2 class="r-section-title">이 요리 이야기</h2>
+        <div class="r-story">
+          ${STORIES[r.id].map((p) => `<p>${esc(p)}</p>`).join('\n          ')}
+        </div>` : ''}
       </div>
 
       <aside class="recipe-aside" aria-label="인분과 칼로리">
@@ -491,26 +497,35 @@ function privacyPage() {
         <li><b>방문 통계</b>: 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics로 페이지 방문 수 같은 익명 통계를 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요. 바닥글의 <b>쿠키 설정</b>에서 언제든 바꿀 수 있어요.</li>
         <li><b>내 기기에 저장</b>: 고른 재료, 테마, 인분, 장보기 목록 등은 브라우저 저장소(localStorage)에만 남아요. 요리 기록은 로그인했을 때 계정에도 저장돼 다른 기기에서도 보여요. 자세한 목록은 <a href="/cookies">쿠키 정책</a>에 있어요.</li>
       </ul>`)}
-    ${section('2. 이용 목적', `
+    ${section('2. 광고', `
+      <p>서비스는 운영비를 마련하기 위해 Google AdSense 광고를 보여 줘요.</p>
+      <ul>
+        <li>Google을 포함한 제3자 광고 업체는 쿠키를 사용해 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 게재할 수 있어요.</li>
+        <li>Google은 광고 쿠키로 이용자에게 맞는 광고를 보여 줘요. 자세한 내용은 <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">Google이 파트너 사이트의 정보를 사용하는 방식</a>에서 볼 수 있어요.</li>
+        <li><a href="https://myadcenter.google.com/" target="_blank" rel="noopener">Google 내 광고 센터</a>에서 맞춤 광고를 끌 수 있고, <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener">aboutads.info</a>에서 다른 광고 업체의 맞춤 광고도 끌 수 있어요.</li>
+        <li>서비스는 광고 업체로부터 이름, 이메일 같은 개인을 알아보는 정보를 받지 않아요.</li>
+      </ul>`)}
+    ${section('3. 이용 목적', `
       <ul>
         <li>로그인과 계정 확인</li>
         <li>즐겨찾기, 요리 기록, 직접 만든 레시피, 추천, 후기 기능 제공</li>
         <li>문의 응답과 서비스 개선</li>
       </ul>`)}
-    ${section('3. 다른 사람에게 보이는 정보', `
+    ${section('4. 다른 사람에게 보이는 정보', `
       <p>모두의 레시피와 후기에 적은 <b>닉네임, 레시피, 후기, 후기 사진</b>은 로그인하지 않은 사람을 포함해 누구나 볼 수 있어요. 이름, 아이디, 이메일 주소는 공개하지 않아요.</p>`)}
-    ${section('4. 보관 기간과 삭제', `
+    ${section('5. 보관 기간과 삭제', `
       <p>로그인한 뒤 상단의 내 닉네임 → <b>회원 탈퇴</b>에서 언제든 직접 탈퇴할 수 있어요. 탈퇴하면 회원 정보와 즐겨찾기, 요리 기록, 레시피, 추천, 후기, 후기 사진이 바로 함께 지워지고 되돌릴 수 없어요. 방문 통계는 익명이라 개인별로 지울 대상이 없어요.</p>`)}
-    ${section('5. 처리를 맡기는 곳', `
+    ${section('6. 처리를 맡기는 곳', `
       <p>서비스 운영을 위해 아래 회사의 서비스를 써요. 데이터는 해외 서버에 저장될 수 있어요.</p>
       <ul>
         <li><b>Supabase</b>: 로그인, 데이터베이스, 후기 사진 저장</li>
         <li><b>Vercel</b>: 웹사이트 호스팅, 방문 통계</li>
+        <li><b>Google AdSense</b>: 광고 게재. 위 <b>2. 광고</b>를 봐 주세요.</li>
         <li><b>외부 AI 서비스</b>: AI 셰프와 오늘의 세 끼. <b>고른 재료 이름과 요리 이름만</b> 보내고 이름, 이메일 같은 계정 정보는 보내지 않아요.</li>
       </ul>`)}
-    ${section('6. 이용자의 권리', `
+    ${section('7. 이용자의 권리', `
       <p>언제든지 내 정보를 확인하거나 고치고 지워 달라고 요청할 수 있어요. 즐겨찾기, 레시피, 후기는 화면에서 직접 지울 수도 있어요.</p>`)}
-    ${section('7. 개인정보 보호 책임자', `
+    ${section('8. 개인정보 보호 책임자', `
       <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`)}
     <p class="policy-date">시행일: ${PRIVACY_DATE}</p>
   </main>
@@ -600,7 +615,7 @@ function cookiesPage() {
     slug: 'cookies',
     name: '쿠키 정책',
     description: `${SITE_NAME}가 브라우저에 무엇을 저장하고 왜 쓰는지 안내해요.`,
-    lead: `${SITE_NAME}는 광고 쿠키나 다른 사이트를 따라다니는 추적 쿠키를 쓰지 않아요. 대신 서비스가 동작하는 데 필요한 값을 브라우저 저장소(localStorage)에 저장해요.`,
+    lead: `${SITE_NAME}는 서비스가 동작하는 데 필요한 값을 브라우저 저장소(localStorage)에 저장하고, 광고를 보여 주기 위해 Google AdSense의 쿠키를 사용해요.`,
     date: COOKIES_DATE,
     sections: [
       ['1. 꼭 필요한 저장 (항상 사용)', `
@@ -614,11 +629,13 @@ function cookiesPage() {
       </ul>`],
       ['2. 방문 통계 (허용할 때만)', `
       <p>화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics를 불러와요. 어떤 페이지가 많이 열리는지 같은 익명 통계만 모으고, 쿠키를 쓰지 않으며 개인을 알아보는 정보는 저장하지 않아요. <b>필수만 허용</b>을 고르면 불러오지 않아요.</p>`],
-      ['3. 외부에서 불러오는 파일', `
+      ['3. 광고 쿠키', `
+      <p>사이트에 광고를 보여 주기 위해 Google AdSense를 불러와요. Google과 제3자 광고 업체는 쿠키를 사용해 이 사이트와 다른 사이트의 방문 기록을 바탕으로 광고를 게재할 수 있어요. <a href="https://myadcenter.google.com/" target="_blank" rel="noopener">Google 내 광고 센터</a>에서 맞춤 광고를 끌 수 있고, 자세한 내용은 <a href="/privacy">개인정보처리방침</a>의 <b>2. 광고</b>에 있어요.</p>`],
+      ['4. 외부에서 불러오는 파일', `
       <p>글꼴(Google Fonts, jsDelivr)과 아이콘은 외부 서버에서 받아 와요. 이 과정에서 해당 서버가 접속 기록(IP 주소 등)을 남길 수 있지만, 서비스는 이 정보를 받지 않아요.</p>`],
-      ['4. 설정 바꾸기', `
+      ['5. 설정 바꾸기', `
       <p>바닥글의 <b>쿠키 설정</b>을 누르면 언제든 다시 고를 수 있어요. 브라우저 설정에서 사이트 데이터를 지우면 저장된 값이 모두 지워지고, 이때 로그인과 고른 재료도 함께 사라져요. 로그인한 상태의 요리 기록은 계정에 남아 있어 다시 로그인하면 돌아와요.</p>`],
-      ['5. 문의', `
+      ['6. 문의', `
       <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
     ],
   });
