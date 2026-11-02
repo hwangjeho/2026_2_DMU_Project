@@ -561,7 +561,7 @@ function policyPage({ slug, name, description, lead, sections, date }) {
 }
 
 /* ---------- 이용약관 ---------- */
-const TERMS_DATE = '2026년 10월 30일';
+const TERMS_DATE = '2026년 11월 02일';
 function termsPage() {
   return policyPage({
     slug: 'terms',
@@ -609,7 +609,7 @@ function termsPage() {
 }
 
 /* ---------- 쿠키 정책 ---------- */
-const COOKIES_DATE = '2026년 10월 30일';
+const COOKIES_DATE = '2026년 11월 02일';
 function cookiesPage() {
   return policyPage({
     slug: 'cookies',
