@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STORIES } from './content/stories.mjs';
+import { ING_NOTES } from './ing-notes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.join(ROOT, 'web');
@@ -10,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
   kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, dishTile, metaHTML,
-  metricAmount, ingAmtHTML };`)();
+  metricAmount, ingAmtHTML, recipeMacros, macroShare, MACRO_TARGET };`)();
 
 const PRODUCTION_URL = 'https://www.refrirecipe.kr';
 const SITE = (
@@ -213,6 +214,47 @@ function cardHTML(r, i = 0, { name = r.name, note = '' } = {}) {
 }
 
 /* ---------- 레시피 페이지 ---------- */
+// 1인분 영양 정보: 재료 열량을 탄수화물 · 단백질 · 지방 비율로 나눈 값과 한 줄 해석
+const STAPLES = new Set(['rice', 'cupbap', 'pasta', 'ramen', 'somen', 'udon', 'bread', 'tortilla', 'tteok', 'dumpling', 'dangmyeon']);
+function nutritionHTML(r) {
+  const m = D.recipeMacros(r);
+  const sh = D.macroShare(m);
+  const T = D.MACRO_TARGET;
+  const notes = [];
+  if (sh.p > T.p[1]) notes.push('단백질 비율이 높아 운동한 날이나 든든한 한 끼로 좋아요.');
+  else if (sh.p < T.p[0]) notes.push('단백질이 적은 편이라 달걀이나 두부, 우유를 곁들이면 균형이 맞아요.');
+  if (sh.f > T.f[1]) notes.push('지방 비율이 높은 편이라 채소 반찬이나 과일을 곁들여 보세요.');
+  if (sh.c > T.c[1]) notes.push('탄수화물 위주라 단백질 반찬을 하나 더하면 좋아요.');
+  if (!notes.length) notes.push('탄수화물, 단백질, 지방이 권장 비율에 가깝게 들어 있어요.');
+  const side = !r.lines.some((l) => STAPLES.has(l.id));
+  return `
+        <h2 class="r-section-title">영양 정보 <small>1인분</small></h2>
+        <dl class="nutri-grid">
+          <div><dt>열량</dt><dd>${m.kcal.toLocaleString()}<small>kcal</small></dd></div>
+          <div><dt>탄수화물</dt><dd>${m.c}<small>g · ${sh.c}%</small></dd></div>
+          <div><dt>단백질</dt><dd>${m.p}<small>g · ${sh.p}%</small></dd></div>
+          <div><dt>지방</dt><dd>${m.f}<small>g · ${sh.f}%</small></dd></div>
+        </dl>
+        <p class="r-text">${notes.join(' ')}${side ? ` 국이나 반찬이라 밥 한 공기(약 300kcal)와 함께 먹으면 한 끼 약 ${(m.kcal + 300).toLocaleString()}kcal예요.` : ''}</p>
+        <p class="note">%는 열량에서 차지하는 비율이고, 권장 비율은 탄수화물 ${T.c.join('~')}%, 단백질 ${T.p.join('~')}%, 지방 ${T.f.join('~')}%예요(한국인 영양섭취기준). 재료 열량으로 계산한 대략적인 값이에요.</p>`;
+}
+
+// 대체할 수 있는 재료 · 남은 재료 손질과 보관 (scripts/ing-notes.mjs)
+function ingNotesHTML(r) {
+  const ids = [...new Set(r.lines.filter((l) => !D.ALWAYS[l.id] && ING_NOTES[l.id]).map((l) => l.id))];
+  if (!ids.length) return '';
+  const name = (id) => D.info(id).name.replace(/\s*\(.*\)$/, '');
+  return `
+        <h2 class="r-section-title">대체할 수 있는 재료</h2>
+        <ul class="r-notes">
+          ${ids.slice(0, 5).map((id) => `<li><b>${esc(name(id))}</b> ${esc(ING_NOTES[id].sub)}</li>`).join('\n          ')}
+        </ul>
+        <h2 class="r-section-title">남은 재료 손질과 보관</h2>
+        <ul class="r-notes">
+          ${ids.slice(0, 3).map((id) => `<li><b>${esc(name(id))}</b> ${esc(ING_NOTES[id].keep)}</li>`).join('\n          ')}
+        </ul>`;
+}
+
 function recipePage(r) {
   const kcal = D.kcalPerServing(r);
   const lvl = D.kcalLevel(kcal);
@@ -253,7 +295,10 @@ function recipePage(r) {
     keywords: [r.name, `${r.name} 레시피`, ...variants.map((v) => v.name), '자취 요리', '집밥', '냉장고 파먹기', ...mainIngredients(r)].join(', '),
     totalTime: `PT${r.time}M`,
     recipeYield: '1인분',
-    nutrition: { '@type': 'NutritionInformation', calories: `${kcal} kcal` },
+    nutrition: (() => {
+      const m = D.recipeMacros(r);
+      return { '@type': 'NutritionInformation', calories: `${kcal} kcal`, carbohydrateContent: `${m.c} g`, proteinContent: `${m.p} g`, fatContent: `${m.f} g`, servingSize: '1인분' };
+    })(),
     recipeIngredient: r.lines.map((l) => `${D.info(l.id).name} ${amountLabel(l)}`),
     recipeInstructions: D.adaptRecipe(r).steps.map((s, i) => {
       const text = stripTags(D.stepHTML(r, s, 1));
@@ -310,6 +355,9 @@ function recipePage(r) {
             <p>${esc(r.tip)}</p>
           </div>
         </aside>
+
+        ${nutritionHTML(r)}
+        ${ingNotesHTML(r)}
 
         ${STORIES[r.id] ? `<h2 class="r-section-title">이 요리 이야기</h2>
         <div class="r-story">

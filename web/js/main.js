@@ -347,12 +347,70 @@ $('#reset-btn').addEventListener('click', () => {
 /* ================= 레시피 상세 ================= */
 const recipeDialog = $('#recipe-dialog');
 
-function openRecipe(id, servings = state.servings) {
+function openRecipe(id, servings = state.servings, { fromHistory = false } = {}) {
   if (!getRecipe(id)) return;
   state.dialog = { id, servings: clampServings(servings) };
   renderRecipe();
   if (!recipeDialog.open) recipeDialog.showModal();
+  showRecipeMeta(getRecipe(id));
+  if (!fromHistory) pushRecipeUrl(id);
 }
+
+// 팝업으로 열어도 주소는 그 레시피의 페이지 주소로. 새로고침 · 공유하면 미리 만든 레시피 페이지가 열림
+const pageMeta = { title: document.title, desc: document.querySelector('meta[name="description"]')?.content || '' };
+let leavingByCode = false;
+let closingByHistory = false;
+
+function recipePath(r) {
+  if (!r || r.ai) return null;
+  return r.user ? `/?u=${r.uuid}` : `/recipe/${r.id}`;
+}
+
+function pushRecipeUrl(id) {
+  const path = recipePath(getRecipe(id));
+  if (!path || `${location.pathname}${location.search}` === path) return;
+  history.pushState({ recipe: id, depth: (history.state?.depth || 0) + 1 }, '', path);
+}
+
+function showRecipeMeta(r) {
+  const name = adapted(r).name;
+  document.title = `${name} 레시피 | 냉장고 퍼먹기`;
+  document.querySelector('meta[name="description"]')?.setAttribute('content',
+    `${name}: ${r.lines.filter((l) => !l.opt).map((l) => lineName(l)).join(', ')}로 ${r.time}분이면 만드는 ${CUISINE[r.cuisine]?.name || ''} 레시피.`);
+}
+
+function restorePageMeta() {
+  document.title = pageMeta.title;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', pageMeta.desc);
+}
+
+recipeDialog.addEventListener('close', () => {
+  restorePageMeta();
+  if (closingByHistory) {
+    closingByHistory = false;
+    return;
+  }
+  const depth = history.state?.depth || 0;
+  if (depth) {
+    leavingByCode = true;
+    history.go(-depth);
+  } else if (/^\/recipe\/|[?&]u=/.test(`${location.pathname}${location.search}`)) {
+    history.replaceState(null, '', '/');
+  }
+});
+
+window.addEventListener('popstate', (e) => {
+  const id = e.state?.recipe;
+  if (leavingByCode) {
+    if (!id) leavingByCode = false;
+    return;
+  }
+  if (id && getRecipe(id)) openRecipe(id, state.dialog?.servings || state.servings, { fromHistory: true });
+  else if (recipeDialog.open) {
+    closingByHistory = true;
+    recipeDialog.close();
+  }
+});
 
 function ingHTML(l, servings, r) {
   const [cls, mark, label] = ALWAYS[l.id]
