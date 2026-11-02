@@ -9,9 +9,9 @@ const SYSTEM_PROMPT = `당신은 한식, 양식, 중식, 일식은 물론 태국
 지금은 요리를 잘 모르는 자취생 친구에게 냉장고 속 재료로 오늘 한 끼를 알려주고 있습니다. 셰프의 비법은 살리되, 말은 친구에게 하듯 쉽게 풀어 주세요.
 
 [재료]
-- 사용자가 준 재료를 주인공으로 씁니다. 모두 쓸 필요는 없습니다.
-- 물, 소금, 설탕, 간장, 식용유, 후추는 집에 있다고 보고 자유롭게 씁니다. 쓴 것은 재료 목록에 양과 함께 적습니다.
-- 그 밖의 재료는 꼭 필요할 때만 1~2개 더하고, 없어도 되는 재료는 opt를 true로 합니다.
+- 이 사람의 냉장고에는 사용자가 준 재료만 있습니다. 레시피는 반드시 사용자가 준 재료와 기본 양념(물, 소금, 설탕, 간장, 식용유, 후추)만으로 완성되어야 합니다.
+- 그 밖의 재료(마늘, 파, 고춧가루, 참기름 등 흔한 것도 포함)는 없다고 보고 쓰지 않습니다. 넣으면 맛이 확실히 좋아지는 재료가 있다면 딱 하나만 opt를 true로 해서 "있으면 더 좋은 재료"로 적습니다.
+- 준 재료를 모두 쓸 필요는 없지만, 되도록 많이 활용합니다. 쓴 기본 양념도 재료 목록에 양과 함께 적습니다.
 - 양은 1인분 기준입니다. 단위는 밥숟가락, 티스푼, 종이컵, 꼬집, 개, 줌, 장, 쪽, 대, 공기, 캔, 팩, 봉지, 약간만 씁니다. ml, g, cc는 쓰지 않습니다.
 - 마른 미역, 다시마, 건표고버섯, 당면처럼 물에 불리면 몇 배로 커지는 말린 재료는 이름에 "마른"을 붙이고 마른 상태의 양으로 적습니다. 1인분에 마른 미역은 반 줌(약 2~3g), 다시마는 손바닥 반만 한 1장, 당면은 1줌을 넘기지 않습니다.
 
@@ -27,7 +27,8 @@ const SYSTEM_PROMPT = `당신은 한식, 양식, 중식, 일식은 물론 태국
 - tip에는 셰프만 아는 맛의 비결 하나를 1~2문장으로 적습니다.
 - cuisine은 korean, western, chinese, japanese, other 중 하나, cuisine_name은 한식, 양식, 태국식처럼 짧게 적습니다.
 - kcal은 1인분의 대략적인 칼로리입니다.
-- 피할 요리가 주어지면 그것과 다른 요리를 고릅니다.
+- 피할 요리가 주어지면 이름만 바꾼 비슷한 요리도 피하고, 조리법(볶음, 국물, 조림, 부침, 무침, 덮밥, 면 등)부터 다른 요리를 고릅니다.
+- 요리 방향이 주어지면 그 방향을 따릅니다. 재료와 정말 어울리지 않을 때만 가장 가까운 다른 방향을 고릅니다.
 - 재료가 음식이 아니거나 요리를 만들 수 없으면 error에 이유를 한 문장으로 적습니다.`;
 
 const SCHEMA = {
@@ -136,7 +137,7 @@ const clamp = (n, lo, hi, fallback) => (Number.isFinite(Number(n)) ? Math.min(hi
 
 function readInput(body) {
   const list = (v, maxItems, maxLen) => [...new Set((Array.isArray(v) ? v : []).map((x) => clean(x, maxLen)).filter(Boolean))].slice(0, maxItems);
-  return { ingredients: list(body?.ingredients, 15, 20), exclude: list(body?.exclude, 5, 40) };
+  return { ingredients: list(body?.ingredients, 15, 20), exclude: list(body?.exclude, 8, 40), direction: pickDirection() };
 }
 
 const DRIED_MAX = [
@@ -227,8 +228,34 @@ async function callGemini(key, { system, prompt, schema, maxOutputTokens, temper
   }
 }
 
-async function askGemini(key, { ingredients, exclude }) {
-  const prompt = `재료: ${ingredients.join(', ')}${exclude.length ? `\n피할 요리: ${exclude.join(', ')}` : ''}`;
+// 같은 재료로도 매번 다른 요리가 나오도록 요청마다 방향을 하나 정해 줌
+const DIRECTIONS = [
+  '한식 볶음', '한식 국이나 찌개', '한식 조림이나 찜', '전이나 부침개', '비빔밥이나 덮밥', '무침이나 샐러드', '분식',
+  '양식 파스타나 리조또', '양식 팬 요리', '수프나 스튜', '중식 볶음', '일식 덮밥이나 정식', '동남아식', '멕시코식', '지중해식',
+];
+const pickDirection = () => DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+
+// 준 재료와 기본 양념이 아닌 재료는 "있으면 더 좋은 재료"(선택)로 바꿈
+const SEASONINGS = ['소금', '설탕', '간장', '식용유', '후추'];
+const SYNONYM = { 달걀: '계란' };
+const normName = (s) => {
+  const n = String(s).replace(/\(.*?\)/g, '').replace(/\s+/g, '').replace(/^(마른|다진|송송썬|채썬|삶은|불린)/, '');
+  return SYNONYM[n] || n;
+};
+function inFridge(name, given) {
+  const n = normName(name);
+  if (n === '물' || SEASONINGS.some((p) => n.includes(p))) return true;
+  return given.some((g) => {
+    const k = normName(g);
+    return k && (n.includes(k) || (n.length >= 2 && k.includes(n)));
+  });
+}
+function markExtras(items, given) {
+  return items.map((it) => (it.opt || inFridge(it.name, given) ? it : { ...it, opt: true }));
+}
+
+async function askGemini(key, { ingredients, exclude, direction }) {
+  const prompt = `재료: ${ingredients.join(', ')}${direction ? `\n요리 방향: ${direction}` : ''}${exclude.length ? `\n피할 요리: ${exclude.join(', ')}` : ''}`;
   const { raw, tokens } = await callGemini(key, { system: SYSTEM_PROMPT, prompt, schema: SCHEMA, maxOutputTokens: 1200, temperature: 0.8 });
   if (raw.error && !raw.name) {
     const err = new Error(clean(raw.error, 120));
@@ -241,13 +268,13 @@ async function askGemini(key, { ingredients, exclude }) {
 /* ---------- 하루 세 끼 식단 ---------- */
 // 레시피를 새로 만들지 않고 화면이 보낸 후보 중에서 고르기만 함 (영양 숫자는 화면이 재료 열량으로 계산한 값)
 const PLAN_PROMPT = `당신은 자취생의 하루 식단을 짜는 영양사입니다. 후보 요리 중에서 아침, 점심, 저녁을 하나씩 고릅니다.
-후보 한 줄: 번호|요리|kcal|탄수화물g|단백질g|지방g|더 살 재료 수
+후보 한 줄: 번호|요리|종류|주재료|kcal|탄수화물g|단백질g|지방g|더 살 재료 수
 고르는 기준 (위에서부터 중요한 순서)
-1. 세 끼를 더한 열량 비율이 탄수화물 55~65%, 단백질 15~20%, 지방 15~30%에 가깝게, 단백질은 하루 50g 이상
-2. 세 끼 합계가 1,400~2,200kcal
-3. 같은 요리 종류나 같은 주재료가 겹치지 않게
-4. 아침은 가볍고 빨리 되는 요리, 저녁은 든든한 요리
-5. 더 살 재료가 적은 요리
+1. 더 살 재료가 0인 요리를 먼저 고릅니다. 냉장고에 있는 재료로 먹는 것이 목적입니다.
+2. 세 끼의 주재료는 모두 달라야 하고, 조리법(볶음, 국물, 밥, 면 등)과 종류도 되도록 다르게 고릅니다.
+3. 세 끼를 더한 열량 비율이 탄수화물 55~65%, 단백질 15~20%, 지방 15~30%에 가깝게, 단백질은 하루 50g 이상
+4. 세 끼 합계가 1,400~2,200kcal
+5. 아침은 가볍고 빨리 되는 요리, 저녁은 든든한 요리
 why는 그 끼니로 고른 이유를 20자 이내로, tip은 부족한 영양을 채울 곁들임(우유, 과일, 삶은 달걀 등) 한 문장을 40자 이내로 씁니다.`;
 
 const PLAN_SCHEMA = {
@@ -266,6 +293,8 @@ function readPlanInput(body) {
   const candidates = (Array.isArray(body?.candidates) ? body.candidates : []).slice(0, 24).map((c) => ({
     id: String(c?.id || '').replace(/[^\w:-]/g, '').slice(0, 60),
     name: clean(c?.name, 20),
+    type: clean(c?.type, 4),
+    main: clean(c?.main, 8),
     kcal: num(c?.kcal, 3000),
     c: num(c?.c, 500),
     p: num(c?.p, 300),
@@ -276,7 +305,7 @@ function readPlanInput(body) {
 }
 
 async function askPlan(key, { candidates }) {
-  const prompt = candidates.map((c, i) => `${i + 1}|${c.name}|${c.kcal}|${c.c}|${c.p}|${c.f}|${c.miss}`).join('\n');
+  const prompt = candidates.map((c, i) => `${i + 1}|${c.name}|${c.type}|${c.main}|${c.kcal}|${c.c}|${c.p}|${c.f}|${c.miss}`).join('\n');
   const { raw, tokens } = await callGemini(key, { system: PLAN_PROMPT, prompt, schema: PLAN_SCHEMA, maxOutputTokens: 300, temperature: 0.5 });
   const slots = ['breakfast', 'lunch', 'dinner'];
   const picked = slots.map((slot) => ({ slot, i: Number(raw?.[slot]?.n) - 1, why: clean(raw?.[slot]?.why, 30) }));
@@ -326,7 +355,7 @@ module.exports = async function handler(req, res) {
 
   const cacheKey = isPlan
     ? `plan|${input.candidates.map((c) => c.id).join(',')}`
-    : `${[...input.ingredients].sort().join(',')}|${[...input.exclude].sort().join(',')}`;
+    : `${[...input.ingredients].sort().join(',')}|${[...input.exclude].sort().join(',')}|${input.direction}`;
   const cached = cacheGet(cacheKey);
   if (cached) return send(res, 200, isPlan ? { plan: cached, cached: true } : { recipe: cached, cached: true });
 
@@ -359,6 +388,7 @@ module.exports = async function handler(req, res) {
       return send(res, 200, { plan, tokens, usage });
     }
     const { recipe, tokens } = await askGemini(key, input);
+    recipe.items = markExtras(recipe.items, input.ingredients);
     if (!recipe.name || !recipe.items.length || !recipe.steps.length) {
       await refund();
       return send(res, 502, { error: 'AI 셰프의 레시피가 완성되지 않았어요. 다시 시도해 주세요.' });

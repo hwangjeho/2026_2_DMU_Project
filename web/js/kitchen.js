@@ -234,14 +234,37 @@ const Kitchen = (() => {
       : { ...m, rice, missing };
   }
 
+  // 요리의 주재료: 기본 양념 · 밥을 뺀 첫 필수 재료
+  const mainIng = (r) => r.lines.find((l) => !l.opt && !ALWAYS[l.id] && l.id !== 'rice')?.id || r.lines[0]?.id;
+
+  // 주재료가 겹치지 않게 번갈아 고름
+  function diversify(rows, max) {
+    const groups = new Map();
+    rows.forEach((x) => {
+      const key = mainIng(x.r);
+      groups.set(key, [...(groups.get(key) || []), x]);
+    });
+    const out = [];
+    while (out.length < max && groups.size) {
+      for (const [key, list] of groups) {
+        out.push(list.shift());
+        if (!list.length) groups.delete(key);
+        if (out.length >= max) break;
+      }
+    }
+    return out;
+  }
+
+  // 지금 냉장고로 바로 되는 요리가 후보. 6개가 안 되면 재료 하나만 더 사면 되는 요리로 채움
   function planCandidates(avoid) {
-    const sel = state.selected;
-    const rows = RECIPES.map((r) => ({ r, meal: mealOf(r) }))
-      .filter((x) => !sel.size || x.meal.missing.length <= 2)
-      .map((x) => ({ ...x, rand: Math.random() }))
+    const rows = RECIPES.map((r) => ({ r, meal: mealOf(r), rand: Math.random() }))
       .sort((a, b) => a.meal.missing.length - b.meal.missing.length || a.rand - b.rand);
     const fresh = rows.filter((x) => !avoid.includes(x.r.id));
-    return (fresh.length >= 9 ? fresh : rows).slice(0, 20);
+    const base = fresh.filter((x) => x.meal.missing.length <= 1).length >= 6 ? fresh : rows;
+    if (!state.selected.size) return diversify(base, 20);
+    const ready = base.filter((x) => !x.meal.missing.length);
+    const near = base.filter((x) => x.meal.missing.length === 1);
+    return diversify(ready.length >= 6 ? ready : [...ready, ...near.slice(0, 6 - ready.length)], 20);
   }
 
   function dayTotal(meals) {
@@ -260,7 +283,8 @@ const Kitchen = (() => {
       const score = off(sh.c, MACRO_TARGET.c) + off(sh.p, MACRO_TARGET.p) * 1.5 + off(sh.f, MACRO_TARGET.f)
         + Math.max(0, 50 - t.p) * 0.5 + off(t.kcal, [1400, 2200]) / 40
         + (b.meal.missing.length + l.meal.missing.length + d.meal.missing.length) * 2
-        + (b.meal.kcal > l.meal.kcal ? 3 : 0) + (b.r.cuisine === l.r.cuisine && l.r.cuisine === d.r.cuisine ? 2 : 0);
+        + (b.meal.kcal > l.meal.kcal ? 3 : 0) + (b.r.cuisine === l.r.cuisine && l.r.cuisine === d.r.cuisine ? 2 : 0)
+        + (new Set([b, l, d].map((x) => mainIng(x.r))).size === 3 ? 0 : 6);
       if (score < bestScore) {
         bestScore = score;
         best = [b, l, d];
@@ -276,7 +300,7 @@ const Kitchen = (() => {
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         mode: 'plan',
-        candidates: pool.map(({ r, meal }) => ({ id: r.id, name: `${adapted(r).name}${meal.rice ? '+밥' : ''}`, kcal: meal.kcal, c: meal.c, p: meal.p, f: meal.f, miss: meal.missing.length })),
+        candidates: pool.map(({ r, meal }) => ({ id: r.id, name: `${adapted(r).name}${meal.rice ? '+밥' : ''}`, type: CUISINE[r.cuisine]?.name || '', main: info(mainIng(r))?.name.replace(/\s*\(.*\)$/, '') || '', kcal: meal.kcal, c: meal.c, p: meal.p, f: meal.f, miss: meal.missing.length })),
       }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};

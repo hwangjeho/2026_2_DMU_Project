@@ -1,7 +1,8 @@
 const AiChef = (() => {
   const ENDPOINT = '/api/chef';
-  const CACHE_KEY = 'fridge:ai-cache';
-  const CACHE_MAX = 20;
+  const RECENT_KEY = 'fridge:ai-recent';
+  const RECENT_SETS = 30;
+  const RECENT_PER_SET = 6;
   const MAX_ING = 15;
   const POPULAR = ['egg', 'rice', 'kimchi', 'onion', 'greenonion', 'tofu', 'ramen', 'tuna', 'spam', 'potato', 'pork', 'tomato', 'cheese', 'mushroom', 'chicken', 'sausage'];
   const TABS = [{ id: 'popular', name: '자주 쓰는' }, ...CATEGORIES];
@@ -128,20 +129,23 @@ const AiChef = (() => {
     renderPicker();
   });
 
-  /* ---------- 캐시 ---------- */
-  const keyOf = (exclude) => `${[...ai.ings].sort().join(',')}|${[...exclude].sort().join(',')}`;
+  /* ---------- 최근 추천 ---------- */
+  // 같은 재료로 다시 받을 때 최근에 나온 요리는 피하도록 이름만 기억
+  const setKey = () => [...ai.ings].sort().join(',');
 
-  function cacheGet(key) {
-    return load(CACHE_KEY, {})[key] || null;
+  function recentNames() {
+    return load(RECENT_KEY, {})[setKey()] || [];
   }
 
-  function cacheSet(key, recipe) {
-    const all = load(CACHE_KEY, {});
+  function rememberName(name) {
+    const all = load(RECENT_KEY, {});
+    const key = setKey();
+    const names = [name, ...(all[key] || []).filter((n) => n !== name)].slice(0, RECENT_PER_SET);
     delete all[key];
-    all[key] = recipe;
+    all[key] = names;
     const keys = Object.keys(all);
-    keys.slice(0, Math.max(0, keys.length - CACHE_MAX)).forEach((k) => delete all[k]);
-    save(CACHE_KEY, all);
+    keys.slice(0, Math.max(0, keys.length - RECENT_SETS)).forEach((k) => delete all[k]);
+    save(RECENT_KEY, all);
   }
 
   /* ---------- 요청 ---------- */
@@ -150,15 +154,11 @@ const AiChef = (() => {
       msg.textContent = 'AI 셰프는 npm run dev로 연 사이트나 배포된 사이트에서 동작해요.';
       return;
     }
-    const key = keyOf(exclude);
-    const cached = cacheGet(key);
-    if (cached) return cached;
-
     const token = await Store.accessToken().catch(() => null);
     const res = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ ingredients: ai.ings, exclude }),
+      body: JSON.stringify({ ingredients: ai.ings, exclude: [...new Set([...exclude, ...recentNames()])].slice(0, 8) }),
     });
     const data = await res.json().catch(() => ({}));
     if (data.usage) showQuota(data.usage);
@@ -167,7 +167,7 @@ const AiChef = (() => {
       err.guestLimit = data.quota === 'self' && data.usage && !data.usage.member;
       throw err;
     }
-    cacheSet(key, data.recipe);
+    rememberName(data.recipe.name);
     return data.recipe;
   }
 
