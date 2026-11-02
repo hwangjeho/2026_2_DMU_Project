@@ -318,11 +318,10 @@ async function askPlan(key, { candidates }) {
   return { plan: { meals: picked.map((m) => ({ slot: m.slot, id: candidates[m.i].id, why: m.why })), tip: clean(raw.tip, 60) }, tokens };
 }
 
+// 사용자에게는 일반 문구만, 자세한 원인(키 · 모델 · 권한)은 서버 로그에만
 function friendly(status, msg) {
-  if (status === 429) return '무료 사용량 한도에 걸렸어요. 1분쯤 뒤에 다시 해 주세요.';
-  if (/API key/i.test(msg)) return 'Gemini API 키가 올바르지 않아요. GEMINI_API_KEY를 확인해 주세요.';
-  if (status === 404 || /not found|not supported/i.test(msg)) return `모델(${MODEL})을 쓸 수 없어요. GEMINI_MODEL을 확인해 주세요.`;
-  if (status === 403) return 'Gemini API를 쓸 권한이 없어요. 키의 프로젝트 설정을 확인해 주세요.';
+  if (status !== 429) console.error('AI 요청 실패', status, MODEL, msg.slice(0, 200));
+  if (status === 429) return '지금 AI 셰프를 찾는 분이 많아요. 1분쯤 뒤에 다시 해 주세요.';
   return 'AI 셰프와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
 
@@ -338,7 +337,10 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST로 요청해 주세요.' });
 
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return send(res, 503, { error: '서버에 GEMINI_API_KEY가 설정되지 않았어요. .env 또는 Vercel 환경변수를 확인해 주세요.' });
+  if (!key) {
+    console.error('GEMINI_API_KEY가 설정되지 않았어요. .env 또는 Vercel 환경변수를 확인해 주세요.');
+    return send(res, 503, { error: 'AI 셰프가 잠시 쉬고 있어요. 잠시 후 다시 시도해 주세요.' });
+  }
 
   let body = req.body;
   if (typeof body === 'string') {
