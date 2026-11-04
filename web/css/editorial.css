@@ -462,17 +462,29 @@ dialog::backdrop { background: rgb(26 28 24 / 0.55); }
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 .fridge-handle { position: absolute; left: 14px; top: 16px; width: 6px; height: 26px; border-radius: 3px; background: var(--text); }
-.fridge-body .fridge-handle { top: 18px; height: 46px; }
+.fridge-body .fridge-handle { z-index: 1; top: 18px; height: 46px; }
 .fridge-count { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.fridge-body {
+.fridge-body { position: relative; border-radius: 0 0 10px 10px; }
+/* 선반 3칸 높이로 고정, 더 많으면 냉장고 안에서만 스크롤 (선반 줄도 함께 움직임) */
+.fridge-items {
   position: relative;
-  min-height: 228px;
-  padding: 12px 14px 20px 34px;
+  list-style: none;
+  margin: 0;
+  height: 232px;
+  padding: 12px 14px 18px 34px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 26px 10px;
   background-image: repeating-linear-gradient(to bottom, transparent 0 68px, var(--line) 68px 70px);
   background-position: 0 12px;
+  background-attachment: local;
   border-radius: 0 0 10px 10px;
 }
-.fridge-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 26px 10px; }
+.fridge-items.has-more { mask-image: linear-gradient(to bottom, #000 78%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); }
 .sticker-btn {
   display: inline-flex;
   align-items: center;

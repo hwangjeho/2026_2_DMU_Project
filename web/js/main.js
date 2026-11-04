@@ -258,6 +258,13 @@ function bumpFridge() {
   fridge.classList.add('bump');
 }
 
+// 아래에 스티커가 더 있으면 냉장고 아래쪽을 흐리게
+function updateFridgeFade() {
+  const list = $('#selected-tags');
+  list.classList.toggle('has-more', list.scrollTop + list.clientHeight < list.scrollHeight - 4);
+}
+$('#selected-tags').addEventListener('scroll', updateFridgeFade, { passive: true });
+
 function renderFridge(ids, prev) {
   const list = $('#selected-tags');
   $('#fridge-count').textContent = ids.length ? `${ids.length}개` : '';
@@ -270,6 +277,12 @@ function renderFridge(ids, prev) {
         </li>`).join('')
     : '<li class="fridge-empty">텅 비었어요. 재료를 골라 채워 보세요.</li>';
   const added = prev ? ids.filter((i) => !prev.has(i.id)) : [];
+  // 새로 담은 스티커가 보이도록 냉장고 안을 먼저 스크롤
+  const first = added.length && list.querySelector(`[data-id="${added[0].id}"]`);
+  if (first && (first.offsetTop < list.scrollTop || first.offsetTop + first.offsetHeight > list.scrollTop + list.clientHeight)) {
+    list.scrollTop = first.offsetTop - 12;
+  }
+  updateFridgeFade();
   if (added.length && !calm()) {
     added.forEach((i, k) => {
       const li = list.querySelector(`[data-id="${i.id}"]`);
