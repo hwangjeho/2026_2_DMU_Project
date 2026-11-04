@@ -438,16 +438,70 @@ dialog::backdrop { background: rgb(26 28 24 / 0.55); }
 .tile-mono[data-cuisine="other"] { --tile-bg: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
 .r-head .tile-mono { font-size: 1.7rem; }
 
-/* ================= 첫 화면 씨앗: 담은 재료만큼 채워짐 ================= */
-.hero-side { align-self: stretch; display: flex; flex-direction: column; margin-top: 120px; padding-left: 32px; }
+/* ================= 내 냉장고: 고른 재료가 스티커로 붙는 냉장고 그림 ================= */
+.hero-side { align-self: stretch; display: flex; flex-direction: column; margin-top: 88px; padding-left: 32px; padding-bottom: 48px; }
 .hero-side .picker { margin-top: 0; padding-left: 0; }
-.hero-seeds { display: block; width: 56%; max-width: 230px; margin: auto auto 56px; padding-top: 40px; color: var(--text); }
-.seed { fill: currentColor; opacity: 0.2; transform-box: fill-box; transform-origin: center; transition: opacity 0.3s var(--ease), fill 0.3s var(--ease); }
-.seed.on { fill: var(--point); opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .seed.sprout { animation: sprout 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+.fridge {
+  position: relative;
+  margin-top: 16px;
+  border: 2px solid var(--text);
+  border-radius: 22px 22px 12px 12px;
+  background: var(--surface);
+  transform-origin: 50% 100%;
 }
-@keyframes sprout { from { transform: scale(0.2); } }
+.fridge-freezer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 58px;
+  padding: 0 18px;
+  border-bottom: 2px solid var(--text);
+  border-radius: 20px 20px 0 0;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.fridge-handle { position: absolute; left: 14px; top: 16px; width: 6px; height: 26px; border-radius: 3px; background: var(--text); }
+.fridge-body .fridge-handle { top: 18px; height: 46px; }
+.fridge-count { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fridge-body {
+  position: relative;
+  min-height: 228px;
+  padding: 12px 14px 20px 34px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 68px, var(--line) 68px 70px);
+  background-position: 0 12px;
+  border-radius: 0 0 10px 10px;
+}
+.fridge-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 26px 10px; }
+.sticker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px 0 9px;
+  border: 2px solid var(--text);
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: 2px 3px 0 var(--text);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 650;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+.sticker-btn::after { content: "×"; margin-left: 2px; font-size: 1rem; line-height: 1; color: var(--text-faint); }
+.sticker-btn:hover, .sticker-btn:focus-visible { transform: rotate(0deg) translateY(-2px); box-shadow: 3px 5px 0 var(--text); }
+.sticker-btn:hover::after { color: var(--warn); }
+.sticker-emoji { font-size: 1.35rem; line-height: 1; }
+.fridge-empty { width: 100%; padding-top: 20px; text-align: center; color: var(--text-faint); font-size: 0.9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .sticker-drop { animation: sticker-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .sticker-out { animation: sticker-out 0.2s ease-in forwards; }
+  .fridge.bump { animation: fridge-bump 0.45s ease; }
+}
+@keyframes sticker-drop { from { opacity: 0; transform: translateY(-40px) scale(0.6); } }
+@keyframes sticker-out { to { opacity: 0; transform: scale(0.3); } }
+@keyframes fridge-bump { 25% { transform: rotate(-1.2deg); } 60% { transform: rotate(0.8deg); } }
 
 /* ================= 종이 질감 ================= */
 body {
@@ -457,7 +511,7 @@ body {
 
 @media (max-width: 900px) {
   .hero-side { margin-top: 0; padding-left: 0; }
-  .hero-seeds { display: none; }
+  .hero-side { padding-bottom: 32px; }
   .ai-chef .ai-panel { padding: 52px 0; }
 }
 

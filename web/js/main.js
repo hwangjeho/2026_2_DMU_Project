@@ -182,8 +182,10 @@ dd.cats.addEventListener('click', (e) => {
 
 dd.items.addEventListener('change', (e) => {
   if (e.target.type !== 'checkbox') return;
-  if (e.target.checked) state.selected.add(e.target.value);
-  else state.selected.delete(e.target.value);
+  if (e.target.checked) {
+    state.selected.add(e.target.value);
+    noteSource(e.target.value, e.target.closest('.ing-tile'));
+  } else state.selected.delete(e.target.value);
   onSelectionChange();
   const tile = dd.items.querySelector(`.ing-tile[data-id="${e.target.value}"]`);
   if (tile) {
@@ -225,17 +227,58 @@ function onSelectionChange() {
   if (typeof Kitchen !== 'undefined') Kitchen.onSelection();
 }
 
-// 첫 화면 씨앗: 담은 재료 수만큼 하나씩 채움
-function renderSeeds(n, animate) {
-  document.querySelectorAll('#hero-seeds .seed').forEach((seed, i) => {
-    const on = i < n;
-    if (on && animate && !seed.classList.contains('on')) {
-      seed.classList.remove('sprout');
-      void seed.getBBox();
-      seed.classList.add('sprout');
-    }
-    seed.classList.toggle('on', on);
-  });
+// 냉장고 그림: 고른 재료가 스티커로 붙음. 누른 곳(재료 칸 · 묶음 · 빠른 담기)에서 날아 들어감
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flyFrom = new Map();
+
+function noteSource(ids, el) {
+  if (!el || calm()) return;
+  const rect = el.getBoundingClientRect();
+  [].concat(ids).forEach((id) => flyFrom.set(id, rect));
+}
+
+const tilt = (id) => ([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 11) - 5;
+
+function flyIn(li, from, k) {
+  const to = li.getBoundingClientRect();
+  if (!to.width || !from.width) return li.classList.add('sticker-drop');
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  li.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 0.6 },
+    { transform: 'translate(0, 0) scale(1.12)', opacity: 1, offset: 0.75 },
+    { transform: 'none', opacity: 1 },
+  ], { duration: 560, delay: k * 60, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' });
+}
+
+function bumpFridge() {
+  const fridge = $('#fridge');
+  fridge.classList.remove('bump');
+  void fridge.offsetWidth;
+  fridge.classList.add('bump');
+}
+
+function renderFridge(ids, prev) {
+  const list = $('#selected-tags');
+  $('#fridge-count').textContent = ids.length ? `${ids.length}개` : '';
+  list.innerHTML = ids.length
+    ? ids.map((i) => `
+        <li class="sticker" data-id="${i.id}" style="--tilt:${tilt(i.id)}deg">
+          <button type="button" class="sticker-btn" data-action="remove-ing" data-id="${i.id}" aria-label="${i.name} 빼기" title="눌러서 빼기">
+            <span class="sticker-emoji" aria-hidden="true">${i.emoji}</span><span class="sticker-name">${i.name.replace(/\s*\(.*\)$/, '')}</span>
+          </button>
+        </li>`).join('')
+    : '<li class="fridge-empty">텅 비었어요. 재료를 골라 채워 보세요.</li>';
+  const added = prev ? ids.filter((i) => !prev.has(i.id)) : [];
+  if (added.length && !calm()) {
+    added.forEach((i, k) => {
+      const li = list.querySelector(`[data-id="${i.id}"]`);
+      if (flyFrom.has(i.id)) flyIn(li, flyFrom.get(i.id), k);
+      else li.classList.add('sticker-drop');
+    });
+    bumpFridge();
+  }
+  flyFrom.clear();
 }
 
 let shownTags = null;
@@ -244,16 +287,9 @@ function renderSelected() {
   $('#dd-count').textContent = ids.length;
   $('#dd-count').hidden = ids.length === 0;
   $('#reset-btn').disabled = ids.length === 0;
-  renderSeeds(ids.length, shownTags !== null);
   const prev = shownTags;
   shownTags = new Set(ids.map((i) => i.id));
-  $('#selected-tags').innerHTML = ids.length
-    ? ids.map((i) => `
-        <li class="tag ${prev && !prev.has(i.id) ? 'tag-new' : ''}">
-          ${i.name}
-          <button type="button" class="tag-x" data-action="remove-ing" data-id="${i.id}" aria-label="${i.name} 빼기">${icon('x')}</button>
-        </li>`).join('')
-    : '<li class="tags-empty">아직 고른 재료가 없어요.</li>';
+  renderFridge(ids, prev);
 }
 
 function renderQuickStart() {
@@ -967,12 +1003,21 @@ document.addEventListener('click', async (e) => {
       setView('search');
       toast('저장했던 재료로 다시 찾았어요.');
       break;
-    case 'remove-ing':
-      state.selected.delete(id);
-      onSelectionChange();
+    case 'remove-ing': {
+      const sticker = el.closest('.sticker');
+      const remove = () => {
+        state.selected.delete(id);
+        onSelectionChange();
+      };
+      if (sticker && !calm()) {
+        sticker.classList.add('sticker-out');
+        setTimeout(remove, 200);
+      } else remove();
       break;
+    }
     case 'quick-add':
       state.selected.add(id);
+      noteSource(id, el);
       onSelectionChange();
       break;
     case 'focus-picker':

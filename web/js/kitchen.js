@@ -790,6 +790,7 @@ const Kitchen = (() => {
         break;
       case 'add-bundle': {
         const b = BUNDLES[Number(el.dataset.i)];
+        noteSource(b.ings.filter((id) => !state.selected.has(id)), el);
         b.ings.forEach((id) => state.selected.add(id));
         onSelectionChange();
         toast(`${b.name} 재료를 담았어요. 없는 재료는 위에서 빼 주세요.`);
