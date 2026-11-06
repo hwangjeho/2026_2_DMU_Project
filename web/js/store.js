@@ -1,6 +1,17 @@
 const Store = (() => {
   const configured = Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY && window.supabase);
   const sb = configured ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY) : null;
+
+  // 메일 링크로 돌아왔을 때: 비밀번호 재설정(type=recovery)인지, 링크가 만료됐는지
+  const hash = new URLSearchParams(location.hash.slice(1));
+  let recovering = hash.get('type') === 'recovery';
+  let linkError = hash.get('error_code')
+    ? (hash.get('error_code') === 'otp_expired' ? '메일 링크가 만료됐거나 이미 사용됐어요.' : '메일 링크를 열지 못했어요.')
+    : '';
+  if (linkError) history.replaceState(null, '', `${location.pathname}${location.search}`);
+  sb?.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') recovering = true;
+  });
   const DEMO_KEY = 'fridge:favorites';
   const listeners = [];
   let user = null;
@@ -54,6 +65,9 @@ const Store = (() => {
     if (/already registered/i.test(msg)) return '이미 가입된 이메일이에요.';
     if (/Password should be at least/i.test(msg)) return '비밀번호는 8자 이상이어야 해요.';
     if (/Email not confirmed/i.test(msg)) return '메일함에서 인증 링크를 먼저 눌러주세요.';
+    if (/different from the old password/i.test(msg)) return '지금 쓰는 비밀번호와 다른 비밀번호로 정해 주세요.';
+    if (/Auth session missing|session.*expired/i.test(msg)) return '재설정 링크가 만료됐어요. 비밀번호 찾기를 다시 해 주세요.';
+    if (/Password should|weak password/i.test(msg)) return '비밀번호 조건을 확인해 주세요.';
     if (/valid email|invalid format/i.test(msg)) return '이메일 형식을 확인해 주세요.';
     if (/rate limit/i.test(msg)) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
     if (/Error sending .*email/i.test(msg)) return '인증 메일을 보내지 못했어요. 잠시 후 다시 시도하거나 jeho0809@naver.com으로 알려 주세요.';
@@ -293,6 +307,42 @@ const Store = (() => {
       await call(sb.from('profiles').insert({ id: user.id, username, nickname, full_name: fullName }));
       await loadProfile();
       listeners.forEach((fn) => fn(user));
+    },
+
+    // 비밀번호 재설정 메일. 가입 여부는 알려 주지 않고 항상 같은 안내
+    async requestPasswordReset(identifier) {
+      const id = identifier.trim();
+      if (!sb) throw new Error('데모 모드에서는 비밀번호를 찾을 수 없어요.');
+      if (id.includes('@')) {
+        const { error } = await sb.auth.resetPasswordForEmail(id, { redirectTo: `${location.origin}/` });
+        if (error && /rate limit|security purposes/i.test(error.message || '')) throw new Error('메일을 너무 자주 요청했어요. 잠시 후 다시 해 주세요.');
+        return '가입된 이메일이라면 비밀번호 재설정 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.';
+      }
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: id.toLowerCase(), recover: true, origin: location.origin }),
+      }).catch(() => null);
+      const data = res ? await res.json().catch(() => ({})) : {};
+      if (!res || !res.ok) throw new Error(data.error || '서버에 연결하지 못했어요. 이메일로 다시 시도해 주세요.');
+      return data.message;
+    },
+
+    async updatePassword(password) {
+      await call(sb.auth.updateUser({ password }));
+    },
+
+    takeRecovery() {
+      const r = recovering;
+      recovering = false;
+      if (r && /type=recovery/.test(location.hash)) history.replaceState(null, '', `${location.pathname}${location.search}`);
+      return r;
+    },
+
+    takeLinkError() {
+      const e = linkError;
+      linkError = '';
+      return e;
     },
 
     async signOut() {

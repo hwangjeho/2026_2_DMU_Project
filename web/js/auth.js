@@ -55,7 +55,66 @@ const MODES = {
   signup: { title: '회원가입', submit: '가입하기', switch: '이미 계정이 있나요? <b>로그인</b>' },
   profile: { title: '회원 정보 완성', submit: '저장하기', switch: '' },
   account: { title: '내 정보', submit: '탈퇴하기', switch: '' },
+  forgot: { title: '비밀번호 찾기', submit: '재설정 메일 보내기', switch: '로그인으로 돌아가기' },
+  reset: { title: '새 비밀번호 설정', submit: '비밀번호 바꾸기', switch: '' },
 };
+
+// 바깥을 눌러도 닫히지 않는 창 (적던 내용이 사라지지 않게)
+const STICKY_MODES = ['signup', 'profile', 'reset'];
+
+// 작성 중인 회원가입 · 정보 완성 내용 (비밀번호는 저장하지 않음). 이 탭을 닫으면 사라짐
+const DRAFT_KEY = 'fridge:auth-draft';
+const DRAFT_FIELDS = ['fullName', 'nickname', 'username', 'email'];
+const DRAFT_CHECKS = ['agreeAge', 'agreeTerms', 'agreePrivacy'];
+
+function readDrafts() {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveDraft() {
+  if (auth.mode !== 'signup' && auth.mode !== 'profile') return;
+  const all = readDrafts();
+  all[auth.mode] = {
+    ...Object.fromEntries(DRAFT_FIELDS.map((n) => [n, val(n)])),
+    ...Object.fromEntries(DRAFT_CHECKS.map((n) => [n, Boolean(authForm.querySelector(`[name="${n}"]`)?.checked)])),
+  };
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+function clearDraft(mode) {
+  const all = readDrafts();
+  delete all[mode];
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+function restoreDraft() {
+  const d = readDrafts()[auth.mode];
+  if (!d) return;
+  DRAFT_FIELDS.forEach((n) => {
+    const input = authForm.querySelector(`[name="${n}"]`);
+    if (!input || !d[n]) return;
+    input.value = d[n];
+    auth.touched.add(n);
+    if (n === 'username' || n === 'nickname') checkTaken(n);
+    else showField(n);
+  });
+  DRAFT_CHECKS.forEach((n) => {
+    const box = authForm.querySelector(`[name="${n}"]`);
+    if (box) box.checked = Boolean(d[n]);
+  });
+  syncAgreeAll();
+  renderPwRules();
+}
+
+const isDirty = () => [...authForm.querySelectorAll('input:not([type="checkbox"])')].some((i) => i.value.trim());
 
 function accountHTML(message) {
   const p = Store.profile;
@@ -111,22 +170,31 @@ function renderAuthForm(message = '') {
   }
   const signin = auth.mode === 'signin';
   const signup = auth.mode === 'signup';
+  const newPassword = `
+        ${fieldHTML('password', auth.mode === 'reset' ? '새 비밀번호' : '비밀번호', { type: 'password', autocomplete: 'new-password', maxlength: 64, extra: eyeButton('password') })}
+        <ul id="auth-pw-rules" class="pw-rules" aria-label="비밀번호 조건"></ul>
+        ${fieldHTML('password2', auth.mode === 'reset' ? '새 비밀번호 확인' : '비밀번호 확인', { type: 'password', autocomplete: 'new-password', maxlength: 64, extra: eyeButton('password2') })}`;
   authForm.innerHTML = `
     <button type="button" class="btn-icon dialog-close" data-close aria-label="닫기">${icon('x')}</button>
     <h2 id="auth-title">${m.title}</h2>
     ${auth.mode === 'profile' ? '<p class="auth-lead">아이디로 로그인하고 닉네임으로 활동하려면 아래 정보를 한 번만 채워 주세요.</p>' : ''}
-    ${signin ? `
+    ${auth.mode === 'forgot' ? `
+      <p class="auth-lead">가입한 아이디나 이메일을 적으면, 가입할 때 쓴 이메일로 비밀번호를 다시 정하는 링크를 보내 드려요.</p>
+      ${fieldHTML('identifier', '아이디 또는 이메일', { autocomplete: 'username', maxlength: 254 })}
+    ` : auth.mode === 'reset' ? `
+      <p class="auth-lead">${esc(Store.user?.email || '')} 계정의 새 비밀번호를 정해 주세요. 가입할 때와 같은 조건이에요.</p>
+      ${newPassword}
+    ` : signin ? `
       ${fieldHTML('identifier', '아이디 또는 이메일', { autocomplete: 'username', maxlength: 254 })}
       ${fieldHTML('password', '비밀번호', { type: 'password', autocomplete: 'current-password', maxlength: 72, extra: eyeButton('password') })}
+      <button type="button" class="btn-link auth-forgot" data-auth="forgot">비밀번호를 잊었나요?</button>
     ` : `
       ${fieldHTML('fullName', '이름', { autocomplete: 'name', help: RULES.fullName.help, maxlength: 20 })}
       ${fieldHTML('nickname', '닉네임', { autocomplete: 'nickname', help: RULES.nickname.help, maxlength: 12 })}
       ${fieldHTML('username', '아이디', { autocomplete: 'username', help: RULES.username.help, maxlength: 16 })}
       ${signup ? `
         ${fieldHTML('email', '이메일', { type: 'email', autocomplete: 'email', help: RULES.email.help, maxlength: 254 })}
-        ${fieldHTML('password', '비밀번호', { type: 'password', autocomplete: 'new-password', maxlength: 64, extra: eyeButton('password') })}
-        <ul id="auth-pw-rules" class="pw-rules" aria-label="비밀번호 조건"></ul>
-        ${fieldHTML('password2', '비밀번호 확인', { type: 'password', autocomplete: 'new-password', maxlength: 64, extra: eyeButton('password2') })}
+        ${newPassword}
       ` : ''}
       <fieldset class="consents">
         <legend class="visually-hidden">약관 동의</legend>
@@ -145,6 +213,7 @@ function renderAuthForm(message = '') {
 function openAuth(message = '', mode = 'signin') {
   auth.mode = mode;
   renderAuthForm(message);
+  restoreDraft();
   if (!authDialog.open) authDialog.showModal();
   (mode === 'account' ? authForm.querySelector('[data-action="logout"]') : authForm.querySelector('input'))?.focus();
 }
@@ -153,11 +222,17 @@ function val(name) {
   return authForm.querySelector(`[name="${name}"]`)?.value ?? '';
 }
 
+// 비밀번호에 들어가면 안 되는 아이디 · 이메일 (재설정할 때는 로그인한 계정의 것)
+const pwContext = () => ({
+  username: val('username') || Store.profile?.username || '',
+  email: val('email') || (auth.mode === 'reset' ? Store.user?.email || '' : ''),
+});
+
 function renderPwRules() {
   const box = $('#auth-pw-rules');
   if (!box) return;
   const pw = val('password');
-  box.innerHTML = passwordChecks(pw, { username: val('username'), email: val('email') })
+  box.innerHTML = passwordChecks(pw, pwContext())
     .map((c) => `<li class="${c.ok ? 'ok' : pw ? 'bad' : ''}">${icon(c.ok ? 'check-circle' : 'circle')}${c.text}</li>`).join('');
 }
 
@@ -173,8 +248,8 @@ function fieldError(name) {
     return '';
   }
   if (name === 'password') {
-    if (auth.mode !== 'signup') return v ? '' : '비밀번호를 적어 주세요.';
-    return passwordChecks(v, { username: val('username'), email: val('email') }).every((c) => c.ok) ? '' : '비밀번호 조건을 모두 맞춰 주세요.';
+    if (auth.mode !== 'signup' && auth.mode !== 'reset') return v ? '' : '비밀번호를 적어 주세요.';
+    return passwordChecks(v, pwContext()).every((c) => c.ok) ? '' : '비밀번호 조건을 모두 맞춰 주세요.';
   }
   if (name === 'password2') return !v ? '비밀번호를 한 번 더 적어 주세요.' : v !== val('password') ? '비밀번호가 서로 달라요.' : '';
   if (name === 'identifier') {
@@ -214,6 +289,8 @@ const FIELDS = {
   signup: ['fullName', 'nickname', 'username', 'email', 'password', 'password2'],
   profile: ['fullName', 'nickname', 'username'],
   account: ['password'],
+  forgot: ['identifier'],
+  reset: ['password', 'password2'],
 };
 
 /* ================= 이벤트 ================= */
@@ -234,6 +311,7 @@ authForm.addEventListener('input', (e) => {
   if (name === 'username' || name === 'nickname') auth.taken[name] = '';
   if (auth.touched.has(name)) showField(name);
   if (e.target.type === 'checkbox') syncAgreeAll();
+  saveDraft();
 });
 
 authForm.addEventListener('focusout', (e) => {
@@ -255,6 +333,7 @@ authForm.addEventListener('change', (e) => {
   if (e.target.matches('[data-auth="agree-all"]')) {
     authForm.querySelectorAll('.consent:not(.consent-all) input').forEach((b) => (b.checked = e.target.checked));
   } else if (e.target.type === 'checkbox') syncAgreeAll();
+  saveDraft();
 });
 
 authForm.addEventListener('click', (e) => {
@@ -262,6 +341,10 @@ authForm.addEventListener('click', (e) => {
   if (!el) return;
   if (el.dataset.auth === 'switch') {
     openAuth('', auth.mode === 'signin' ? 'signup' : 'signin');
+  } else if (el.dataset.auth === 'forgot') {
+    const id = val('identifier');
+    openAuth('', 'forgot');
+    authForm.querySelector('[name="identifier"]').value = id;
   } else if (el.dataset.auth === 'toggle-pw') {
     const input = $(`#${el.dataset.target}`);
     const show = input.type === 'password';
@@ -312,8 +395,16 @@ authForm.addEventListener('submit', async (e) => {
   const submit = $('#auth-submit');
   submit.disabled = true;
   msg.textContent = '';
+  msg.classList.remove('is-ok');
   try {
-    if (auth.mode === 'signin') {
+    if (auth.mode === 'forgot') {
+      msg.textContent = await Store.requestPasswordReset(val('identifier'));
+      msg.classList.add('is-ok');
+    } else if (auth.mode === 'reset') {
+      await Store.updatePassword(val('password'));
+      authDialog.close();
+      toast('비밀번호를 바꿨어요. 다음부터 새 비밀번호로 로그인해 주세요.');
+    } else if (auth.mode === 'signin') {
       await Store.signIn(val('identifier'), val('password'));
       authDialog.close();
       toast('로그인했어요.');
@@ -325,6 +416,7 @@ authForm.addEventListener('submit', async (e) => {
         nickname: val('nickname').trim(),
         fullName: val('fullName').trim(),
       });
+      clearDraft('signup');
       if (loggedIn) {
         authDialog.close();
         toast(`${val('nickname').trim()} 님, 가입을 환영해요!`);
@@ -344,6 +436,7 @@ authForm.addEventListener('submit', async (e) => {
         nickname: val('nickname').trim(),
         fullName: val('fullName').trim(),
       });
+      clearDraft('profile');
       authDialog.close();
       toast('회원 정보를 저장했어요. 이제 아이디로도 로그인할 수 있어요.');
     }
@@ -357,8 +450,27 @@ authForm.addEventListener('submit', async (e) => {
 });
 
 authDialog.addEventListener('click', (e) => {
-  if (e.target === authDialog || e.target.closest('[data-close]')) authDialog.close();
+  if (e.target.closest('[data-close]')) return authDialog.close();
+  if (e.target !== authDialog) return;
+  // 적던 회원가입 · 정보 완성 · 새 비밀번호 창은 바깥을 눌러도 닫지 않음 (닫기 버튼으로만)
+  if (STICKY_MODES.includes(auth.mode) && isDirty()) {
+    authForm.classList.remove('nudge');
+    void authForm.offsetWidth;
+    authForm.classList.add('nudge');
+    return;
+  }
+  authDialog.close();
 });
+
+// 비밀번호 재설정 메일의 링크로 돌아왔을 때 · 링크가 만료됐을 때
+function handleMailLink() {
+  if (Store.isDemo) return;
+  if (Store.user && Store.takeRecovery()) return openAuth('', 'reset');
+  const err = Store.takeLinkError();
+  if (err) openAuth(`${err} 비밀번호 찾기를 다시 하거나, 가입 인증이었다면 먼저 로그인해 보세요.`, 'signin');
+}
+Store.ready.then(handleMailLink);
+Store.onAuthChange(handleMailLink);
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-action="account"]') && Store.user) openAuth('', 'account');
