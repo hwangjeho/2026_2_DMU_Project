@@ -219,8 +219,49 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ================= 선택한 재료 · 결과 ================= */
-function onSelectionChange() {
+// 로그인하면 냉장고 재료를 계정에 저장해 다른 기기에서도 같은 냉장고를 봄
+// fridge:owner = 이 브라우저의 재료가 누구 것인지 (비회원일 때 고른 재료는 비어 있음)
+const LS_OWNER = 'fridge:owner';
+let fridgeTimer;
+
+function scheduleFridgeSave() {
+  if (Store.isDemo || !Store.user) return;
+  clearTimeout(fridgeTimer);
+  fridgeTimer = setTimeout(() => Store.saveFridge([...state.selected]).catch(() => {}), 800);
+}
+
+async function syncFridge() {
+  if (Store.isDemo) return;
+  const me = Store.user?.id || null;
+  const owner = load(LS_OWNER, null);
+  if (!me) {
+    if (owner) {
+      state.selected = new Set();
+      save(LS_OWNER, null);
+      onSelectionChange({ upload: false });
+    }
+    return;
+  }
+  let items;
+  try {
+    items = await Store.getFridge();
+  } catch {
+    return;
+  }
+  if (items === null) return;
+  const server = items.filter((id) => ING[id]);
+  // 비회원일 때 고른 재료는 계정 재료와 합치고, 계정 재료가 이미 있던 기기면 계정 쪽을 그대로 씀
+  const next = owner ? new Set(server) : new Set([...server, ...state.selected]);
+  save(LS_OWNER, me);
+  const changed = next.size !== state.selected.size || [...next].some((id) => !state.selected.has(id));
+  state.selected = next;
+  if (changed) onSelectionChange({ upload: false });
+  if (!owner && next.size !== server.length) Store.saveFridge([...next]).catch(() => {});
+}
+
+function onSelectionChange({ upload = true } = {}) {
   save(LS.selected, [...state.selected]);
+  if (upload) scheduleFridgeSave();
   if (!dd.panel.hidden) renderDropdown();
   renderSelected();
   renderResults();
@@ -417,8 +458,10 @@ function recipePath(r) {
 
 function pushRecipeUrl(id) {
   const path = recipePath(getRecipe(id));
-  if (!path || `${location.pathname}${location.search}` === path) return;
-  history.pushState({ recipe: id, depth: (history.state?.depth || 0) + 1 }, '', path);
+  if (!path || location.protocol === 'file:' || `${location.pathname}${location.search}` === path) return;
+  try {
+    history.pushState({ recipe: id, depth: (history.state?.depth || 0) + 1 }, '', path);
+  } catch {}
 }
 
 function showRecipeMeta(r) {
@@ -545,7 +588,7 @@ function renderRecipe() {
           <span class="r-owner">
             <button type="button" class="btn-link" data-action="edit-user-recipe" data-id="${id}">${icon('pencil-simple')}수정</button>
             <button type="button" class="btn-link danger" data-action="delete-user-recipe" data-id="${id}">${icon('trash')}삭제</button>
-          </span>` : ''}
+          </span>` : `<button type="button" class="btn-link r-report" data-action="report" data-type="recipe" data-target="${r.uuid}">${icon('flag')}신고</button>`}
       </div>` : ''}
 
     <div class="r-controls">
@@ -1102,9 +1145,11 @@ async function start() {
     if (state.dialog) renderRecipe();
   });
   await refreshFavorites();
+  syncFridge();
 
   Store.onAuthChange(async () => {
     renderAuthArea();
+    syncFridge();
     await refreshFavorites();
   });
 }

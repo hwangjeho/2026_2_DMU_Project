@@ -489,3 +489,71 @@ end $$;
 drop trigger if exists user_recipes_keep_hidden on public.user_recipes;
 create trigger user_recipes_keep_hidden before insert or update on public.user_recipes
   for each row execute function public.user_recipes_keep_hidden();
+
+
+-- ============================================================
+-- 내 냉장고 재료
+-- ============================================================
+create table if not exists public.fridge_items (
+  user_id    uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  items      text[] not null default '{}' check (cardinality(items) <= 300),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.fridge_items enable row level security;
+
+drop policy if exists "fridge_items: select own" on public.fridge_items;
+create policy "fridge_items: select own" on public.fridge_items
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "fridge_items: insert own" on public.fridge_items;
+create policy "fridge_items: insert own" on public.fridge_items
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "fridge_items: update own" on public.fridge_items;
+create policy "fridge_items: update own" on public.fridge_items
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+
+-- ============================================================
+-- 후기 별점
+-- ============================================================
+alter table public.recipe_reviews add column if not exists rating smallint check (rating between 1 and 5);
+
+create or replace view public.recipe_rating_summary with (security_invoker = on) as
+  select recipe_id,
+         round(avg(rating)::numeric, 1)::float as rating,
+         count(rating)::int as ratings
+  from public.recipe_reviews
+  where rating is not null
+  group by recipe_id;
+
+grant select on public.recipe_rating_summary to anon, authenticated;
+
+
+-- ============================================================
+-- 신고 (모두의 레시피 · 후기)
+-- ============================================================
+create table if not exists public.reports (
+  id          bigint generated always as identity primary key,
+  reporter    uuid default auth.uid() references auth.users (id) on delete set null,
+  target_type text not null check (target_type in ('recipe', 'review')),
+  target_id   text not null check (char_length(target_id) between 1 and 80),
+  reason      text not null check (reason in ('spam', 'abuse', 'adult', 'copyright', 'privacy', 'etc')),
+  detail      text check (char_length(detail) <= 200),
+  status      text not null default 'open' check (status in ('open', 'resolved', 'dismissed')),
+  created_at  timestamptz not null default now(),
+  unique (reporter, target_type, target_id)
+);
+create index if not exists reports_status_idx on public.reports (status, created_at desc);
+
+alter table public.reports enable row level security;
+
+drop policy if exists "reports: insert own" on public.reports;
+create policy "reports: insert own" on public.reports
+  for insert to authenticated
+  with check ((select auth.uid()) = reporter and status = 'open');

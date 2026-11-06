@@ -34,6 +34,7 @@
         <button type="button" class="nav-link" data-tab="users">회원</button>
         <button type="button" class="nav-link" data-tab="recipes">모두의 레시피</button>
         <button type="button" class="nav-link" data-tab="reviews">후기</button>
+        <button type="button" class="nav-link" data-tab="reports">신고 <span id="report-badge" class="nav-count" hidden></span></button>
       </nav>
       <div class="topbar-actions">
         <span id="admin-who" class="admin-who"></span>
@@ -104,6 +105,18 @@
         </form>
       </div>
       <div id="reviews-body" aria-live="polite"></div>
+    </section>
+
+    <section id="tab-reports" class="admin-tab" aria-labelledby="reports-title" hidden>
+      <div class="admin-head">
+        <h1 id="reports-title" class="page-title">신고</h1>
+      </div>
+      <div class="segmented admin-filter report-filter" role="group" aria-label="처리 상태">
+        <button type="button" class="seg active" data-report-status="open" aria-pressed="true">처리 전</button>
+        <button type="button" class="seg" data-report-status="resolved" aria-pressed="false">처리 완료</button>
+        <button type="button" class="seg" data-report-status="dismissed" aria-pressed="false">반려</button>
+      </div>
+      <div id="reports-body" aria-live="polite"></div>
     </section>
   </main>
 

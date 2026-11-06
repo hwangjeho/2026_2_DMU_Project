@@ -298,6 +298,18 @@ const Store = (() => {
       return saved(sb.from('cook_logs').upsert(rows, { onConflict: 'user_id,id', ignoreDuplicates: true }));
     },
 
+    // 내 냉장고 재료 (로그인했을 때만). 표가 없으면 null
+    async getFridge() {
+      if (!sb || !user) return null;
+      const rows = await social(sb.from('fridge_items').select('items').limit(1));
+      return rows === null ? null : rows[0]?.items || [];
+    },
+
+    async saveFridge(items) {
+      if (!sb || !user) return null;
+      return saved(sb.from('fridge_items').upsert({ user_id: user.id, items, updated_at: new Date().toISOString() }));
+    },
+
     async removeCookLog(id) {
       if (!sb || !user) return null;
       return saved(sb.from('cook_logs').delete().eq('id', id));
@@ -470,20 +482,21 @@ const Store = (() => {
 
     async listReviews(recipeId) {
       if (!sb) return demoReviews().filter((r) => r.recipe_id === recipeId);
-      const rows = await social(
-        sb.from('recipe_reviews').select('id, recipe_id, user_id, author_name, body, photo_path, created_at')
-          .eq('recipe_id', recipeId).order('created_at', { ascending: false }).limit(50),
-      );
+      const query = (cols) => sb.from('recipe_reviews').select(cols).eq('recipe_id', recipeId).order('created_at', { ascending: false }).limit(50);
+      const base = 'id, recipe_id, user_id, author_name, body, photo_path, created_at';
+      // 별점 칸이 아직 없으면(schema.sql 실행 전) 별점 없이
+      const first = await query(`${base}, rating`);
+      const rows = first.error && /rating/i.test(first.error.message || '') ? await social(query(base)) : await social(Promise.resolve(first));
       return rows && rows.map((r) => ({
         ...r,
         photo_url: r.photo_path ? sb.storage.from(PHOTO_BUCKET).getPublicUrl(r.photo_path).data.publicUrl : null,
       }));
     },
 
-    async addReview({ recipe_id, author_name, body, photo }) {
+    async addReview({ recipe_id, author_name, body, photo, rating }) {
       if (!sb) {
         const photo_url = photo ? await blobToDataUrl(photo) : null;
-        const row = { id: crypto.randomUUID?.() || String(Date.now()), recipe_id, user_id: 'demo', author_name, body, photo_url, created_at: new Date().toISOString() };
+        const row = { id: crypto.randomUUID?.() || String(Date.now()), recipe_id, user_id: 'demo', author_name, body, rating, photo_url, created_at: new Date().toISOString() };
         demoWriteKey(DEMO_REVIEWS_KEY, [row, ...demoReviews()].slice(0, 200));
         return row;
       }
@@ -494,11 +507,28 @@ const Store = (() => {
         await call(sb.storage.from(PHOTO_BUCKET).upload(photo_path, photo, { contentType: 'image/jpeg', upsert: false }));
       }
       try {
-        return await call(sb.from('recipe_reviews').insert({ recipe_id, author_name, body, photo_path, user_id: user.id }).select().single());
+        const row = { recipe_id, author_name, body, photo_path, user_id: user.id, rating };
+        const first = await sb.from('recipe_reviews').insert(row).select().single();
+        if (first.error && /rating/i.test(first.error.message || '')) {
+          delete row.rating;
+          return await call(sb.from('recipe_reviews').insert(row).select().single());
+        }
+        return await call(Promise.resolve(first));
       } catch (err) {
         if (photo_path) sb.storage.from(PHOTO_BUCKET).remove([photo_path]);
         throw err;
       }
+    },
+
+    // 신고: target_type 'recipe' | 'review'. 같은 글은 한 번만
+    async report({ type, id, reason, detail }) {
+      if (!sb) return true;
+      if (!user) throw new Error('로그인이 필요해요.');
+      const { error } = await sb.from('reports').insert({ reporter: user.id, target_type: type, target_id: String(id), reason, detail: detail || null });
+      if (!error) return true;
+      if (error.code === '23505' || /duplicate/i.test(error.message || '')) throw new Error('이미 신고한 글이에요. 확인 중이니 조금만 기다려 주세요.');
+      if (/does not exist|Could not find|schema cache/i.test(error.message || '')) throw new Error('신고 기능이 아직 준비되지 않았어요.');
+      throw new Error(friendly(error));
     },
 
     async deleteReview(review) {

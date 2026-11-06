@@ -144,7 +144,7 @@ async function writeLog(adminId, action, target) {
 /* ---------- 대시보드 ---------- */
 async function dashboard() {
   const days = lastDays(14);
-  const [users, profiles, recipes, reviews, likes, ai, logs, top] = await Promise.all([
+  const [users, profiles, recipes, reviews, likes, ai, logs, top, openReports] = await Promise.all([
     authUsers(),
     profilesById(),
     soft(rest('user_recipes?select=id,name,author_name,created_at,hidden&order=created_at.desc&limit=10000')),
@@ -153,6 +153,7 @@ async function dashboard() {
     soft(rest(`ai_usage?select=day,count&key=eq.site&day=gte.${days[days.length - 7]}`)),
     soft(rest('admin_logs?select=action,target,created_at,admin_id&order=created_at.desc&limit=8')),
     soft(rest('recipe_like_counts?select=recipe_id,likes&recipe_id=like.u:*&order=likes.desc&limit=5')),
+    count('reports', 'status=eq.open'),
   ]);
   const today = kstDay(Date.now());
   const recipeList = recipes || [];
@@ -172,6 +173,7 @@ async function dashboard() {
       reviews: reviews ? reviews.length : null,
       reviews7: reviews ? reviews.filter((r) => new Date(r.created_at).getTime() > since(7)).length : null,
       likes,
+      openReports,
       aiToday: ai ? aiByDay[today] || 0 : null,
       aiLimit: AI_SITE_DAILY,
     },
@@ -353,6 +355,68 @@ async function deleteReview(me, { id }) {
   return { ok: true };
 }
 
+/* ---------- 신고 ---------- */
+const REASON = { spam: '스팸 · 광고', abuse: '욕설 · 차별 · 괴롭힘', adult: '음란 · 불법', copyright: '저작권', privacy: '개인정보 노출', etc: '기타' };
+
+async function listReports({ status, page }) {
+  const p = pageOf(page);
+  const st = ['open', 'resolved', 'dismissed'].includes(status) ? status : 'open';
+  const res = await fetch(`${URL_}/rest/v1/reports?select=id,reporter,target_type,target_id,reason,detail,status,created_at&status=eq.${st}&order=created_at.desc`, {
+    headers: adminHeaders({ prefer: 'count=exact', range: `${(p - 1) * PAGE}-${p * PAGE - 1}` }),
+    signal: timeout(),
+  });
+  if (!res.ok && res.status !== 416) {
+    const text = await res.text().catch(() => '');
+    if (/does not exist|Could not find|schema cache/i.test(text)) throw fail(503, '신고 표가 아직 없어요. supabase/schema.sql을 다시 실행해 주세요.');
+    throw fail(502, `신고 목록을 불러오지 못했어요 (HTTP ${res.status})`);
+  }
+  const rows = res.status === 416 ? [] : await res.json();
+  const total = Number(String(res.headers.get('content-range') || '').split('/')[1]) || 0;
+  const ids = (type) => [...new Set(rows.filter((r) => r.target_type === type).map((r) => r.target_id).filter((i) => UUID.test(i)))];
+  const [recipes, reviews, profiles] = await Promise.all([
+    ids('recipe').length ? soft(rest(`user_recipes?select=id,name,author_name,hidden&id=in.(${ids('recipe').join(',')})`)) : [],
+    ids('review').length ? soft(rest(`recipe_reviews?select=id,author_name,body,recipe_id&id=in.(${ids('review').join(',')})`)) : [],
+    profilesById(),
+  ]);
+  const recipeById = Object.fromEntries((recipes || []).map((r) => [r.id, r]));
+  const reviewById = Object.fromEntries((reviews || []).map((r) => [r.id, r]));
+  return {
+    total,
+    page: p,
+    pageSize: PAGE,
+    status: st,
+    rows: rows.map((r) => {
+      const t = r.target_type === 'recipe' ? recipeById[r.target_id] : reviewById[r.target_id];
+      return {
+        id: r.id,
+        type: r.target_type,
+        target_id: r.target_id,
+        reason: REASON[r.reason] || r.reason,
+        detail: r.detail,
+        status: r.status,
+        created_at: r.created_at,
+        reporter: profiles[r.reporter]?.nickname || null,
+        exists: Boolean(t),
+        title: t ? (r.target_type === 'recipe' ? t.name : t.body) : null,
+        author: t?.author_name || null,
+        hidden: r.target_type === 'recipe' ? Boolean(t?.hidden) : false,
+        recipe_id: r.target_type === 'review' ? t?.recipe_id || null : null,
+      };
+    }),
+  };
+}
+
+async function resolveReport(me, { id, status }) {
+  const n = Number(id);
+  if (!Number.isInteger(n) || n < 1) throw fail(400, '신고를 찾을 수 없어요.');
+  if (!['resolved', 'dismissed', 'open'].includes(status)) throw fail(400, '알 수 없는 처리예요.');
+  const rows = await rest(`reports?select=id,target_type,reason&id=eq.${n}`);
+  if (!rows.length) throw fail(404, '이미 없는 신고예요.');
+  await rest(`reports?id=eq.${n}`, { method: 'PATCH', body: { status }, prefer: 'return=minimal' });
+  await writeLog(me.id, status === 'resolved' ? '신고 처리 완료' : status === 'dismissed' ? '신고 반려' : '신고 다시 열기', `${rows[0].target_type === 'recipe' ? '레시피' : '후기'} · ${REASON[rows[0].reason] || rows[0].reason}`);
+  return { ok: true };
+}
+
 /* ---------- 관리자 확인 ---------- */
 async function requireAdmin(token) {
   if (!token) throw fail(401, '로그인이 필요해요.');
@@ -375,6 +439,8 @@ const ACTIONS = {
   'recipe-delete': deleteRecipe,
   reviews: (me, b) => listReviews(b),
   'review-delete': deleteReview,
+  reports: (me, b) => listReports(b),
+  'report-resolve': resolveReport,
 };
 
 module.exports = async function handler(req, res) {

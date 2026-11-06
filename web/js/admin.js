@@ -10,6 +10,7 @@
     users: { q: '', page: 1 },
     recipes: { q: '', page: 1, status: 'all' },
     reviews: { q: '', page: 1 },
+    reports: { status: 'open', page: 1 },
     busy: false,
   };
 
@@ -153,6 +154,7 @@
     users: { action: 'users', body: () => st.users, render: renderUsers },
     recipes: { action: 'recipes', body: () => st.recipes, render: renderRecipes },
     reviews: { action: 'reviews', body: () => st.reviews, render: renderReviews },
+    reports: { action: 'reports', body: () => st.reports, render: renderReports },
   };
 
   async function load(tab, preloaded = null) {
@@ -205,9 +207,15 @@
   function renderDashboard(d) {
     const s = d.stats;
     $('#dash-updated').textContent = `${dateTime(new Date())} 기준`;
+    $('#report-badge').hidden = !s.openReports;
+    $('#report-badge').textContent = s.openReports || '';
+    const reportAlert = s.openReports
+      ? `<p class="admin-alert" role="status">처리하지 않은 신고가 <b>${num(s.openReports)}건</b> 있어요. <button type="button" class="btn-link" data-goto="reports">신고 확인하기</button></p>`
+      : '';
     const aiPct = s.aiToday == null ? null : Math.round((s.aiToday / s.aiLimit) * 100);
     const list = (rows, fmt, empty) => (rows.length ? `<ol class="admin-list">${rows.map(fmt).join('')}</ol>` : `<p class="admin-empty">${empty}</p>`);
     return `
+      ${reportAlert}
       <dl class="kpis">
         ${stat('전체 회원', s.members, `오늘 ${num(s.membersToday)}명 · 최근 7일 ${num(s.members7)}명${s.banned ? ` · 정지 ${num(s.banned)}명` : ''}`)}
         ${stat('모두의 레시피', s.recipes, s.recipes == null ? '표가 없어요' : `최근 7일 ${num(s.recipes7)}개${s.hidden ? ` · 숨김 ${num(s.hidden)}개` : ''}`)}
@@ -331,6 +339,56 @@
       ${pager(d)}`;
   }
 
+  /* ---------- 신고 ---------- */
+  function renderReports(d) {
+    const target = (r) => {
+      if (!r.exists) return '<span class="li-meta">이미 지워진 글이에요.</span>';
+      const link = r.type === 'recipe' ? `/?recipe=u:${encodeURIComponent(r.target_id)}` : r.recipe_id ? `/?recipe=${encodeURIComponent(r.recipe_id)}` : null;
+      return `${link ? `<a href="${esc(link)}" target="_blank" rel="noopener"><b>${esc(r.title)}</b></a>` : `<b>${esc(r.title)}</b>`}
+        <br><small>${esc(r.author || '')}${r.hidden ? ' · <span class="badge badge-warn">숨김</span>' : ''}</small>`;
+    };
+    const fix = (r) => {
+      if (!r.exists || r.status !== 'open') return '';
+      return r.type === 'recipe'
+        ? (r.hidden ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-act="hide" data-id="${esc(r.target_id)}" data-label="${esc(r.title)}">레시피 숨기기</button>`)
+        : `<button type="button" class="btn-link danger" data-act="delete-review" data-id="${esc(r.target_id)}" data-label="${esc(String(r.title).slice(0, 30))}">후기 삭제</button>`;
+    };
+    const status = (r) => (r.status === 'open'
+      ? `<button type="button" class="btn btn-primary btn-sm" data-act="resolve-report" data-id="${r.id}">처리 완료</button>
+         <button type="button" class="btn-link" data-act="dismiss-report" data-id="${r.id}">반려</button>`
+      : `<button type="button" class="btn-link" data-act="reopen-report" data-id="${r.id}">다시 열기</button>`);
+    return `
+      <p class="admin-count">신고 ${num(d.total)}건</p>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead><tr><th scope="col">대상</th><th scope="col">신고 이유</th><th scope="col">신고한 날</th><th scope="col"><span class="visually-hidden">조치</span></th><th scope="col"><span class="visually-hidden">처리</span></th></tr></thead>
+          <tbody>
+            ${d.rows.length ? d.rows.map((r) => `
+              <tr>
+                <td><span class="badge">${r.type === 'recipe' ? '레시피' : '후기'}</span> ${target(r)}</td>
+                <td><b>${esc(r.reason)}</b>${r.detail ? `<br><small>${esc(r.detail)}</small>` : ''}<br><small>${esc(r.reporter || '알 수 없음')} 님</small></td>
+                <td>${dateTime(r.created_at)}</td>
+                <td class="actions">${fix(r)}</td>
+                <td class="actions">${status(r)}</td>
+              </tr>`).join('') : `<tr><td colspan="5" class="admin-empty">${d.status === 'open' ? '처리할 신고가 없어요.' : '아직 없어요.'}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      ${pager(d)}`;
+  }
+
+  document.querySelector('.report-filter').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-report-status]');
+    if (!b) return;
+    st.reports.status = b.dataset.reportStatus;
+    st.reports.page = 1;
+    document.querySelectorAll('.report-filter [data-report-status]').forEach((x) => {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    load('reports');
+  });
+
   /* ---------- 검색 · 필터 · 페이지 ---------- */
   document.querySelectorAll('[data-search]').forEach((form) => {
     const tab = form.dataset.search;
@@ -371,6 +429,9 @@
     hide: (b) => ({ action: 'recipe-hide', body: { id: b.dataset.id, hidden: true }, done: '레시피를 숨겼어요. 쓴 사람만 볼 수 있어요.' }),
     show: (b) => ({ action: 'recipe-hide', body: { id: b.dataset.id, hidden: false }, done: '레시피를 다시 공개했어요.' }),
     'delete-recipe': (b) => ({ action: 'recipe-delete', body: { id: b.dataset.id }, done: '레시피를 지웠어요.', ask: { title: `"${b.dataset.label}" 레시피를 지울까요?`, body: '레시피와 그 레시피의 추천, 후기, 후기 사진이 함께 지워지고 되돌릴 수 없어요. 잠시 가리기만 하려면 숨기기를 쓰세요.', ok: '삭제하기' } }),
+    'resolve-report': (b) => ({ action: 'report-resolve', body: { id: b.dataset.id, status: 'resolved' }, done: '처리 완료로 표시했어요.' }),
+    'dismiss-report': (b) => ({ action: 'report-resolve', body: { id: b.dataset.id, status: 'dismissed' }, done: '신고를 반려했어요.' }),
+    'reopen-report': (b) => ({ action: 'report-resolve', body: { id: b.dataset.id, status: 'open' }, done: '신고를 다시 열었어요.' }),
     'delete-review': (b) => ({ action: 'review-delete', body: { id: b.dataset.id }, done: '후기를 지웠어요.', ask: { title: '이 후기를 지울까요?', body: `"${b.dataset.label}…" 후기와 사진이 지워지고 되돌릴 수 없어요.`, ok: '삭제하기' } }),
   };
 

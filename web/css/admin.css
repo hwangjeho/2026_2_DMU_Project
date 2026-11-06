@@ -124,3 +124,8 @@ a.li-main:hover { text-decoration: underline; text-underline-offset: 3px; }
   .admin .nav-text { display: inline; }
   .admin-who { display: none; }
 }
+
+.admin-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 24px; padding: 12px 16px; border-left: 3px solid var(--warn); background: var(--warn-soft); }
+.admin-alert .btn-link { padding: 0; }
+#report-badge { margin-left: 4px; }
+.report-filter { margin-bottom: 20px; }

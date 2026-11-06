@@ -112,7 +112,7 @@ const PIECE_G = {
   egg: { 개: 50 }, quailegg: { 개: 10 }, boiledegg: { 개: 50 },
   onion: { 개: 200 }, chili: { 개: 10 }, zucchini: { 개: 300 }, potato: { 개: 150 }, carrot: { 개: 150 }, paprika: { 개: 150 },
   cucumber: { 개: 200 }, tomato: { 개: 150 }, cherrytomato: { 개: 15 }, bellpepper: { 개: 120 }, eggplant: { 개: 150 },
-  sweetpotato: { 개: 200 }, broccoli: { 개: 300 }, pumpkin: { 개: 800 }, apple: { 개: 250 }, banana: { 개: 120 },
+  sweetpotato: { 개: 200 }, broccoli: { 개: 300, 줌: 70 }, pumpkin: { 개: 800 }, apple: { 개: 250 }, banana: { 개: 120 },
   lemon: { 개: 100 }, avocado: { 개: 200 }, kiwi: { 개: 90 }, dumpling: { 개: 30 }, nugget: { 개: 20 }, tteokgalbi: { 개: 70 },
   greenonion: { 대: 100 }, scallion: { 대: 10 }, garlic: { 쪽: 5 }, ginger: { 쪽: 10 }, tofu: { 모: 300 }, radish: { 토막: 150 },
   spam: { 캔: 200 }, tuna: { 캔: 150 }, corn: { 캔: 200 }, wholetomato: { 캔: 400 }, pineapple: { 캔: 230 }, chickpea: { 캔: 240 },

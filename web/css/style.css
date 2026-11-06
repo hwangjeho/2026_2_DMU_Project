@@ -1607,3 +1607,31 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
   .nav-link { padding: 0 7px; }
   .topbar-row { gap: 6px; }
 }
+
+/* 후기 별점 */
+.star-input { margin: 0 0 8px; padding: 0; border: 0; }
+.star-input legend { margin-bottom: 2px; font-size: 0.84rem; font-weight: 650; color: var(--text-sub); }
+.star-row { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+.star-row label { font-size: 1.7rem; line-height: 1; color: var(--line); cursor: pointer; transition: color 0.12s var(--ease), transform 0.12s var(--ease); }
+.star-row label:hover, .star-row label:hover ~ label, .star-row input:checked ~ label { color: var(--point, var(--accent)); }
+.star-row label:active { transform: scale(0.9); }
+.star-row input:focus-visible + label { outline: 2px solid var(--point, var(--accent)); outline-offset: 2px; }
+.stars { display: inline-block; margin-bottom: 2px; font-size: 0.95rem; letter-spacing: 1px; color: var(--point, var(--accent)); }
+.stars-off { color: var(--line); }
+.rating-avg { display: inline-flex; align-items: baseline; gap: 3px; margin-left: 8px; font-size: 0.95rem; font-weight: 700; color: var(--text); }
+.rating-avg > span { color: var(--point, var(--accent)); }
+.rating-avg small { font-weight: 500; color: var(--text-faint); }
+.r-rating { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+.r-rating .stars-avg { color: var(--point, var(--accent)); font-size: 1.1rem; }
+.r-rating b { font-size: 1.1rem; }
+.r-rating small { color: var(--text-faint); }
+/* 신고 */
+.report-form { display: flex; flex-direction: column; gap: 14px; }
+.report-reasons { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-input); }
+.report-reasons legend { padding: 0 4px; font-size: 0.86rem; font-weight: 650; }
+.report-form textarea { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-input); background: var(--bg); color: var(--text); font: inherit; font-size: 0.93rem; resize: vertical; }
+.r-report, .review-report { margin-left: auto; font-size: 0.82rem; color: var(--text-faint); }
+.r-report .ph { margin-right: 2px; }
+/* 전체 레시피 검색 · 필터 */
+.recipe-filter { display: grid; gap: 12px; margin: 24px 0 8px; max-width: 760px; }
+.rf-count { min-height: 1.2em; font-size: 0.88rem; color: var(--text-sub); }

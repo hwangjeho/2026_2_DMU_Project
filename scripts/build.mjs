@@ -23,6 +23,26 @@ const SITE_NAME = '냉장고 퍼먹기';
 const OG_IMAGE = `${SITE}/og.png?v=2`;
 const TODAY = new Date().toISOString().slice(0, 10);
 
+// 레시피별 평균 별점 (Supabase recipe_rating_summary). 연결이 안 되면 별점 없이 빌드
+async function loadRatings() {
+  const cfg = read('js/config.js');
+  const url = (process.env.SUPABASE_URL || cfg.match(/SUPABASE_URL:\s*['"]([^'"]+)/)?.[1] || '').replace(/\/+$/, '');
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || cfg.match(/SUPABASE_KEY:\s*['"]([^'"]+)/)?.[1] || '';
+  if (!url || !key) return {};
+  try {
+    const res = await fetch(`${url}/rest/v1/recipe_rating_summary?select=recipe_id,rating,ratings`, {
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { authorization: `Bearer ${key}` } : {}) },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return {};
+    const rows = await res.json();
+    return Object.fromEntries(rows.filter((x) => x.ratings > 0 && Number.isFinite(x.rating)).map((x) => [x.recipe_id, x]));
+  } catch {
+    return {};
+  }
+}
+const RATINGS = await loadRatings();
+
 /* ---------- 도구 ---------- */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const stripTags = (html) => html.replace(/<[^>]+>/g, '');
@@ -109,6 +129,9 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   <meta property="og:locale" content="ko_KR" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#f8f7f4" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
   <script src="/js/theme.js"></script>
   <script src="/js/consent.js"></script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7161832844616615"
@@ -199,9 +222,15 @@ const footer = `
   <script src="/js/config.js"></script>
   <script src="/js/site-auth.js"></script>`;
 
+// 전체 레시피 검색 · 필터용 정보 (js/recipes-filter.js)
+const filterData = (r) => {
+  const words = [r.name, ...r.lines.filter((l) => !D.ALWAYS[l.id]).map((l) => D.info(l.id).name.replace(/\s*\(.*\)$/, ''))].join(' ');
+  return `data-search="${esc(words.replace(/\s+/g, '').toLowerCase())}" data-time="${r.time}" data-level="${r.level}" data-kcal="${D.kcalPerServing(r)}" data-tools="${r.tools.join(',')}"`;
+};
+
 function cardHTML(r, i = 0, { name = r.name, note = '' } = {}) {
   return `
-        <li style="--i:${Math.min(i, 12)}">
+        <li style="--i:${Math.min(i, 12)}" ${filterData(r)}>
           <a class="card" href="/recipe/${r.id}">
             ${tileOf(r)}
             <span class="card-main">
@@ -295,6 +324,7 @@ function recipePage(r) {
     keywords: [r.name, `${r.name} 레시피`, ...variants.map((v) => v.name), '자취 요리', '집밥', '냉장고 파먹기', ...mainIngredients(r)].join(', '),
     totalTime: `PT${r.time}M`,
     recipeYield: '1인분',
+    ...(RATINGS[r.id] ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: RATINGS[r.id].rating, ratingCount: RATINGS[r.id].ratings, bestRating: 5, worstRating: 1 } } : {}),
     nutrition: (() => {
       const m = D.recipeMacros(r);
       return { '@type': 'NutritionInformation', calories: `${kcal} kcal`, carbohydrateContent: `${m.c} g`, proteinContent: `${m.p} g`, fatContent: `${m.f} g`, servingSize: '1인분' };
@@ -318,6 +348,7 @@ function recipePage(r) {
       <div>
         ${D.metaHTML(r)}
         <h1 id="recipe-title" class="r-title">${esc(r.name)}</h1>
+        ${RATINGS[r.id] ? `<p class="r-rating"><span class="stars-avg" aria-hidden="true">★</span><b>${RATINGS[r.id].rating.toFixed(1)}</b><small>후기 ${RATINGS[r.id].ratings}개의 평균 별점</small></p>` : ''}
       </div>
     </header>
     <p class="r-desc">${esc(description)}</p>
@@ -424,6 +455,22 @@ function indexPage() {
   <main class="wrap index-page">
     <h1 class="page-title">전체 레시피</h1>
     <p class="index-intro">한식, 양식, 중식, 일식 ${D.RECIPES.length}가지를 모았어요. 내 냉장고 재료로 고르고 싶다면 <a href="/">요리 찾기</a>에서 시작하세요.</p>
+    <form class="recipe-filter" role="search" aria-label="레시피 찾기">
+      <div class="search-wrap">
+        ${icon('magnifying-glass')}
+        <label class="visually-hidden" for="rf-q">요리 이름이나 재료로 찾기</label>
+        <input id="rf-q" class="search" type="search" placeholder="요리 이름이나 재료로 찾기 (예: 김치, 파스타)" autocomplete="off" />
+      </div>
+      <div class="filters" role="group" aria-label="조건">
+        <button type="button" class="chip" data-rf="quick" aria-pressed="false">${icon('timer')}15분 이내</button>
+        <button type="button" class="chip" data-rf="easy" aria-pressed="false">${icon('thumbs-up')}쉬움</button>
+        <button type="button" class="chip" data-rf="light" aria-pressed="false">${icon('leaf')}500kcal 이하</button>
+        <button type="button" class="chip" data-rf="micro" aria-pressed="false">${icon('lightning')}전자레인지</button>
+        <button type="button" class="chip" data-rf="nofire" aria-pressed="false">${icon('knife')}불 없이</button>
+      </div>
+      <p id="rf-count" class="rf-count" aria-live="polite"></p>
+    </form>
+    <p id="rf-empty" class="panel-empty" hidden>조건에 맞는 레시피가 없어요. 조건을 줄이거나 다른 이름으로 찾아보세요.</p>
     ${D.CUISINES.map((c) => {
       const list = D.RECIPES.filter((r) => r.cuisine === c.id);
       return `
@@ -440,6 +487,7 @@ function indexPage() {
     </section>
   </main>
   ${footer}
+  <script src="/js/recipes-filter.js"></script>
 </body>
 </html>
 `;

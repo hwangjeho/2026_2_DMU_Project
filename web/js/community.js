@@ -306,10 +306,23 @@ const Community = (() => {
     box.innerHTML = reviewsHTML(id, so.reviews.get(id));
   }
 
+  const starsHTML = (v) => ((n) => `<span class="stars" role="img" aria-label="5점 만점에 ${n}점">${'★'.repeat(n)}<span class="stars-off">${'★'.repeat(5 - n)}</span></span>`)(Math.min(5, Math.max(1, Math.round(Number(v) || 1))));
+
+  function ratingSummary(items) {
+    const rated = items.filter((rv) => rv.rating);
+    if (!rated.length) return '';
+    const avg = rated.reduce((a, rv) => a + rv.rating, 0) / rated.length;
+    return `<span class="rating-avg" aria-label="평균 별점 ${avg.toFixed(1)}점, ${rated.length}명"><span aria-hidden="true">★</span>${avg.toFixed(1)}<small>(${rated.length})</small></span>`;
+  }
+
   function reviewsHTML(id, list) {
     const items = Array.isArray(list) ? list : [];
     const form = Store.user
       ? `<form class="review-form" data-review-form>
+          <fieldset class="star-input">
+            <legend>별점</legend>
+            <div class="star-row">${[5, 4, 3, 2, 1].map((n) => `<input type="radio" id="rv-star-${n}" name="rvRating" value="${n}" class="visually-hidden" /><label for="rv-star-${n}" title="${n}점"><span aria-hidden="true">★</span><span class="visually-hidden">${n}점</span></label>`).join('')}</div>
+          </fieldset>
           <label class="visually-hidden" for="rv-body">후기</label>
           <textarea id="rv-body" rows="2" maxlength="200" placeholder="만들어 본 소감을 남겨 주세요. (예: 대파 대신 양파를 넣어도 맛있어요)"></textarea>
           <div class="review-form-row">
@@ -323,7 +336,7 @@ const Community = (() => {
         </form>`
       : `<p class="review-login">${icon('camera')}<span>만들어 봤다면 사진과 함께 후기를 남겨 주세요.</span><button type="button" class="btn btn-ghost btn-sm" data-action="login">로그인하고 후기 쓰기</button></p>`;
     return `
-      <h3 id="reviews-title" class="r-section-title">따라 만들어 봤어요 ${items.length ? `<span class="count muted">${items.length}</span>` : ''}</h3>
+      <h3 id="reviews-title" class="r-section-title">따라 만들어 봤어요 ${items.length ? `<span class="count muted">${items.length}</span>` : ''}${ratingSummary(items)}</h3>
       ${form}
       ${list === 'loading' ? '<p class="note">후기를 불러오는 중이에요…</p>' : ''}
       ${list === 'error' ? '<p class="note">후기를 불러오지 못했어요.</p>' : ''}
@@ -332,7 +345,10 @@ const Community = (() => {
           ${safeUrl(rv.photo_url) ? `<a class="review-img" href="${esc(safeUrl(rv.photo_url))}" target="_blank" rel="noopener"><img src="${esc(safeUrl(rv.photo_url))}" alt="${esc(rv.author_name)} 님이 만든 사진" loading="lazy" /></a>` : ''}
           <div class="review-main">
             <p class="review-meta"><b>${esc(rv.author_name)}</b><span>${new Date(rv.created_at).toLocaleDateString('ko-KR')}</span>
-              ${Store.user && rv.user_id === Store.user.id ? `<button type="button" class="btn-link danger" data-action="delete-review" data-rv="${esc(rv.id)}">지우기</button>` : ''}</p>
+              ${Store.user && rv.user_id === Store.user.id
+                ? `<button type="button" class="btn-link danger" data-action="delete-review" data-rv="${esc(rv.id)}">지우기</button>`
+                : `<button type="button" class="btn-link review-report" data-action="report" data-type="review" data-target="${esc(rv.id)}">신고</button>`}</p>
+            ${rv.rating ? starsHTML(rv.rating) : ''}
             <p class="review-body">${esc(rv.body)}</p>
           </div>
         </li>`).join('')}</ul>`
@@ -367,6 +383,53 @@ const Community = (() => {
     label.textContent = file ? `사진: ${file.name}` : '';
   });
 
+  /* ---------- 신고 ---------- */
+  const reportDialog = $('#report-dialog');
+  const reportForm = $('#report-form');
+  let reportTarget = null;
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action="report"]');
+    if (!btn) return;
+    if (!Store.user) {
+      openAuth('신고하려면 로그인해 주세요. 보는 건 로그인 없이도 돼요.');
+      return;
+    }
+    reportTarget = { type: btn.dataset.type, id: btn.dataset.target };
+    reportForm.reset();
+    $('#report-msg').textContent = '';
+    $('#report-msg').classList.remove('is-ok');
+    $('#report-submit').disabled = false;
+    $('#report-title').textContent = reportTarget.type === 'review' ? '후기 신고하기' : '레시피 신고하기';
+    reportDialog.showModal();
+    reportForm.querySelector('[name="reason"]').focus();
+  });
+
+  reportDialog.addEventListener('click', (e) => {
+    if (e.target === reportDialog || e.target.closest('[data-close]')) reportDialog.close();
+  });
+
+  reportForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#report-msg');
+    const reason = reportForm.querySelector('[name="reason"]:checked')?.value;
+    if (!reason) {
+      msg.textContent = '신고 이유를 골라 주세요.';
+      reportForm.querySelector('[name="reason"]').focus();
+      return;
+    }
+    const submit = $('#report-submit');
+    submit.disabled = true;
+    try {
+      await Store.report({ ...reportTarget, reason, detail: $('#report-detail').value.trim().slice(0, 200) });
+      reportDialog.close();
+      toast('신고를 받았어요. 운영자가 확인할게요.');
+    } catch (err) {
+      msg.textContent = err.message;
+      submit.disabled = false;
+    }
+  });
+
   document.addEventListener('submit', async (e) => {
     if (!e.target.matches('[data-review-form]')) return;
     e.preventDefault();
@@ -383,6 +446,11 @@ const Community = (() => {
       msg.textContent = '후기에 보일 닉네임을 적어 주세요.';
       return form.querySelector('#rv-nick').focus();
     }
+    const rating = Number(form.querySelector('[name="rvRating"]:checked')?.value) || 0;
+    if (!rating) {
+      msg.textContent = '별점을 골라 주세요.';
+      return form.querySelector('[name="rvRating"]').focus();
+    }
     if (!form.querySelector('[name="rvAgree"]').checked) {
       msg.textContent = '후기가 공개된다는 안내에 동의해 주세요.';
       return form.querySelector('[name="rvAgree"]').focus();
@@ -393,7 +461,7 @@ const Community = (() => {
     msg.textContent = file ? '사진을 올리는 중이에요…' : '';
     try {
       const photo = file ? await shrinkPhoto(file) : null;
-      await Store.addReview({ recipe_id: id, author_name: nick, body, photo });
+      await Store.addReview({ recipe_id: id, author_name: nick, body, photo, rating });
       save(NICK_KEY, nick);
       so.reviews.delete(id);
       toast('후기를 남겼어요. 고마워요!');
