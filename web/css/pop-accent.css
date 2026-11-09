@@ -1,0 +1,293 @@
+/* =====================================================================
+   Pop Accent — 60·30·10 "Unexpected Accent Color"
+   ---------------------------------------------------------------------
+   60%  --bg        차분한 바탕
+   30%  --surface / --text   카드·글자 (정갈한 구조)
+   10%  --pop       파격적인 팝 컬러 (CTA · 임박 뱃지 · 선택 상태에만)
+
+   ※ 기존 --accent(링크·보조 버튼)는 그대로 두고, 팝 컬러는 --pop 으로 분리.
+     --pop 을 화면 곳곳에 쓰면 10%가 깨지므로 아래 3개 컴포넌트에만 사용.
+   ※ editorial.css 뒤에 불러와야 [data-theme="dark"] 값이 이 파일 기준으로 적용됨.
+   ===================================================================== */
+
+/* ---------- 공통 토큰 + 기본(팝) 값 ---------- */
+:root {
+  --pop: #00e676;
+  --pop-hover: #00d26c;
+  --on-pop: #0b1a10;
+  --pop-soft: rgb(0 230 118 / 0.16);
+  --pop-glow: rgb(0 230 118 / 0.45);
+  --pop-edge: rgb(26 26 26 / 0.1); /* 밝은 바탕에서 팝 컬러 윤곽을 잡아주는 얇은 선 */
+
+  --pop-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --pop-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- swiss : 스위스 미니멀 / 에디토리얼 ---------- */
+:root[data-theme="swiss"],
+[data-theme="swiss"] {
+  --bg: #f8f7f4;          /* 60 */
+  --surface: #efece6;     /* 30 */
+  --surface-2: #e5e1d9;
+  --line: #d6d2c9;
+  --text: #1a1a1a;        /* 30 */
+  --text-sub: #4a4844;
+  --text-faint: #5e5b56;
+  --accent: #1a1a1a;
+  --accent-hover: #000000;
+  --accent-soft: #e5e1d9;
+  --on-accent: #f8f7f4;
+
+  --pop: #00e676;         /* 10 · Neon Mint Lime */
+  --pop-hover: #00d26c;
+  --on-pop: #0b1a10;      /* 대비 약 10:1 */
+  --pop-soft: rgb(0 230 118 / 0.16);
+  --pop-glow: rgb(0 230 118 / 0.45);
+  --pop-edge: rgb(26 26 26 / 0.12);
+  color-scheme: light;
+}
+
+/* ---------- sand : 세라믹 & 매트 샌드 ---------- */
+:root[data-theme="sand"],
+[data-theme="sand"] {
+  --bg: #f4efea;
+  --surface: #ffffff;
+  --surface-2: #ebe4dd;
+  --line: #ddd4cb;
+  --text: #2d2725;
+  --text-sub: #5a514d;
+  --text-faint: #6b625d;
+  --accent: #2d2725;
+  --accent-hover: #1a1615;
+  --accent-soft: #ebe4dd;
+  --on-accent: #ffffff;
+
+  --pop: #ff0055;         /* Electric Cyber Pink */
+  --pop-hover: #eb004e;
+  --on-pop: #1a0009;      /* 흰 글자는 3.9:1로 AA 미달 → 먹색(약 5.1:1) */
+  --pop-soft: rgb(255 0 85 / 0.12);
+  --pop-glow: rgb(255 0 85 / 0.38);
+  --pop-edge: rgb(45 39 37 / 0.08);
+  color-scheme: light;
+}
+
+/* ---------- dark : 모던 딥 다크 ---------- */
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  --bg: #121316;
+  --surface: #1e2025;
+  --surface-2: #272a30;
+  --line: #33363d;
+  --text: #e4e7ec;
+  --text-sub: #a9aeb8;
+  --text-faint: #8f95a0;
+  --accent: #c5cad3;
+  --accent-hover: #dde1e7;
+  --accent-soft: #272a30;
+  --on-accent: #121316;
+
+  --pop: #ccff00;         /* Electric Neon Yellow */
+  --pop-hover: #d9ff40;
+  --on-pop: #121316;      /* 어두운 글자 · 대비 약 16:1 */
+  --pop-soft: rgb(204 255 0 / 0.12);
+  --pop-glow: rgb(204 255 0 / 0.32);
+  --pop-edge: transparent;
+  color-scheme: dark;
+}
+
+
+/* =====================================================================
+   1) .btn-recipe-generate — 메인 CTA
+   ===================================================================== */
+.btn-recipe-generate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.9rem 1.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pop);
+  color: var(--on-pop);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px var(--pop-edge),
+    0 6px 18px -6px var(--pop-glow),
+    0 0 28px -10px var(--pop-glow);
+  transition:
+    transform 0.28s var(--pop-ease),
+    box-shadow 0.28s var(--pop-ease),
+    background-color 0.2s ease;
+}
+
+.btn-recipe-generate i,
+.btn-recipe-generate svg {
+  font-size: 1.25em;
+  transition: transform 0.4s var(--pop-spring);
+}
+
+.btn-recipe-generate:hover {
+  background: var(--pop-hover);
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 1px var(--pop-edge),
+    0 12px 28px -8px var(--pop-glow),
+    0 0 44px -6px var(--pop-glow);
+}
+.btn-recipe-generate:hover i,
+.btn-recipe-generate:hover svg {
+  transform: rotate(-14deg) scale(1.15);
+}
+
+.btn-recipe-generate:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 0 0 1px var(--pop-edge), 0 3px 10px -4px var(--pop-glow);
+}
+
+.btn-recipe-generate:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+.btn-recipe-generate:disabled {
+  background: var(--surface-2);
+  color: var(--text-faint);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+
+/* =====================================================================
+   2) .tag-urgent — 유통기한 임박 뱃지
+   ===================================================================== */
+.tag-urgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--pop);
+  color: var(--on-pop);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--pop-edge), 0 2px 10px -3px var(--pop-glow);
+}
+
+/* 깜빡이는 점: 리스트 안에서 시선을 한 번 더 끄는 장치 */
+.tag-urgent::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pop-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pop-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.35; transform: scale(0.7); }
+}
+
+
+/* =====================================================================
+   3) .ingredient-card — 식재료 카드 / .selected 활성 상태
+   ===================================================================== */
+.ingredient-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredient-card {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 1rem;
+  border: 2px solid var(--line);
+  border-radius: var(--r-card, 14px);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.3s var(--pop-ease),
+    transform 0.3s var(--pop-ease);
+}
+
+.ingredient-card:hover {
+  border-color: var(--text-faint);
+  transform: translateY(-2px);
+}
+
+.ingredient-card:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.ingredient-card__emoji { font-size: 1.75rem; line-height: 1; }
+.ingredient-card__name  { font-weight: 700; }
+.ingredient-card__meta  { font-size: 0.8125rem; color: var(--text-sub); }
+
+/* 선택 표시 체크: 색만으로 상태를 전달하지 않도록 */
+.ingredient-card__check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pop);
+  color: var(--on-pop);
+  font-size: 0.8rem;
+  font-weight: 900;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.2s ease, transform 0.35s var(--pop-spring);
+}
+
+/* ---- 선택 상태 ---- */
+.ingredient-card.selected {
+  border-color: var(--pop);
+  box-shadow:
+    0 0 0 4px var(--pop-soft),
+    0 10px 26px -12px var(--pop-glow);
+}
+.ingredient-card.selected:hover {
+  border-color: var(--pop);
+}
+.ingredient-card.selected .ingredient-card__check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+
+/* ---------- 모션 줄이기 설정 존중 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn-recipe-generate,
+  .btn-recipe-generate i,
+  .btn-recipe-generate svg,
+  .ingredient-card,
+  .ingredient-card__check {
+    transition: none;
+  }
+  .btn-recipe-generate:hover,
+  .ingredient-card:hover { transform: none; }
+  .tag-urgent::before { animation: none; }
+}
