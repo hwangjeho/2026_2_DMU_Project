@@ -37,8 +37,12 @@
   --accent-hover: #000000;
   --accent-soft: #e5e1d9;
   --on-accent: #f8f7f4;
+  --warn: #a4471f;
+  --warn-soft: #f3e3da;
+  --point: #c85a32;
+  --shadow-lg: 0 1px 0 #1a1a1a, 0 18px 40px rgb(26 26 26 / 0.12);
 
-  --pop: #00e676;         /* 10 · Neon Mint Lime */
+  --pop: #00e676;        /* 10 · Neon Mint Lime */
   --pop-hover: #00d26c;
   --on-pop: #0b1a10;      /* 대비 약 10:1 */
   --pop-soft: rgb(0 230 118 / 0.16);
@@ -61,8 +65,12 @@
   --accent-hover: #1a1615;
   --accent-soft: #ebe4dd;
   --on-accent: #ffffff;
+  --warn: #9c4320;
+  --warn-soft: #f3e2d8;
+  --point: #b8512c;
+  --shadow-lg: 0 1px 0 #2d2725, 0 18px 40px rgb(45 39 37 / 0.12);
 
-  --pop: #ff0055;         /* Electric Cyber Pink */
+  --pop: #ff0055;        /* Electric Cyber Pink */
   --pop-hover: #eb004e;
   --on-pop: #1a0009;      /* 흰 글자는 3.9:1로 AA 미달 → 먹색(약 5.1:1) */
   --pop-soft: rgb(255 0 85 / 0.12);
@@ -71,7 +79,29 @@
   color-scheme: light;
 }
 
-/* ---------- dark : 모던 딥 다크 ---------- */
+/* ---------- dark : 모던 딥 다크 ----------
+   '시스템 설정' + OS 다크모드일 때도 같은 팔레트 (theme.js 미리보기 색과 일치) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #121316;
+    --surface: #1e2025;
+    --surface-2: #272a30;
+    --line: #33363d;
+    --text: #e4e7ec;
+    --text-sub: #a9aeb8;
+    --text-faint: #8f95a0;
+    --accent: #c5cad3;
+    --accent-hover: #dde1e7;
+    --accent-soft: #272a30;
+    --on-accent: #121316;
+    --pop: #ccff00;
+    --pop-hover: #d9ff40;
+    --on-pop: #121316;
+    --pop-soft: rgb(204 255 0 / 0.12);
+    --pop-glow: rgb(204 255 0 / 0.32);
+    --pop-edge: transparent;
+  }
+}
 :root[data-theme="dark"],
 [data-theme="dark"] {
   --bg: #121316;

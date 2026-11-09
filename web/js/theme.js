@@ -3,13 +3,15 @@
   const THEMES = [
     { id: 'system', name: '시스템 설정', bg: '#f8f7f4', accent: '#1a1c18' },
     { id: 'light', group: '기본', mode: '라이트', bg: '#f8f7f4', accent: '#3b4a3f' },
-    { id: 'dark', group: '기본', mode: '다크', bg: '#1a1c18', accent: '#a7bcab' },
+    { id: 'dark', group: '기본', mode: '다크', bg: '#121316', accent: '#ccff00' },
     { id: 'tomato', group: '토마토', mode: '라이트', bg: '#f7f2ee', accent: '#a5352a' },
     { id: 'tomato-dark', group: '토마토', mode: '다크', bg: '#1d1513', accent: '#f08c75' },
     { id: 'blueberry-light', group: '블루베리', mode: '라이트', bg: '#f5f5f2', accent: '#3a4672' },
     { id: 'blueberry', group: '블루베리', mode: '다크', bg: '#18191f', accent: '#aeb8e2' },
     { id: 'sesame-light', group: '흑임자', mode: '라이트', bg: '#f3f1ec', accent: '#2f2b26' },
     { id: 'sesame', group: '흑임자', mode: '다크', bg: '#161513', accent: '#e2b660' },
+    { id: 'swiss', group: '팝', mode: '스위스', bg: '#f8f7f4', accent: '#00e676' },
+    { id: 'sand', group: '팝', mode: '샌드', bg: '#f4efea', accent: '#ff0055' },
   ];
   const byId = Object.fromEntries(THEMES.map((t) => [t.id, t]));
   const root = document.documentElement;

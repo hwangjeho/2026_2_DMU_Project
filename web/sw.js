@@ -4,7 +4,7 @@
 const VERSION = 'v1';
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
-const PRECACHE = ['/', '/offline', '/css/style.css', '/css/editorial.css', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/', '/offline', '/css/style.css', '/css/editorial.css', '/css/pop-accent.css', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(PAGES).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
