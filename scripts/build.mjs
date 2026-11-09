@@ -148,6 +148,7 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=REFRIRECIPE&display=swap" />
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/editorial.css" />
+  <link rel="stylesheet" href="/css/pop-accent.css" />
   ${ld ? `<script type="application/ld+json">${jsonLd(ld)}</script>` : ''}
 </head>`;
 }
