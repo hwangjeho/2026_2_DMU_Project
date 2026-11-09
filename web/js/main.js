@@ -327,6 +327,7 @@ function renderFridge(ids, prev) {
   if (added.length && !calm()) {
     added.forEach((i, k) => {
       const li = list.querySelector(`[data-id="${i.id}"]`);
+      li.classList.add('sticker-new');
       if (flyFrom.has(i.id)) flyIn(li, flyFrom.get(i.id), k);
       else li.classList.add('sticker-drop');
     });

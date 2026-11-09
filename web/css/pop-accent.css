@@ -1,323 +1,147 @@
 /* =====================================================================
    Pop Accent — 60·30·10 "Unexpected Accent Color"
    ---------------------------------------------------------------------
-   60%  --bg        차분한 바탕
-   30%  --surface / --text   카드·글자 (정갈한 구조)
-   10%  --pop       파격적인 팝 컬러 (CTA · 임박 뱃지 · 선택 상태에만)
+   기존 테마(종이 바탕 · 먹색 글자 · 차분한 강조색)는 그대로 두고,
+   테마마다 '뜻밖의 팝 컬러' 하나를 정해 눈이 가야 할 몇 곳에만 찍는다.
 
-   ※ 기존 --accent(링크·보조 버튼)는 그대로 두고, 팝 컬러는 --pop 으로 분리.
-     --pop 을 화면 곳곳에 쓰면 10%가 깨지므로 아래 3개 컴포넌트에만 사용.
-   ※ editorial.css 뒤에 불러와야 [data-theme="dark"] 값이 이 파일 기준으로 적용됨.
+   60%  --bg              종이 바탕
+   30%  --text / --accent 먹색 글자 · 선 · 보조 버튼
+   10%  --pop             첫 화면 형광펜 · 주 버튼 2개 · 개수 표시 ·
+                          새로 붙은 스티커 · 요리 카드 밑줄
+   → 아래 목록 밖으로 --pop 을 늘리면 10%가 깨지니 주의.
    ===================================================================== */
 
-/* ---------- 공통 토큰 + 기본(팝) 값 ---------- */
+/* ---------- 테마별 팝 컬러 ----------
+   글자는 모든 팝 컬러 위에서 먹색(--on-pop) · 대비 4.7:1 이상 */
 :root {
-  --pop: #00e676;
-  --pop-hover: #00d26c;
-  --on-pop: #0b1a10;
-  --pop-soft: rgb(0 230 118 / 0.16);
-  --pop-glow: rgb(0 230 118 / 0.45);
-  --pop-edge: rgb(26 26 26 / 0.1); /* 밝은 바탕에서 팝 컬러 윤곽을 잡아주는 얇은 선 */
-
-  --pop-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --on-pop: #121316;
+  --pop: #00e676;                        /* 기본 · 토마토: 네온 민트 라임 */
+  --pop-glow: rgb(0 230 118 / 0.4);
   --pop-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
-/* ---------- swiss : 스위스 미니멀 / 에디토리얼 ---------- */
-:root[data-theme="swiss"],
-[data-theme="swiss"] {
-  --bg: #f8f7f4;          /* 60 */
-  --surface: #efece6;     /* 30 */
-  --surface-2: #e5e1d9;
-  --line: #d6d2c9;
-  --text: #1a1a1a;        /* 30 */
-  --text-sub: #4a4844;
-  --text-faint: #5e5b56;
-  --accent: #1a1a1a;
-  --accent-hover: #000000;
-  --accent-soft: #e5e1d9;
-  --on-accent: #f8f7f4;
-  --warn: #a4471f;
-  --warn-soft: #f3e3da;
-  --point: #c85a32;
-  --shadow-lg: 0 1px 0 #1a1a1a, 0 18px 40px rgb(26 26 26 / 0.12);
-
-  --pop: #00e676;        /* 10 · Neon Mint Lime */
-  --pop-hover: #00d26c;
-  --on-pop: #0b1a10;      /* 대비 약 10:1 */
-  --pop-soft: rgb(0 230 118 / 0.16);
-  --pop-glow: rgb(0 230 118 / 0.45);
-  --pop-edge: rgb(26 26 26 / 0.12);
-  color-scheme: light;
-}
-
-/* ---------- sand : 세라믹 & 매트 샌드 ---------- */
-:root[data-theme="sand"],
-[data-theme="sand"] {
-  --bg: #f4efea;
-  --surface: #ffffff;
-  --surface-2: #ebe4dd;
-  --line: #ddd4cb;
-  --text: #2d2725;
-  --text-sub: #5a514d;
-  --text-faint: #6b625d;
-  --accent: #2d2725;
-  --accent-hover: #1a1615;
-  --accent-soft: #ebe4dd;
-  --on-accent: #ffffff;
-  --warn: #9c4320;
-  --warn-soft: #f3e2d8;
-  --point: #b8512c;
-  --shadow-lg: 0 1px 0 #2d2725, 0 18px 40px rgb(45 39 37 / 0.12);
-
-  --pop: #ff0055;        /* Electric Cyber Pink */
-  --pop-hover: #eb004e;
-  --on-pop: #1a0009;      /* 흰 글자는 3.9:1로 AA 미달 → 먹색(약 5.1:1) */
-  --pop-soft: rgb(255 0 85 / 0.12);
-  --pop-glow: rgb(255 0 85 / 0.38);
-  --pop-edge: rgb(45 39 37 / 0.08);
-  color-scheme: light;
-}
-
-/* ---------- dark : 모던 딥 다크 ----------
-   '시스템 설정' + OS 다크모드일 때도 같은 팔레트 (theme.js 미리보기 색과 일치) */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --bg: #121316;
-    --surface: #1e2025;
-    --surface-2: #272a30;
-    --line: #33363d;
-    --text: #e4e7ec;
-    --text-sub: #a9aeb8;
-    --text-faint: #8f95a0;
-    --accent: #c5cad3;
-    --accent-hover: #dde1e7;
-    --accent-soft: #272a30;
-    --on-accent: #121316;
-    --pop: #ccff00;
-    --pop-hover: #d9ff40;
-    --on-pop: #121316;
-    --pop-soft: rgb(204 255 0 / 0.12);
-    --pop-glow: rgb(204 255 0 / 0.32);
-    --pop-edge: transparent;
-  }
+:root[data-theme="blueberry-light"],
+:root[data-theme="sesame-light"],
+:root[data-theme="sesame"] {
+  --pop: #ff0055;                        /* 블루베리 라이트 · 흑임자: 일렉트릭 핑크 */
+  --pop-glow: rgb(255 0 85 / 0.32);
 }
 :root[data-theme="dark"],
-[data-theme="dark"] {
-  --bg: #121316;
-  --surface: #1e2025;
-  --surface-2: #272a30;
-  --line: #33363d;
-  --text: #e4e7ec;
-  --text-sub: #a9aeb8;
-  --text-faint: #8f95a0;
-  --accent: #c5cad3;
-  --accent-hover: #dde1e7;
-  --accent-soft: #272a30;
-  --on-accent: #121316;
-
-  --pop: #ccff00;         /* Electric Neon Yellow */
-  --pop-hover: #d9ff40;
-  --on-pop: #121316;      /* 어두운 글자 · 대비 약 16:1 */
-  --pop-soft: rgb(204 255 0 / 0.12);
-  --pop-glow: rgb(204 255 0 / 0.32);
-  --pop-edge: transparent;
-  color-scheme: dark;
+:root[data-theme="blueberry"] {
+  --pop: #ccff00;                        /* 다크 · 블루베리: 네온 옐로 */
+  --pop-glow: rgb(204 255 0 / 0.3);
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --pop: #ccff00;
+    --pop-glow: rgb(204 255 0 / 0.3);
+  }
+}
+
+::selection { background: var(--pop); color: var(--on-pop); }
 
 
 /* =====================================================================
-   1) .btn-recipe-generate — 메인 CTA
+   1) 첫 화면 제목: "한 끼" 아래로 형광펜이 그어짐
    ===================================================================== */
-.btn-recipe-generate {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 52px;
-  padding: 0.9rem 1.6rem;
-  border: 0;
-  border-radius: 999px;
+.pop-mark {
+  background: linear-gradient(var(--pop), var(--pop)) 0 92% / 100% 0.24em no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pop-mark { animation: pop-mark 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.75s both; }
+}
+@keyframes pop-mark { from { background-size: 0% 0.24em; } }
+
+
+/* =====================================================================
+   2) 주 버튼 2개: 첫 화면 "재료 고르기" · AI 셰프 "레시피 받기"
+      냉장고 스티커와 같은 '먹색 테두리 + 그림자' 말투에 팝 컬러를 입힘
+   ===================================================================== */
+.hero-cta .btn-primary,
+#ai-submit {
+  border: 2px solid var(--text);
   background: var(--pop);
   color: var(--on-pop);
-  font: inherit;
-  font-size: 1.0625rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  box-shadow:
-    0 0 0 1px var(--pop-edge),
-    0 6px 18px -6px var(--pop-glow),
-    0 0 28px -10px var(--pop-glow);
+  font-weight: 750;
+  box-shadow: 3px 3px 0 var(--text), 0 8px 24px -10px var(--pop-glow);
   transition:
-    transform 0.28s var(--pop-ease),
-    box-shadow 0.28s var(--pop-ease),
-    background-color 0.2s ease;
+    transform 0.25s var(--pop-spring),
+    box-shadow 0.25s var(--ease),
+    background-color 0.2s var(--ease);
 }
-
-.btn-recipe-generate i,
-.btn-recipe-generate svg {
-  font-size: 1.25em;
-  transition: transform 0.4s var(--pop-spring);
+.hero-cta .btn-primary:hover:not(:disabled),
+#ai-submit:hover:not(:disabled) {
+  background: var(--pop);
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--text), 0 14px 32px -10px var(--pop-glow);
 }
-
-.btn-recipe-generate:hover {
-  background: var(--pop-hover);
-  transform: translateY(-2px);
-  box-shadow:
-    0 0 0 1px var(--pop-edge),
-    0 12px 28px -8px var(--pop-glow),
-    0 0 44px -6px var(--pop-glow);
+.hero-cta .btn-primary:active:not(:disabled),
+#ai-submit:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--text);
 }
-.btn-recipe-generate:hover i,
-.btn-recipe-generate:hover svg {
-  transform: rotate(-14deg) scale(1.15);
-}
-
-.btn-recipe-generate:active {
-  transform: translateY(0) scale(0.98);
-  box-shadow: 0 0 0 1px var(--pop-edge), 0 3px 10px -4px var(--pop-glow);
-}
-
-.btn-recipe-generate:focus-visible {
-  outline: 3px solid var(--text);
-  outline-offset: 3px;
-}
-
-.btn-recipe-generate:disabled {
-  background: var(--surface-2);
-  color: var(--text-faint);
-  box-shadow: none;
-  transform: none;
-  cursor: not-allowed;
-}
+.hero-cta .btn-primary .ph,
+#ai-submit .ph { transition: transform 0.4s var(--pop-spring); }
+.hero-cta .btn-primary:hover .ph,
+#ai-submit:hover:not(:disabled) .ph { transform: rotate(-14deg) scale(1.18); }
+#ai-submit:disabled { box-shadow: none; }
 
 
 /* =====================================================================
-   2) .tag-urgent — 유통기한 임박 뱃지
+   3) 숫자: 냉장고 개수 · 고른 재료 개수 · 바로 만들 수 있는 요리 개수
    ===================================================================== */
-.tag-urgent {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.6rem 0.25rem 0.5rem;
-  border-radius: 999px;
+.fridge-count:not(:empty),
+.dd-count,
+#ready-count {
+  display: inline-block;
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
   background: var(--pop);
   color: var(--on-pop);
-  font-size: 0.75rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  box-shadow: 0 0 0 1px var(--pop-edge), 0 2px 10px -3px var(--pop-glow);
+  font-weight: 750;
+  line-height: 24px;
+  text-align: center;
 }
+.fridge-count:not(:empty) { font-size: 1rem; line-height: 28px; padding: 0 10px; }
 
-/* 깜빡이는 점: 리스트 안에서 시선을 한 번 더 끄는 장치 */
-.tag-urgent::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: pop-pulse 1.6s ease-in-out infinite;
+
+/* =====================================================================
+   4) 고르기 · 냉장고 스티커
+   ===================================================================== */
+.ing-tile input:checked + .ing-tile-face .ing-tile-check { background: var(--pop); color: var(--on-pop); }
+
+/* 마우스를 올리면 그림자가 팝 컬러로 */
+.sticker-btn:hover,
+.sticker-btn:focus-visible { box-shadow: 3px 5px 0 var(--pop), 3px 5px 0 1px var(--text); }
+
+/* 막 붙은 스티커는 팝 컬러로 반짝였다가 종이색으로 돌아옴 */
+@media (prefers-reduced-motion: no-preference) {
+  .sticker-new .sticker-btn { animation: sticker-flash 1.6s ease-out both; }
 }
-
-@keyframes pop-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50%      { opacity: 0.35; transform: scale(0.7); }
+@keyframes sticker-flash {
+  0%, 35% { background: var(--pop); color: var(--on-pop); }
+  100%    { background: var(--bg); color: var(--text); }
 }
 
 
 /* =====================================================================
-   3) .ingredient-card — 식재료 카드 / .selected 활성 상태
+   5) 길잡이: 지금 보는 메뉴 · AI 셰프 표식 · 묶음 담기 + · 요리 카드 밑줄
    ===================================================================== */
-.ingredient-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.nav-link.active { box-shadow: inset 0 -3px 0 var(--pop); }
+.ai-badge::before { background: var(--pop); box-shadow: 0 0 0 1px var(--text); }
 
-.ingredient-card {
-  position: relative;
-  display: grid;
-  gap: 0.35rem;
-  width: 100%;
-  padding: 1rem;
-  border: 2px solid var(--line);
-  border-radius: var(--r-card, 14px);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.3s var(--pop-ease),
-    transform 0.3s var(--pop-ease);
-}
-
-.ingredient-card:hover {
-  border-color: var(--text-faint);
-  transform: translateY(-2px);
-}
-
-.ingredient-card:focus-visible {
-  outline: 3px solid var(--text);
-  outline-offset: 2px;
-}
-
-.ingredient-card__emoji { font-size: 1.75rem; line-height: 1; }
-.ingredient-card__name  { font-weight: 700; }
-.ingredient-card__meta  { font-size: 0.8125rem; color: var(--text-sub); }
-
-/* 선택 표시 체크: 색만으로 상태를 전달하지 않도록 */
-.ingredient-card__check {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+.bundle > .ph {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: var(--pop);
-  color: var(--on-pop);
-  font-size: 0.8rem;
-  font-weight: 900;
-  opacity: 0;
-  transform: scale(0.4);
-  transition: opacity 0.2s ease, transform 0.35s var(--pop-spring);
+  transition: transform 0.35s var(--pop-spring), background-color 0.2s var(--ease), color 0.2s var(--ease);
 }
+.bundle:hover > .ph { background: var(--pop); color: var(--on-pop); transform: rotate(90deg); }
 
-/* ---- 선택 상태 ---- */
-.ingredient-card.selected {
-  border-color: var(--pop);
-  box-shadow:
-    0 0 0 4px var(--pop-soft),
-    0 10px 26px -12px var(--pop-glow);
-}
-.ingredient-card.selected:hover {
-  border-color: var(--pop);
-}
-.ingredient-card.selected .ingredient-card__check {
-  opacity: 1;
-  transform: scale(1);
-}
-
-
-/* ---------- 모션 줄이기 설정 존중 ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .btn-recipe-generate,
-  .btn-recipe-generate i,
-  .btn-recipe-generate svg,
-  .ingredient-card,
-  .ingredient-card__check {
-    transition: none;
-  }
-  .btn-recipe-generate:hover,
-  .ingredient-card:hover { transform: none; }
-  .tag-urgent::before { animation: none; }
+.card:hover .card-name,
+.card:focus-visible .card-name {
+  text-decoration-color: var(--pop);
+  text-decoration-thickness: 3px;
 }
