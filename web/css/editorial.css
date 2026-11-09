@@ -565,3 +565,112 @@ body {
   .bundles li + li { border-top: 1px solid var(--line); }
   .bundle { padding-inline: 0; }
 }
+
+/* ================= 자주 하는 질문 (/faq) =================
+   왼쪽 4: 제목 · 주제 목록(따라 내려옴) · 메일 / 오른쪽 8: 찾기 · 펼치는 질문 */
+.faq-page {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  column-gap: 56px;
+  padding-top: 24px;
+  padding-bottom: 96px;
+}
+.faq-side { position: sticky; top: 24px; align-self: start; }
+.faq-lead { max-width: 22em; margin-top: 18px; line-height: 1.75; color: var(--text-sub); }
+
+.faq-toc { display: grid; margin-top: 32px; border-top: 3px solid var(--rule); }
+.faq-toc a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-sub);
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+.faq-toc a:hover { color: var(--text); }
+.faq-toc a.is-off { opacity: 0.35; }
+.faq-toc-n { font-size: 0.85rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.faq-ask { margin-top: 28px; }
+
+.faq-main { padding-top: 6px; }
+.faq-search .search { height: 52px; border-color: var(--text); }
+.faq-topic { margin-top: 48px; scroll-margin-top: 24px; }
+.faq-topic h2 { padding-bottom: 12px; border-bottom: 1px solid var(--rule); font-size: clamp(1.35rem, 1.1rem + 0.6vw, 1.6rem); }
+
+.faq-item { border-bottom: 1px solid var(--line); scroll-margin-top: 24px; }
+.faq-item summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 1.06rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary:hover .faq-q { color: var(--text); }
+.faq-q { color: var(--text); }
+
+/* 열기 단추: 냉장고 스티커와 같은 먹색 테두리 + 그림자, 열리면 ×로 돌아감 */
+.faq-toggle {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 2px 2px 0 var(--text);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.faq-toggle::before,
+.faq-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.faq-toggle::after { transform: rotate(90deg); }
+.faq-item summary:hover .faq-toggle { box-shadow: 3px 3px 0 var(--text); transform: translate(-1px, -1px); }
+.faq-item[open] .faq-toggle { transform: rotate(135deg); }
+
+.faq-a { max-width: 40em; padding: 0 52px 26px 0; color: var(--text-sub); line-height: 1.8; }
+.faq-a p + p, .faq-a ul + p, .faq-a p + ul { margin-top: 10px; }
+.faq-a ul { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
+.faq-a b { color: var(--text); }
+.faq-a a { color: var(--text); text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .faq-item[open] .faq-a { animation: faq-open 0.3s var(--ease); }
+}
+@keyframes faq-open { from { opacity: 0; transform: translateY(-6px); } }
+
+.faq-empty { margin-top: 40px; padding: 28px 0; border-top: 3px solid var(--rule); color: var(--text-sub); line-height: 1.75; }
+.faq-empty b { color: var(--text); }
+.faq-empty a { color: var(--text); }
+
+@media (max-width: 900px) {
+  .faq-page { grid-template-columns: minmax(0, 1fr); }
+  .faq-side { position: static; }
+  .faq-toc {
+    display: flex;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .faq-toc a { flex: none; gap: 8px; padding: 8px 14px; border: 1px solid var(--text); border-radius: var(--r-pill); }
+  .faq-ask { margin-top: 20px; }
+  .faq-main { margin-top: 36px; }
+  .faq-a { padding-right: 0; }
+}

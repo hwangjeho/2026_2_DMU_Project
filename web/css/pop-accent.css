@@ -6,7 +6,7 @@
 
    60%  --bg              종이 바탕
    30%  --text / --accent 먹색 글자 · 선 · 보조 버튼
-   10%  --pop             첫 화면 형광펜 · 주 버튼 2개 · 개수 표시 ·
+   10%  --pop             첫 화면 형광펜 · 주 버튼 2개 · 개수 표시 · 펼친 FAQ 질문 ·
                           새로 붙은 스티커 · 요리 카드 밑줄
    → 아래 목록 밖으로 --pop 을 늘리면 10%가 깨지니 주의.
    ===================================================================== */
@@ -145,3 +145,18 @@
   text-decoration-color: var(--pop);
   text-decoration-thickness: 3px;
 }
+
+
+/* =====================================================================
+   6) 자주 하는 질문: 펼친 질문에만 형광펜 + 열기 단추 채움
+   ===================================================================== */
+.faq-item[open] .faq-toggle { background: var(--pop); color: var(--on-pop); }
+.faq-item[open] .faq-q-text {
+  background: linear-gradient(var(--pop), var(--pop)) 0 94% / 100% 0.3em no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faq-item[open] .faq-q-text { animation: faq-mark 0.45s cubic-bezier(0.65, 0, 0.35, 1) both; }
+}
+@keyframes faq-mark { from { background-size: 0% 0.3em; } }

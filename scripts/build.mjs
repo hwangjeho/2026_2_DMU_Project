@@ -206,6 +206,7 @@ const footer = `
       <nav class="footer-col" aria-label="안내">
         <h2>안내</h2>
         <a href="/about">사이트 소개</a>
+        <a href="/faq">자주 하는 질문</a>
         <a href="/terms">이용약관</a>
         <a href="/privacy"><strong>개인정보처리방침</strong></a>
         <a href="/cookies">쿠키 정책</a>
@@ -790,6 +791,148 @@ function aboutPage() {
   });
 }
 
+/* ---------- 자주 하는 질문 ----------
+   답은 실제 동작과 맞춰 둘 것 (AI 횟수: api/chef.js LIMITS, 계정 저장: js/main.js syncFridge) */
+const FAQ = [
+  ['pick', '재료 고르기', [
+    ['pantry', '냉장고에 있는 재료를 전부 골라야 하나요?',
+      `<p>있는 것만 고르면 돼요. 소금, 설탕, 간장, 식용유, 후추는 집에 늘 있다고 보고 추천하니 따로 고르지 않아도 돼요. 많이 고를수록 만들 수 있는 요리가 늘어나요.</p>`],
+    ['almost', '"재료 1~2개만 더 있으면"은 무슨 뜻인가요?',
+      `<p>지금 고른 재료에 한두 가지만 더하면 만들 수 있는 요리예요. 레시피를 열어 <b>부족한 재료 담기</b>를 누르면 그 재료가 <b>내 부엌</b>의 장보기 목록에 모여요.</p>`],
+    ['missing-ing', '찾는 재료가 목록에 없어요.',
+      `<p>목록에는 자취방에서 자주 쓰는 재료 ${D.INGREDIENTS.length}가지가 있어요. 없는 재료는 <a href="/#ai-chef">AI 셰프</a> 검색창에 이름을 적고 Enter를 누르면 담기고, 그 재료로 AI가 새 레시피를 써 드려요.</p>`],
+    ['filters', '시간이 없거나 설거지가 귀찮을 때 고를 수 있나요?',
+      `<p>추천 결과 위의 필터를 눌러 보세요. <b>10분 컷</b>, <b>쉬움</b>, <b>설거지 적게</b>(도구 하나로 끝나는 요리), <b>불 없이</b>(전자레인지만 쓰는 요리), <b>500kcal 이하</b>를 골라 볼 수 있어요.</p>`],
+    ['random', '뭘 먹을지 도저히 못 고르겠어요.',
+      `<p>추천 결과 오른쪽 위의 <b>오늘 뭐 먹지?</b>를 누르면 지금 만들 수 있는 요리 중 하나를 골라 드려요.</p>`],
+  ]],
+  ['ai', 'AI 셰프', [
+    ['ai-limit', 'AI 셰프는 하루에 몇 번 쓸 수 있나요?',
+      `<p>로그인하지 않으면 하루 5번, 로그인하면 하루 100번까지 쓸 수 있어요. 오늘 남은 횟수는 <b>레시피 받기</b> 버튼 아래에 나와요.</p>`],
+    ['ai-trust', 'AI가 쓴 레시피를 그대로 따라 해도 되나요?',
+      `<p>AI가 만든 레시피라 틀린 내용이 있을 수 있어요. 특히 알레르기 재료와 고기, 해산물의 익힘 정도는 꼭 직접 확인해 주세요.</p>`],
+    ['ai-data', 'AI 셰프를 쓰면 제 정보도 함께 보내지나요?',
+      `<p>고른 재료 이름만 보내요. 이름, 이메일 같은 계정 정보는 보내지 않아요. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>에 있어요.</p>`],
+  ]],
+  ['recipe', '레시피와 계량', [
+    ['measure', '계량컵이나 저울이 없어요.',
+      `<p>모든 재료를 집에 있는 도구로 잴 수 있게 함께 적어 두었어요.</p>
+      <ul>
+        <li><b>밥숟가락 1</b>: 약 15ml</li>
+        <li><b>티스푼 1</b>: 약 5ml</li>
+        <li><b>종이컵 1컵</b>: 약 180ml</li>
+        <li><b>한 꼬집</b>: 약 0.5g</li>
+      </ul>`],
+    ['servings', '2인분으로 만들고 싶어요.',
+      `<p>레시피에서 인분을 바꾸면 재료 양과 조리 순서 속 계량이 함께 바뀌어요.</p>`],
+    ['cook-mode', '요리하면서 화면 보기가 불편해요.',
+      `<p>레시피의 <b>요리 모드</b>를 켜면 조리 순서를 한 단계씩 큰 글씨로 보여 줘요. "3분 볶는다" 같은 시간은 누르면 바로 타이머가 돼요.</p>`],
+    ['kcal', '칼로리는 정확한가요?',
+      `<p>재료의 평균 열량과 무게로 계산한 대략적인 값이에요. 식단 관리의 참고로만 써 주세요.</p>`],
+  ]],
+  ['account', '계정과 저장', [
+    ['login-needed', '로그인하지 않아도 쓸 수 있나요?',
+      `<p>재료 고르기, 레시피 보기, AI 셰프는 로그인 없이 쓸 수 있어요. 아래 기능은 로그인한 뒤에 쓸 수 있어요.</p>
+      <ul>
+        <li>즐겨찾기</li>
+        <li>레시피 올리기, 추천, 후기, 신고</li>
+        <li>AI가 짜 주는 <b>오늘의 세 끼</b> 식단</li>
+        <li>AI 셰프를 하루 100번까지 쓰기</li>
+      </ul>`],
+    ['sync', '휴대폰과 컴퓨터에서 같은 냉장고를 볼 수 있나요?',
+      `<p>로그인하면 고른 재료, 즐겨찾기, 요리 기록이 계정에 저장돼서 어느 기기에서든 같은 냉장고가 보여요. 테마와 장보기 목록은 그 기기에만 남아요.</p>`],
+    ['logout-empty', '로그아웃했더니 냉장고가 비었어요.',
+      `<p>다른 사람이 같은 기기를 쓸 때 내 재료가 보이지 않도록 로그아웃하면 화면에서 비워요. 재료는 계정에 그대로 있으니 다시 로그인하면 돌아와요.</p>`],
+    ['password', '비밀번호를 잊어버렸어요.',
+      `<p>로그인 창 아래의 <b>비밀번호 찾기</b>를 누르고 가입한 이메일을 적으면 재설정 메일이 가요. 메일의 링크를 눌러 새 비밀번호를 정해 주세요.</p>`],
+    ['leave', '탈퇴하면 제 기록은 어떻게 되나요?',
+      `<p>상단의 내 닉네임을 누르고 <b>회원 탈퇴</b>를 고르면 바로 탈퇴돼요. 회원 정보와 즐겨찾기, 요리 기록, 올린 레시피, 후기와 사진이 함께 지워지고 되돌릴 수 없어요.</p>`],
+  ]],
+  ['community', '모두의 레시피', [
+    ['post-recipe', '제 레시피를 올리고 싶어요.',
+      `<p>로그인한 뒤 <a href="/?view=community">모두의 레시피</a>에서 <b>레시피 만들기</b>를 눌러 주세요. 올린 레시피는 로그인하지 않은 사람도 볼 수 있어요.</p>`],
+    ['review', '따라 만든 요리에 후기를 남길 수 있나요?',
+      `<p>레시피 아래 <b>따라 만들어 봤어요</b>에서 별점과 사진을 함께 남길 수 있어요. 다른 사람이 남긴 별점의 평균도 거기서 볼 수 있어요.</p>`],
+    ['report', '불쾌한 글이나 사진을 봤어요.',
+      `<p>글이나 후기 옆의 <b>신고</b>를 눌러 주세요. 확인한 뒤 숨기거나 지워요. 어떤 글을 올리면 안 되는지는 <a href="/terms">이용약관</a>에 있어요.</p>`],
+  ]],
+  ['app', '앱처럼 쓰기', [
+    ['home-screen', '휴대폰 홈 화면에 앱처럼 둘 수 있나요?',
+      `<p>네, 설치 없이 홈 화면에 추가할 수 있어요.</p>
+      <ul>
+        <li><b>안드로이드 크롬</b>: 오른쪽 위 메뉴에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b></li>
+        <li><b>아이폰 사파리</b>: 아래 공유 버튼에서 <b>홈 화면에 추가</b></li>
+      </ul>
+      <p>홈 화면 아이콘을 길게 누르면 <b>내 부엌</b>과 <b>전체 레시피</b>로 바로 갈 수 있어요.</p>`],
+    ['offline', '인터넷이 끊겨도 볼 수 있나요?',
+      `<p>한 번 열어 본 페이지는 인터넷이 끊겨도 다시 열려요. AI 셰프, 로그인, 모두의 레시피는 인터넷이 있어야 해요.</p>`],
+    ['theme', '화면 색을 바꿀 수 있나요?',
+      `<p>상단 오른쪽 팔레트 버튼을 누르면 기본, 토마토, 블루베리, 흑임자 테마를 라이트와 다크로 골라 쓸 수 있어요. <b>시스템 설정</b>을 고르면 기기의 다크 모드를 따라가요.</p>`],
+    ['free', '정말 무료인가요?',
+      `<p>네, 모든 기능이 무료예요. 운영비는 사이트에 보이는 광고로 마련해요.</p>`],
+  ]],
+];
+
+function faqPage() {
+  const title = `자주 하는 질문 | ${SITE_NAME}`;
+  const description = `${SITE_NAME}를 쓰다가 궁금한 재료 고르기, AI 셰프, 계량, 계정 저장에 대한 답을 모았어요.`;
+  const all = FAQ.flatMap(([, , qs]) => qs);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: all.map(([, q, a]) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: stripTags(a).replace(/\s+/g, ' ').trim() },
+    })),
+  };
+  return `${head({ title, description, url: `${SITE}/faq`, ld })}
+<body>
+  ${topbar('')}
+  ${breadcrumb([['홈', '/'], ['자주 하는 질문']])}
+
+  <main class="wrap faq-page">
+    <div class="faq-side">
+      <h1 class="page-title">자주 하는 질문</h1>
+      <p class="faq-lead">써 보다가 막히는 부분을 모았어요. 찾는 답이 없으면 메일로 물어봐 주세요.</p>
+      <nav class="faq-toc" aria-label="질문 주제">
+        ${FAQ.map(([id, name, qs]) => `<a href="#${id}" data-topic="${id}">${name}<span class="faq-toc-n">${qs.length}</span></a>`).join('')}
+      </nav>
+      <a class="btn btn-ghost faq-ask" href="mailto:jeho0809@naver.com?subject=${encodeURIComponent('[냉장고 퍼먹기] 질문')}">${icon('envelope-simple')}메일로 물어보기</a>
+    </div>
+
+    <div class="faq-main">
+      <div class="search-wrap faq-search">
+        ${icon('magnifying-glass')}
+        <input id="faq-search" class="search" type="search" placeholder="궁금한 것을 적어 보세요 (예: 비밀번호)" autocomplete="off" aria-label="질문 찾기" aria-controls="faq-list" />
+      </div>
+      <p id="faq-status" class="visually-hidden" role="status"></p>
+
+      <div id="faq-list">
+        ${FAQ.map(([id, name, qs]) => `
+        <section class="faq-topic" id="${id}" aria-labelledby="${id}-title">
+          <h2 id="${id}-title">${name}</h2>
+          ${qs.map(([qid, q, a]) => `
+          <details class="faq-item" id="q-${qid}">
+            <summary><span class="faq-q"><span class="faq-q-text">${esc(q)}</span></span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-a">${a}</div>
+          </details>`).join('')}
+        </section>`).join('')}
+      </div>
+
+      <div id="faq-empty" class="faq-empty" hidden>
+        <p><b id="faq-empty-word"></b>에 맞는 질문이 없어요.</p>
+        <p>다른 낱말로 찾아보거나, <a href="mailto:jeho0809@naver.com?subject=${encodeURIComponent('[냉장고 퍼먹기] 질문')}">메일로 물어봐 주세요</a>.</p>
+      </div>
+    </div>
+  </main>
+  ${footer}
+  <script src="/js/faq.js"></script>
+</body>
+</html>
+`;
+}
+
 /* ---------- 파일 쓰기 ---------- */
 function write(rel, content) {
   const file = path.join(WEB, rel);
@@ -807,11 +950,12 @@ write('privacy.html', privacyPage());
 write('terms.html', termsPage());
 write('cookies.html', cookiesPage());
 write('about.html', aboutPage());
+write('faq.html', faqPage());
 const ingDir = path.join(WEB, 'ingredient');
 fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
 
-const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/about`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
+const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/about`, `${SITE}/faq`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
