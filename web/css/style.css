@@ -835,7 +835,7 @@ dialog::backdrop { background: rgb(17 20 18 / 0.5); }
 .ing--lack .ing-status { background: var(--warn-soft); color: var(--warn); }
 .ing--lack .ing-name { color: var(--text-sub); }
 .ing--req .ing-status { background: none; }
-.ing--basic .ing-status { background: var(--surface-2); color: var(--text-sub); font-size: 0.66rem; font-weight: 700; width: 34px; }
+.ing--basic .ing-status { background: var(--surface-2); color: var(--text-sub); font-size: 0.75rem; font-weight: 700; width: 38px; }
 .ing-name { min-width: 0; font-size: 0.95rem; }
 .ing-name small { font-size: 0.8rem; }
 .ing-amt { text-align: right; line-height: 1.3; }

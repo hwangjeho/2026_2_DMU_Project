@@ -140,12 +140,12 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" /></noscript>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" /></noscript>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=REFRIRECIPE&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" /></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=REFRIRECIPE&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=REFRIRECIPE&display=swap" /></noscript>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/editorial.css" />
   <link rel="stylesheet" href="/css/pop-accent.css" />
@@ -221,8 +221,8 @@ const footer = `
       <p class="footer-copy">© 2026 냉장고 퍼먹기. All rights reserved.</p>
     </div>
   </footer>
-  <script src="/js/config.js"></script>
-  <script src="/js/site-auth.js"></script>`;
+  <script defer src="/js/config.js"></script>
+  <script defer src="/js/site-auth.js"></script>`;
 
 // 전체 레시피 검색 · 필터용 정보 (js/recipes-filter.js)
 const filterData = (r) => {
@@ -432,9 +432,9 @@ function recipePage(r) {
   ${footer}
 
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="/js/data.js"></script>
-  <script src="/js/recipe-core.js"></script>
-  <script src="/js/recipe-page.js"></script>
+  <script defer src="/js/data.js"></script>
+  <script defer src="/js/recipe-core.js"></script>
+  <script defer src="/js/recipe-page.js"></script>
 </body>
 </html>
 `;
@@ -489,7 +489,7 @@ function indexPage() {
     </section>
   </main>
   ${footer}
-  <script src="/js/recipes-filter.js"></script>
+  <script defer src="/js/recipes-filter.js"></script>
 </body>
 </html>
 `;
@@ -927,7 +927,7 @@ function faqPage() {
     </div>
   </main>
   ${footer}
-  <script src="/js/faq.js"></script>
+  <script defer src="/js/faq.js"></script>
 </body>
 </html>
 `;

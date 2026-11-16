@@ -162,6 +162,15 @@ create table if not exists public.recipe_reviews (
 
 create index if not exists recipe_reviews_recipe_idx on public.recipe_reviews (recipe_id, created_at desc);
 
+-- 사진 경로는 반드시 `작성자id/파일.jpg|webp` (남의 사진 경로를 적어 관리자 삭제 때 지우게 하는 것을 막음)
+-- not valid: 이미 있는 행은 검사하지 않고, 새로 넣거나 고치는 행부터 검사
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'recipe_reviews_photo_path_own') then
+    alter table public.recipe_reviews add constraint recipe_reviews_photo_path_own
+      check (photo_path is null or photo_path ~ ('^' || user_id::text || '/[A-Za-z0-9_-]+\.(jpg|webp)$')) not valid;
+  end if;
+end $$;
+
 alter table public.recipe_reviews enable row level security;
 
 drop policy if exists "recipe_reviews: read all" on public.recipe_reviews;

@@ -76,6 +76,17 @@ async function authUser(id) {
   return res.json();
 }
 
+// 후기 사진은 `작성자id/파일.jpg`로만 올라감. 다른 경로는 남의 사진일 수 있으니 지우지 않음
+const PHOTO_FILE = /^[\w-]+\.(jpg|webp)$/;
+function ownPhotos(reviews) {
+  return reviews
+    .map((r) => {
+      const [owner, file, ...rest] = String(r.photo_path || '').split('/');
+      return owner && owner === r.user_id && PHOTO_FILE.test(file || '') && !rest.length ? r.photo_path : null;
+    })
+    .filter(Boolean);
+}
+
 async function deleteObjects(paths) {
   if (!paths.length) return;
   const del = await fetch(`${URL_}/storage/v1/object/${BUCKET}`, {
@@ -313,8 +324,8 @@ async function hideRecipe(me, { id, hidden }) {
 async function deleteRecipe(me, { id }) {
   const r = await targetRecipe(id);
   const key = encodeURIComponent(`u:${id}`);
-  const reviews = (await soft(rest(`recipe_reviews?select=photo_path&recipe_id=eq.${key}`))) || [];
-  await deleteObjects(reviews.map((rv) => rv.photo_path).filter(Boolean));
+  const reviews = (await soft(rest(`recipe_reviews?select=user_id,photo_path&recipe_id=eq.${key}`))) || [];
+  await deleteObjects(ownPhotos(reviews));
   await soft(rest(`recipe_reviews?recipe_id=eq.${key}`, { method: 'DELETE' }));
   await soft(rest(`recipe_likes?recipe_id=eq.${key}`, { method: 'DELETE' }));
   await rest(`user_recipes?id=eq.${id}`, { method: 'DELETE' });
@@ -347,9 +358,9 @@ async function listReviews({ q, page }) {
 
 async function deleteReview(me, { id }) {
   if (!UUID.test(String(id || ''))) throw fail(400, '후기를 찾을 수 없어요.');
-  const rows = await rest(`recipe_reviews?select=id,author_name,body,photo_path&id=eq.${id}`);
+  const rows = await rest(`recipe_reviews?select=id,user_id,author_name,body,photo_path&id=eq.${id}`);
   if (!rows.length) throw fail(404, '이미 지워진 후기예요.');
-  if (rows[0].photo_path) await deleteObjects([rows[0].photo_path]);
+  await deleteObjects(ownPhotos(rows));
   await rest(`recipe_reviews?id=eq.${id}`, { method: 'DELETE' });
   await writeLog(me.id, '후기 삭제', `${rows[0].author_name}: ${rows[0].body.slice(0, 40)}`);
   return { ok: true };
