@@ -565,7 +565,7 @@ function renderRecipe() {
   const lack = required.filter((l) => l.id && !ALWAYS[l.id] && !owns(r, l));
 
   $('#recipe-body').innerHTML = `
-    ${photoUrl(r) ? `<img class="r-photo" src="${photoUrl(r)}" alt="${esc(r.name)} 완성 사진" onerror="this.remove()" />` : ''}
+    ${photoUrl(r) ? `<figure class="r-figure"><img class="r-photo" src="${photoUrl(r)}" alt="${esc(r.name)} 사진" onerror="this.parentNode.remove()" />${photoCreditHTML(r)}</figure>` : ''}
     <header class="r-head">
       ${dishTile(r)}
       <div>

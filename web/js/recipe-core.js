@@ -36,6 +36,15 @@ function photoUrl(recipe) {
   return recipe.photo ? `/img/recipes/${recipe.photo}` : null;
 }
 
+// 사진 출처 (Wikimedia Commons 등 자유 이용 사진은 라이선스상 저작자 · 라이선스 표기가 필요)
+// recipe.photoCredit = { by: '저작자', license: 'CC BY-SA 4.0', url: '원본 페이지', licenseUrl: '라이선스 주소' }
+function photoCreditHTML(recipe) {
+  const c = recipe.photoCredit;
+  if (!c) return '';
+  const link = (href, text) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
+  return `<figcaption class="r-photo-credit">사진: ${link(c.url, c.by || '출처')} · ${link(c.licenseUrl, c.license)}, Wikimedia Commons · 참고용 사진이라 실제 레시피 결과와 다를 수 있어요</figcaption>`;
+}
+
 function dishTile(recipe, src = null) {
   const ch = Array.from(String(recipe.name || '').trim())[0] || '?';
   return `<span class="tile tile-mono" data-cuisine="${esc(recipe.cuisine || 'other')}" aria-hidden="true"><span class="tile-ch">${esc(ch)}</span>${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()" />` : ''}</span>`;

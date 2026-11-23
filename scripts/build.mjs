@@ -12,7 +12,7 @@ const read = (p) => fs.readFileSync(path.join(WEB, p), 'utf8');
 
 const D = new Function(`${read('js/data.js')}\n${read('js/recipe-core.js')}
 return { ALWAYS, CUISINES, RECIPES, ING, RECIPE, CUISINE, info, levelText, amount,
-  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, icon, dishIcon, dishTile, metaHTML,
+  kcalPerServing, kcalLevel, MEAL_KCAL, stepHTML, adaptRecipe, josa, INGREDIENTS, photoUrl, photoCreditHTML, icon, dishIcon, dishTile, metaHTML,
   metricAmount, ingAmtHTML, recipeMacros, macroShare, MACRO_TARGET };`)();
 
 const PRODUCTION_URL = 'https://www.refrirecipe.kr';
@@ -387,7 +387,7 @@ function recipePage(r) {
   ${breadcrumb([['홈', '/'], ['전체 레시피', '/recipes'], [r.name]])}
 
   <main class="wrap recipe-page" data-recipe="${r.id}">
-    ${photoOf(r) ? `<img class="r-photo" src="${photoOf(r)}" alt="${esc(r.name)} 완성 사진" />` : ''}
+    ${photoOf(r) ? `<figure class="r-figure"><img class="r-photo" src="${photoOf(r)}" alt="${esc(r.name)} 사진" />${D.photoCreditHTML(r)}</figure>` : ''}
     <header class="r-head">
       ${tileOf(r)}
       <div>
