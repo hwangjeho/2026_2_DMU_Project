@@ -112,8 +112,7 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   return `<!doctype html>
 <html lang="ko">
 <head>
-  <!-- Google Tag Manager -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K66P9QSG"></script>
+  <!-- Google Tag Manager: gtm.js는 방문 통계를 허용했을 때만 consent.js가 불러와요 -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
@@ -579,7 +578,7 @@ function ingredientPage(ing) {
 }
 
 /* ---------- 개인정보처리방침 ---------- */
-const PRIVACY_DATE = '2026년 11월 02일';
+const PRIVACY_DATE = '2026년 11월 23일';
 function privacyPage() {
   const title = `개인정보처리방침 | ${SITE_NAME}`;
   const description = `${SITE_NAME}가 어떤 정보를 왜 저장하고 언제 지우는지 안내해요.`;
@@ -601,7 +600,7 @@ function privacyPage() {
         <li><b>회원가입 · 로그인</b>: 이름, 닉네임, 아이디, 이메일 주소, 비밀번호, 필수 항목 동의 시각. 비밀번호는 암호화되어 로그인 서비스(Supabase)에 저장되며 운영자도 볼 수 없어요. 이름과 아이디는 본인만 볼 수 있어요.</li>
         <li><b>직접 남기는 정보</b>: 즐겨찾기(레시피, 인분, 그때 고른 재료), 직접 올린 레시피와 닉네임, 추천, 후기와 후기 사진.</li>
         <li><b>방문 통계</b>: 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics로 페이지 방문 수 같은 익명 통계를 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요. 바닥글의 <b>쿠키 설정</b>에서 언제든 바꿀 수 있어요.</li>
-        <li><b>Google 애널리틱스</b>: Google 애널리틱스로 방문 기록을 모읍니다.</li>
+        <li><b>Google 애널리틱스</b>: Google 애널리틱스로 방문 기록을 모읍니다. 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Google 태그 관리자(Google Tag Manager)를 통해 불러오며, 어떤 페이지를 언제 봤는지, 기기와 브라우저 종류, 대략적인 지역 같은 정보를 쿠키(_ga 등)로 모아요. 이름, 이메일 같은 계정 정보는 보내지 않아요. <b>필수만 허용</b>으로 바꾸면 더 이상 불러오지 않고 이 쿠키를 지워요.</li>
         <li><b>내 기기에 저장</b>: 고른 재료, 테마, 인분, 장보기 목록 등은 브라우저 저장소(localStorage)에만 남아요. 요리 기록은 로그인했을 때 계정에도 저장돼 다른 기기에서도 보여요. 자세한 목록은 <a href="/cookies">쿠키 정책</a>에 있어요.</li>
       </ul>`)}
     ${section('2. 광고', `
@@ -621,13 +620,14 @@ function privacyPage() {
     ${section('4. 다른 사람에게 보이는 정보', `
       <p>모두의 레시피와 후기에 적은 <b>닉네임, 레시피, 후기, 후기 사진</b>은 로그인하지 않은 사람을 포함해 누구나 볼 수 있어요. 이름, 아이디, 이메일 주소는 공개하지 않아요.</p>`)}
     ${section('5. 보관 기간과 삭제', `
-      <p>로그인한 뒤 상단의 내 닉네임 → <b>회원 탈퇴</b>에서 언제든 직접 탈퇴할 수 있어요. 탈퇴하면 회원 정보와 즐겨찾기, 요리 기록, 레시피, 추천, 후기, 후기 사진이 바로 함께 지워지고 되돌릴 수 없어요. 방문 통계는 익명이라 개인별로 지울 대상이 없어요.</p>`)}
+      <p>로그인한 뒤 상단의 내 닉네임 → <b>회원 탈퇴</b>에서 언제든 직접 탈퇴할 수 있어요. 탈퇴하면 회원 정보와 즐겨찾기, 요리 기록, 레시피, 추천, 후기, 후기 사진이 바로 함께 지워지고 되돌릴 수 없어요. Vercel 방문 통계는 익명이라 개인별로 지울 대상이 없어요. Google 애널리틱스 방문 기록은 Google에서 14개월이 지나면 자동으로 지워지고, <b>필수만 허용</b>으로 바꾸면 내 기기의 Google 애널리틱스 쿠키도 지워져요.</p>`)}
     ${section('6. 처리를 맡기는 곳', `
       <p>서비스 운영을 위해 아래 회사의 서비스를 써요. 데이터는 해외 서버에 저장될 수 있어요.</p>
       <ul>
         <li><b>Supabase</b>: 로그인, 데이터베이스, 후기 사진 저장</li>
         <li><b>Vercel</b>: 웹사이트 호스팅, 방문 통계</li>
         <li><b>Google AdSense</b>: 광고 게재. 위 <b>2. 광고</b>를 봐 주세요.</li>
+        <li><b>Google 애널리틱스 · Google Tag Manager</b>: 방문 통계 (모두 허용을 고른 경우에만). 자세한 내용은 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>에서 볼 수 있어요.</li>
         <li><b>외부 AI 서비스</b>: AI 셰프와 오늘의 세 끼. <b>고른 재료 이름과 요리 이름만</b> 보내고 이름, 이메일 같은 계정 정보는 보내지 않아요.</li>
       </ul>`)}
     ${section('7. 이용자의 권리', `
@@ -716,13 +716,13 @@ function termsPage() {
 }
 
 /* ---------- 쿠키 정책 ---------- */
-const COOKIES_DATE = '2026년 11월 02일';
+const COOKIES_DATE = '2026년 11월 23일';
 function cookiesPage() {
   return policyPage({
     slug: 'cookies',
     name: '쿠키 정책',
     description: `${SITE_NAME}가 브라우저에 무엇을 저장하고 왜 쓰는지 안내해요.`,
-    lead: `${SITE_NAME}는 서비스가 동작하는 데 필요한 값을 브라우저 저장소(localStorage)에 저장하고, 광고를 보여 주기 위해 Google AdSense의 쿠키를 사용해요.`,
+    lead: `${SITE_NAME}는 서비스가 동작하는 데 필요한 값을 브라우저 저장소(localStorage)에 저장하고, 광고를 보여 주기 위해 Google AdSense의 쿠키를, 방문 통계를 허용한 경우 Google 애널리틱스의 쿠키를 사용해요.`,
     date: COOKIES_DATE,
     sections: [
       ['1. 꼭 필요한 저장 (항상 사용)', `
@@ -735,7 +735,11 @@ function cookiesPage() {
         <li><b>동의 기록</b>: 이 안내에서 고른 값과 고른 시각</li>
       </ul>`],
       ['2. 방문 통계 (허용할 때만)', `
-      <p>화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics를 불러와요. 어떤 페이지가 많이 열리는지 같은 익명 통계만 모으고, 쿠키를 쓰지 않으며 개인을 알아보는 정보는 저장하지 않아요. <b>필수만 허용</b>을 고르면 불러오지 않아요.</p>`],
+      <p>화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 아래 두 가지를 불러와요. <b>필수만 허용</b>을 고르면 둘 다 불러오지 않아요.</p>
+      <ul>
+        <li><b>Vercel Web Analytics</b>: 어떤 페이지가 많이 열리는지 같은 익명 통계만 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요.</li>
+        <li><b>Google 애널리틱스</b> (Google Tag Manager로 불러옴): 방문한 페이지, 기기와 브라우저 종류 같은 방문 기록을 모으려고 <b>_ga, _ga_*</b> 쿠키를 최대 2년 동안 저장해요. <b>필수만 허용</b>으로 바꾸면 이 쿠키를 지워요.</li>
+      </ul>`],
       ['3. 광고 쿠키', `
       <p>사이트에 광고를 보여 주기 위해 Google AdSense를 불러와요. Google과 제3자 광고 업체는 쿠키를 사용해 이 사이트와 다른 사이트의 방문 기록을 바탕으로 광고를 게재할 수 있어요. <a href="https://myadcenter.google.com/" target="_blank" rel="noopener">Google 내 광고 센터</a>에서 맞춤 광고를 끌 수 있고, 자세한 내용은 <a href="/privacy">개인정보처리방침</a>의 <b>2. 광고</b>에 있어요.</p>`],
       ['4. 외부에서 불러오는 파일', `
