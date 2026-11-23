@@ -219,6 +219,7 @@ const footer = `
         <button type="button" class="footer-btn" data-action="cookie-settings">쿠키 설정</button>
         <a href="mailto:jeho0809@naver.com">문의하기</a>
         <a href="/rss.xml">RSS</a>
+        <a href="/family">FAMILY SITE</a>
       </nav>
     </div>
     <div class="wrap footer-bottom">
@@ -715,6 +716,27 @@ function termsPage() {
   });
 }
 
+/* ---------- 패밀리 사이트 ---------- */
+const FAMILY_SITES = [
+  { name: '원클릭에이아이 (ONECLICK AI)', desc: 'AI를 직접 만들고 학습해 볼 수 있는 AI 교육 서비스', url: 'https://oneclickai.co.kr' },
+  { name: '뉴트리비다 (nutrivida)', desc: '식약처 기준 영양제 정보를 정리하고, 복용 중인 약까지 고려해 맞춤 영양제를 추천하는 서비스', url: 'https://www.nutrivida.kr' },
+  { name: 'Study License', desc: 'IT 자격증 시험 일정과 접수 정보를 확인하고 모의고사로 실력을 점검하는 사이트', url: 'https://itcert-study.kr' },
+  { name: 'Z-DAY : 좀비 사태 생존 게임', desc: '좀비 사태 속에서 20일을 버티며 생존 경로를 고르는 선택형 생존 게임', url: 'https://zombisurvival.com' },
+];
+function familyPage() {
+  return policyPage({
+    slug: 'family',
+    name: 'FAMILY SITE',
+    description: `${SITE_NAME}와 함께하는 패밀리 사이트를 소개해요.`,
+    lead: `${SITE_NAME}와 함께하는 사이트들이에요. 이름을 누르면 새 창으로 열려요.`,
+    sections: FAMILY_SITES.map((s) => [
+      `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a>`,
+      `<p>${esc(s.desc)}</p>
+      <p><a href="${s.url}" target="_blank" rel="noopener">${s.url.replace(/^https?:\/\//, '')}</a></p>`,
+    ]),
+  });
+}
+
 /* ---------- 쿠키 정책 ---------- */
 const COOKIES_DATE = '2026년 11월 23일';
 function cookiesPage() {
@@ -963,11 +985,12 @@ write('terms.html', termsPage());
 write('cookies.html', cookiesPage());
 write('about.html', aboutPage());
 write('faq.html', faqPage());
+write('family.html', familyPage());
 const ingDir = path.join(WEB, 'ingredient');
 fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
 
-const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/about`, `${SITE}/faq`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
+const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/about`, `${SITE}/faq`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, `${SITE}/family`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
