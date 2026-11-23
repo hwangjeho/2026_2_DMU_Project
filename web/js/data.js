@@ -820,6 +820,7 @@ const RECIPES = [
   },
   {
     id: 'gyeran-jjim', name: '전자레인지 계란찜', emoji: '🥚', cuisine: 'korean', time: 5, level: 1, tools: ['micro'],
+    photo: 'gyeran-jjim.jpg', photoCredit: {by: "LWY",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean.cuisine-Gyeran.jjim-01.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['egg', 2, '개', 150],
       ['water', 0.5, '종이컵', 0],
@@ -837,6 +838,7 @@ const RECIPES = [
   },
   {
     id: 'beef-radish-soup', name: '소고기뭇국', emoji: '🥣', cuisine: 'korean', time: 30, level: 2, tools: ['pot'],
+    photo: 'beef-radish-soup.jpg', photoCredit: {by: "국립국어원",license: "CC BY-SA 2.0 kr",url: "https://commons.wikimedia.org/wiki/File:Soegogimuguk_(beef_radish_soup).jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/kr/deed.en"},
     items: [
       ['beef', 0.5, '줌', 110, false, '국거리'],
       ['radish', 1, '토막', 20, false, '손바닥만 한 크기'],
@@ -857,6 +859,7 @@ const RECIPES = [
   },
   {
     id: 'buchu-jeon', name: '부추전', emoji: '🥞', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
+    photo: 'buchu-jeon.jpg', photoCredit: {by: "akdrhWkd",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Buchujeon(garlic_chive_pancake).jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['chive', 1, '줌', 15],
       ['flour', 0.5, '종이컵', 175],
@@ -898,6 +901,7 @@ const RECIPES = [
   },
   {
     id: 'spinach-namul', name: '시금치나물', emoji: '🥬', cuisine: 'korean', time: 10, level: 1, tools: ['pot'],
+    photo: 'spinach-namul.jpg', photoCredit: {by: "Hyeon-Jeong Suk",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Sigeumchi-namul_2.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['spinach', 2, '줌', 20],
       ['garlic', 1, '쪽', 4],
@@ -916,6 +920,7 @@ const RECIPES = [
   /* ===================== 양식 ===================== */
   {
     id: 'aglio', name: '알리오올리오', emoji: '🍝', cuisine: 'western', time: 15, level: 2, tools: ['pot', 'pan'],
+    photo: 'aglio.jpg', photoCredit: {by: "matsuyuki",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Spaghetti_aglio_olio_e_peperoncino_by_matsuyuki_retouched.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['pasta', 1, '줌', 350, false, '500원 동전 굵기'],
       ['garlic', 5, '쪽', 20],
@@ -941,6 +946,7 @@ const RECIPES = [
   },
   {
     id: 'cream-pasta', name: '우유 크림파스타', emoji: '🍝', cuisine: 'western', time: 20, level: 2, tools: ['pot', 'pan'],
+    photo: 'cream-pasta.jpg', photoCredit: {by: "Vee Satayamas",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Cream_sauce_pasta.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['pasta', 1, '줌', 350, false, '500원 동전 굵기'],
       ['milk', 1, '종이컵', 115],
@@ -969,6 +975,7 @@ const RECIPES = [
   },
   {
     id: 'tomato-pasta', name: '토마토 파스타', emoji: '🍅', cuisine: 'western', time: 20, level: 1, tools: ['pot', 'pan'],
+    photo: 'tomato-pasta.jpg', photoCredit: {by: "10Rosso",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Spaghetti_al_pomodoro_3.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['pasta', 1, '줌', 350, false, '500원 동전 굵기'],
       ['tomatosauce', 0.5, '종이컵', 70],
@@ -995,6 +1002,7 @@ const RECIPES = [
   },
   {
     id: 'french-toast', name: '프렌치토스트', emoji: '🍞', cuisine: 'western', time: 10, level: 1, tools: ['pan'],
+    photo: 'french-toast.jpg', photoCredit: {by: "Ocdp",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:French_toast_001.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['bread', 2, '장', 200],
       ['egg', 1, '개', 75],
@@ -1012,6 +1020,7 @@ const RECIPES = [
   },
   {
     id: 'omelette', name: '치즈 오믈렛', emoji: '🍳', cuisine: 'western', time: 10, level: 2, tools: ['pan'],
+    photo: 'omelette.jpg', photoCredit: {by: "Andy Li",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Cheese_%26_Mushroom_Omelette_-_The_Bystander_Cafe_2023-08-07.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['egg', 3, '개', 225],
       ['butter', 1, '밥숟가락', 75],
@@ -1037,6 +1046,7 @@ const RECIPES = [
   },
   {
     id: 'bacon-potato', name: '베이컨 감자볶음', emoji: '🥔', cuisine: 'western', time: 20, level: 1, tools: ['micro', 'pan'],
+    photo: 'bacon-potato.jpg', photoCredit: {by: "Sumit Surai",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Potatoes_with_bacon_and_onion.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['potato', 1, '개', 110],
       ['bacon', 2, '줄', 80],
@@ -1059,6 +1069,7 @@ const RECIPES = [
   },
   {
     id: 'ham-cheese-toast', name: '햄치즈 토스트', emoji: '🥪', cuisine: 'western', time: 10, level: 1, tools: ['pan'],
+    photo: 'ham-cheese-toast.jpg', photoCredit: {by: "Andy Li",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Ham_%26_cheese_toasted_sandwich_-_Potatoast_2026-05-02.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['bread', 2, '장', 200],
       ['ham', 2, '장', 60],
@@ -1081,6 +1092,7 @@ const RECIPES = [
   },
   {
     id: 'tortilla-pizza', name: '또띠아 피자', emoji: '🍕', cuisine: 'western', time: 15, level: 1, tools: ['pan'],
+    photo: 'tortilla-pizza.jpg', photoCredit: {by: "jeffreyw",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Tortilla_pizza.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['tortilla', 1, '장', 150],
       ['tomatosauce', 0.25, '종이컵', 35],
@@ -1101,6 +1113,7 @@ const RECIPES = [
   },
   {
     id: 'potato-soup', name: '감자 수프', emoji: '🥣', cuisine: 'western', time: 25, level: 2, tools: ['pot'],
+    photo: 'potato-soup.jpg', photoCredit: {by: "jeffreyw",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Cream_of_potato_soup.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['potato', 1, '개', 110],
       ['onion', 0.5, '개', 20],
@@ -1129,6 +1142,7 @@ const RECIPES = [
   /* ===================== 중식 ===================== */
   {
     id: 'tomato-egg', name: '토마토달걀볶음', emoji: '🍅', cuisine: 'chinese', time: 10, level: 1, tools: ['pan'],
+    photo: 'tomato-egg.jpg', photoCredit: {by: "Huangdan2060",license: "CC BY 3.0",url: "https://commons.wikimedia.org/wiki/File:Hunan_cuisine,_stir-fried_tomato_with_eggs.jpg",licenseUrl: "https://creativecommons.org/licenses/by/3.0"},
     items: [
       ['tomato', 1, '개', 30],
       ['egg', 2, '개', 150],
@@ -1151,6 +1165,7 @@ const RECIPES = [
   },
   {
     id: 'egg-fried-rice', name: '중식 계란볶음밥', emoji: '🍚', cuisine: 'chinese', time: 10, level: 1, tools: ['pan'],
+    photo: 'egg-fried-rice.jpg', photoCredit: {by: "ProjectManhattan",license: "CC BY-SA 3.0",url: "https://commons.wikimedia.org/wiki/File:Fried_rice_with_egg.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0"},
     items: [
       ['rice', 1, '공기', 300],
       ['egg', 1, '개', 75],
@@ -1177,6 +1192,7 @@ const RECIPES = [
   },
   {
     id: 'mapo-tofu', name: '자취생 마파두부', emoji: '🌶️', cuisine: 'chinese', time: 20, level: 2, tools: ['pot', 'pan'],
+    photo: 'mapo-tofu.jpg', photoCredit: {by: "Sichuanfoodlover",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Authentic_Mapo_Tofu.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['tofu', 0.5, '모', 120],
       ['greenonion', 0.5, '대', 8],
@@ -1228,6 +1244,7 @@ const RECIPES = [
   },
   {
     id: 'jjamppong-ramen', name: '짬뽕라면', emoji: '🍜', cuisine: 'chinese', time: 15, level: 2, tools: ['pot'],
+    photo: 'jjamppong-ramen.jpg', photoCredit: {by: "Vee Satayamas",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Jjamppong_4.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['ramen', 1, '봉', 500],
       ['cabbage', 1, '줌', 10],
@@ -1296,6 +1313,7 @@ const RECIPES = [
   },
   {
     id: 'gun-mandu', name: '군만두', emoji: '🥟', cuisine: 'chinese', time: 10, level: 1, tools: ['pan'],
+    photo: 'gun-mandu.jpg', photoCredit: {by: "Brian Griffin",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Gun-mandu.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['dumpling', 6, '개', 300],
       ['oil', 1, '밥숟가락', 80],
@@ -1316,6 +1334,7 @@ const RECIPES = [
   /* ===================== 일식 ===================== */
   {
     id: 'oyakodon', name: '오야코동', emoji: '🍗', cuisine: 'japanese', time: 20, level: 2, tools: ['pan'],
+    photo: 'oyakodon.jpg', photoCredit: {by: "Ocdp",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Oyakodon_003.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['rice', 1, '공기', 300],
       ['chicken', 1, '줌', 150, false, '한입 크기'],
@@ -1816,6 +1835,7 @@ const RECIPES = [
   },
   {
     id: 'yuxiang-eggplant', name: '어향가지', emoji: '🍆', cuisine: 'chinese', time: 20, level: 2, tools: ['pan'],
+    photo: 'yuxiang-eggplant.jpg', photoCredit: {by: "Ewan-M of Flickr",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Yuxiangqiezi.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['eggplant', 1, '개', 30],
       ['doubanjiang', 0.5, '밥숟가락', 10],
@@ -1839,6 +1859,7 @@ const RECIPES = [
   },
   {
     id: 'jjajang-rice', name: '짜장덮밥', emoji: '🍛', cuisine: 'chinese', time: 25, level: 2, tools: ['pan'],
+    photo: 'jjajang-rice.jpg', photoCredit: {by: "경빈마마",license: "CC BY 4.0",url: "https://commons.wikimedia.org/wiki/File:Jajang-bap.jpg",licenseUrl: "https://creativecommons.org/licenses/by/4.0"},
     items: [
       ['rice', 1, '공기', 300],
       ['pork', 0.5, '줌', 110],
@@ -1881,6 +1902,7 @@ const RECIPES = [
   },
   {
     id: 'egg-chow-mein', name: '계란 볶음면', emoji: '🍜', cuisine: 'chinese', time: 15, level: 1, tools: ['pot', 'pan'],
+    photo: 'egg-chow-mein.jpg', photoCredit: {by: "Vishluck007",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Egg_Chowmin.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['ramen', 1, '봉', 450],
       ['egg', 1, '개', 74],
@@ -1902,6 +1924,7 @@ const RECIPES = [
   },
   {
     id: 'kkanpung-chicken', name: '자취생 깐풍 닭가슴살', emoji: '🌶️', cuisine: 'chinese', time: 25, level: 2, tools: ['pan'],
+    photo: 'kkanpung-chicken.jpg', photoCredit: {by: "egg (Hong, Yun Seon)",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean_cuisine-Kkanpunggi-01.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['chickenbreast', 1, '개', 130],
       ['starch', 2, '밥숟가락', 62],
@@ -1924,6 +1947,7 @@ const RECIPES = [
   },
   {
     id: 'teriyaki-chicken-don', name: '데리야끼 치킨덮밥', emoji: '🍱', cuisine: 'japanese', time: 20, level: 1, tools: ['pan'],
+    photo: 'teriyaki-chicken-don.jpg', photoCredit: {by: "RoyKabanlit",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Osaka_Teriyaki_Rice_Bowl.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['rice', 1, '공기', 300],
       ['chicken', 1, '줌', 150],
@@ -1945,6 +1969,7 @@ const RECIPES = [
   },
   {
     id: 'tofu-miso-soup', name: '두부 미소된장국', emoji: '🥣', cuisine: 'japanese', time: 10, level: 1, tools: ['pot'],
+    photo: 'tofu-miso-soup.jpg', photoCredit: {by: "Ocdp",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Miso_Soup_001.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['tofu', 0.25, '모', 60],
       ['doenjang', 1, '밥숟가락', 30],
@@ -1963,6 +1988,7 @@ const RECIPES = [
   },
   {
     id: 'bukkake-udon', name: '붓카케 우동', emoji: '🍜', cuisine: 'japanese', time: 10, level: 1, tools: ['pot'],
+    photo: 'bukkake-udon.jpg', photoCredit: {by: "ノボホショコロトソ",license: "CC BY 4.0",url: "https://commons.wikimedia.org/wiki/File:Niku_Bukkake_Udon_01.jpg",licenseUrl: "https://creativecommons.org/licenses/by/4.0"},
     items: [
       ['udon', 1, '봉', 260],
       ['soy', 2, '밥숟가락', 16],
@@ -2000,6 +2026,7 @@ const RECIPES = [
   },
   {
     id: 'shogayaki', name: '돼지고기 생강구이', emoji: '🥩', cuisine: 'japanese', time: 15, level: 1, tools: ['pan'],
+    photo: 'shogayaki.jpg', photoCredit: {by: "Ocdp",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Shogayaki_001.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['pork', 1, '줌', 220],
       ['onion', 0.5, '개', 20],
@@ -2022,6 +2049,7 @@ const RECIPES = [
   },
   {
     id: 'nori-ochazuke', name: '김 오차즈케', emoji: '🍵', cuisine: 'japanese', time: 5, level: 1, tools: ['pot'],
+    photo: 'nori-ochazuke.jpg', photoCredit: {by: "ととりん",license: "CC BY-SA 3.0",url: "https://commons.wikimedia.org/wiki/File:%E3%81%8A%E8%8C%B6%E6%BC%AC%E3%81%91%E3%81%8A%E6%96%B0%E9%A6%99%E4%BB%98%E3%81%8D01.jpg",licenseUrl: "http://creativecommons.org/licenses/by-sa/3.0/"},
     items: [
       ['rice', 1, '공기', 300],
       ['laver', 2, '장', 20],
@@ -2042,6 +2070,7 @@ const RECIPES = [
   /* ===================== 추가 레시피 ===================== */
   {
     id: 'miyeok-guk', name: '소고기 미역국', emoji: '🍲', cuisine: 'korean', time: 30, level: 2, tools: ['pot'],
+    photo: 'miyeok-guk.jpg', photoCredit: {by: "대경라이프",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:So-gogi-miyeok-guk.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['seaweed', 0.5, '줌', 5, false, '마른 미역'],
       ['beef', 0.5, '줌', 110, false, '국거리'],

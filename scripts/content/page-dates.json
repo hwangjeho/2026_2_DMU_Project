@@ -25,77 +25,77 @@
     "modified": "2026-11-23"
   },
   "/ingredient/bacon": {
-    "hash": "09a536b95d3b713f",
+    "hash": "2d5baf324ff87cb2",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/beef": {
-    "hash": "15965bced486f962",
+    "hash": "deb10316fab516ff",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/bread": {
-    "hash": "3c6b83add79988b3",
+    "hash": "edfe899ca1f3bf56",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/butter": {
-    "hash": "1b99eb34389a925a",
+    "hash": "50898231a1430690",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/cabbage": {
-    "hash": "277e19fb4bc1297b",
+    "hash": "7830e216fc8f989a",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/carrot": {
-    "hash": "d78c2807fb54bad0",
+    "hash": "25f4d914fd1eaf11",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/cheese": {
-    "hash": "43b516f008a23321",
+    "hash": "ab3937f98bddd23a",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/chicken": {
-    "hash": "65bd228d8d541618",
+    "hash": "c9206af75acbe584",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/chili": {
-    "hash": "f7ad46de1e5fa55a",
+    "hash": "e787b39b90a191c8",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/cucumber": {
-    "hash": "270b983feda738e6",
+    "hash": "0c01e9672db28478",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/doenjang": {
-    "hash": "eeebb8ec3b640a8d",
+    "hash": "dd5a95dd48193a06",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/egg": {
-    "hash": "5669245d836c5a30",
+    "hash": "895b3e36f769fbbb",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/flour": {
-    "hash": "9ba694943f92e4e8",
+    "hash": "6d352e9f102521cf",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/garlic": {
-    "hash": "ad28f84ff7430f88",
+    "hash": "748c4689f30fb4fe",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/gochugaru": {
-    "hash": "2473873d4c515cb8",
+    "hash": "a1ad4663a12abe23",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
@@ -105,12 +105,12 @@
     "modified": "2026-11-23"
   },
   "/ingredient/greenonion": {
-    "hash": "7305dcf220c19ee2",
+    "hash": "eb5b3843dedced59",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/ham": {
-    "hash": "7dfabf7fce7ca795",
+    "hash": "d4828ee3d377ee21",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
@@ -120,7 +120,7 @@
     "modified": "2026-11-23"
   },
   "/ingredient/laver": {
-    "hash": "388a629a26888d63",
+    "hash": "01fe468051607f4a",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
@@ -130,72 +130,72 @@
     "modified": "2026-11-23"
   },
   "/ingredient/milk": {
-    "hash": "dfd863fd79fec7fd",
+    "hash": "47e54b4f8c069ca5",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/mozz": {
-    "hash": "9b676ae4a09ccb20",
+    "hash": "f286b80337e346aa",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/mushroom": {
-    "hash": "171939e10c84719b",
+    "hash": "2d353a1e5169b3ee",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/onion": {
-    "hash": "3f551f7a17fc209c",
+    "hash": "35f0addfcc04599d",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/oyster": {
-    "hash": "787a9caa8e1fa04f",
+    "hash": "3c420df32de3bbb3",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/paprika": {
-    "hash": "018f24a76428176c",
+    "hash": "d4ecb1f96828c83d",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/pasta": {
-    "hash": "1cd2082a3752f5fd",
+    "hash": "d25818d0d039a0b3",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/pork": {
-    "hash": "6a961a5b81d6e27b",
+    "hash": "5870eaa8f0f371d3",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/potato": {
-    "hash": "8566f526a1a3ef45",
+    "hash": "eebf08e5469cbdca",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/ramen": {
-    "hash": "ec994c3c4e0db3da",
+    "hash": "2f6fbaf719cf4882",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/rice": {
-    "hash": "cbb39d9639fb4b5a",
+    "hash": "72a92988f5e49e0d",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/sausage": {
-    "hash": "b8d3152faca0194b",
+    "hash": "c3e50bb750736c52",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/sesameoil": {
-    "hash": "a6b4ca6ff40d2397",
+    "hash": "cbc16305fb65e155",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/shrimp": {
-    "hash": "74b8eba3dd7481f5",
+    "hash": "0694144434a0d257",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
@@ -205,27 +205,27 @@
     "modified": "2026-11-23"
   },
   "/ingredient/spinach": {
-    "hash": "590a0f5bf15b7b3c",
+    "hash": "8ecc84b5b5c656b2",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/squid": {
-    "hash": "dc7871b41590f7ed",
+    "hash": "2fe19bb144ed03c0",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/starch": {
-    "hash": "197737adfc788168",
+    "hash": "3c54edb70f142e98",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/tofu": {
-    "hash": "f0a3e89d0586bc7b",
+    "hash": "dbefda7154df2642",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/tomato": {
-    "hash": "4f2d4f77a5a32e04",
+    "hash": "f23549b342af9ceb",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
@@ -235,17 +235,17 @@
     "modified": "2026-11-23"
   },
   "/ingredient/tuna": {
-    "hash": "1c2edd8fe99c620c",
+    "hash": "06ca175712a93be4",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/vinegar": {
-    "hash": "222c5a15830456fc",
+    "hash": "91f0afc7301c4a44",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
   "/ingredient/zucchini": {
-    "hash": "fac52ad873f04058",
+    "hash": "1171ef1e5a5d2286",
     "published": "2026-10-26",
     "modified": "2026-11-23"
   },
@@ -255,47 +255,47 @@
     "modified": "2026-11-23"
   },
   "/recipe/aglio": {
-    "hash": "41e32e2011673ff7",
+    "hash": "85d6f149cca9bb60",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/bacon-potato": {
-    "hash": "50499aa1207491bb",
+    "hash": "44d7e735ca88ffdd",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/banana-oatmeal": {
-    "hash": "3901f9872c25c71b",
+    "hash": "d4adf9ff07d642b0",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/beansprout-soup": {
-    "hash": "1fc97b8a96762ab4",
+    "hash": "a876768127e74f12",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/beef-broccoli": {
-    "hash": "87e0fd0c88aa1582",
+    "hash": "cfd5a8768450c026",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
   "/recipe/beef-radish-soup": {
-    "hash": "2c2b20144f41955d",
+    "hash": "23e6752d181c7d50",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/bibim-noodle": {
-    "hash": "933433a3ad4afef8",
+    "hash": "44d4d26e93b87f27",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/bokchoy-oyster": {
-    "hash": "0a32aee0930ce10e",
+    "hash": "9931d37f110016f0",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/buchu-jeon": {
-    "hash": "d040b01e2f87d16d",
+    "hash": "1e7da06273be6a39",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
@@ -305,47 +305,47 @@
     "modified": "2026-11-23"
   },
   "/recipe/bukkake-udon": {
-    "hash": "9036a7309ba4e590",
+    "hash": "bd275dc4108c11b7",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/chicken-steak": {
-    "hash": "aa3fe75d50eb6fb1",
+    "hash": "20c4cead31d36237",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/chicken-wrap": {
-    "hash": "310bdc90dc708e9d",
+    "hash": "a109cde663ac69a0",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
   "/recipe/chive-egg": {
-    "hash": "68d4db4a5eeed30b",
+    "hash": "44ea5c72ec2b3d9b",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/corn-cheese": {
-    "hash": "a4a9d4c3e161a1d2",
+    "hash": "55bec7f377fee64a",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
   "/recipe/corn-egg-soup": {
-    "hash": "564efa06d884a799",
+    "hash": "4a8f9d9eccd4704b",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
   "/recipe/cream-pasta": {
-    "hash": "8c557890c6a39bf2",
+    "hash": "70f6a3e582012cd6",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/cream-risotto": {
-    "hash": "98ac261b88fe2d7c",
+    "hash": "2fbe16ff64a849c3",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/curry-rice": {
-    "hash": "08c556ed1731dc5c",
+    "hash": "1ba4a701aa557179",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
@@ -355,17 +355,17 @@
     "modified": "2026-11-23"
   },
   "/recipe/dakgalbi": {
-    "hash": "af10ea93b9a784d7",
+    "hash": "9de8f4392739b6a5",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/doenjang-stew": {
-    "hash": "8f376f88ba906c64",
+    "hash": "4f18c886f4182a8d",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/dubu-jorim": {
-    "hash": "ca12ec46c177c0fe",
+    "hash": "b67480431f776e2b",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
@@ -375,32 +375,32 @@
     "modified": "2026-11-23"
   },
   "/recipe/dumpling-soup": {
-    "hash": "1317d484382c9225",
+    "hash": "d496b426d20d0671",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/egg-chow-mein": {
-    "hash": "5149e52d05e19338",
+    "hash": "bc41adf06444d97b",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/egg-fried-rice": {
-    "hash": "c06ef0462cdd147d",
+    "hash": "f2a1420b61dad1f5",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/egg-rice": {
-    "hash": "74c223fb546c6db2",
+    "hash": "c833ce5b09787494",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/egg-sandwich": {
-    "hash": "b76196f129692a93",
+    "hash": "2827b0731f5c4bd7",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/egg-soup": {
-    "hash": "a00e72d2c3351d64",
+    "hash": "85e46d3e2a870e3e",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
@@ -410,62 +410,62 @@
     "modified": "2026-11-23"
   },
   "/recipe/french-toast": {
-    "hash": "9da25cae419f8311",
+    "hash": "a541fd1315345c4a",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/gaji-bokkeum": {
-    "hash": "a96ef5b5e18b45bc",
+    "hash": "456526d35e8d549d",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/gamja-jorim": {
-    "hash": "a5cb2ab4d962cd0e",
+    "hash": "5497a35724b99b53",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/garlic-shrimp": {
-    "hash": "9bac62df71d7643b",
+    "hash": "88d9c321812edb85",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/gimbap": {
-    "hash": "af159a1dbb51633a",
+    "hash": "4a247891b839f881",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/gochu-japchae": {
-    "hash": "c90c4491e77442ba",
+    "hash": "cb185cb73402adb1",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/gun-mandu": {
-    "hash": "a2b4a3d30f5f6dda",
+    "hash": "d230019f312aa0d4",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/gyeran-jjim": {
-    "hash": "17fc52048e4ef89d",
+    "hash": "1030f19e4896c42c",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/gyeran-mari": {
-    "hash": "18f947c591d0ed10",
+    "hash": "d2bf3f58f5c633e1",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/gyudon": {
-    "hash": "e4a8f4befe536b13",
+    "hash": "93afbc37d14f201f",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/ham-cheese-toast": {
-    "hash": "6529d65068bd99b6",
+    "hash": "a7bbf3f8db466482",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/hash-brown": {
-    "hash": "fae32741b866b023",
+    "hash": "006a6b531635010e",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
@@ -475,27 +475,27 @@
     "modified": "2026-11-23"
   },
   "/recipe/inari": {
-    "hash": "1f2b68764781e438",
+    "hash": "c57ba7b93602d62f",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/japchae": {
-    "hash": "283d9c28275c504d",
+    "hash": "c3464151f9a04c8f",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/jeyuk": {
-    "hash": "107b8949b7e97fc1",
+    "hash": "09bb82cb42bfc84b",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/jjajang-rice": {
-    "hash": "0e0db7127829768f",
+    "hash": "5bbc261a4f7600c5",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/jjamppong-ramen": {
-    "hash": "eb8374738663cdd8",
+    "hash": "07f18f8ace1a112d",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
@@ -505,7 +505,7 @@
     "modified": "2026-11-23"
   },
   "/recipe/kimchi-jeon": {
-    "hash": "0d54f4d55f2e7c2b",
+    "hash": "b438e7381ad9c0b7",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
@@ -515,17 +515,17 @@
     "modified": "2026-11-23"
   },
   "/recipe/kkanpung-chicken": {
-    "hash": "14977070878dbd6f",
+    "hash": "9011717f7a00204e",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/kongnamul-bibimbap": {
-    "hash": "4866a7c847959454",
+    "hash": "c4ee35bee3a6a441",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/mapo-tofu": {
-    "hash": "31668d51a9624051",
+    "hash": "752e4c30b7109725",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
@@ -535,22 +535,22 @@
     "modified": "2026-11-23"
   },
   "/recipe/miyeok-guk": {
-    "hash": "9c61879c30bcdf07",
+    "hash": "61e2581db7900b28",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
   "/recipe/natto-rice": {
-    "hash": "59207f5ad6e5e7d4",
+    "hash": "80d898c8e6c43250",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/nikujaga": {
-    "hash": "095a6e3634e3136b",
+    "hash": "2f094ad417a27943",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/nori-ochazuke": {
-    "hash": "ca55a69cf09492b1",
+    "hash": "44d25a31c7651109",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
@@ -560,27 +560,27 @@
     "modified": "2026-11-23"
   },
   "/recipe/ojingeo-bokkeum": {
-    "hash": "5c705752a6ccd67f",
+    "hash": "9a9ac50517595b52",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/okonomiyaki": {
-    "hash": "d9357f387b575bcc",
+    "hash": "59f5cd9b42021d67",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/omelette": {
-    "hash": "7f2431e18a6b68bf",
+    "hash": "0b4104c483b5ff1e",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/oyakodon": {
-    "hash": "80764d9eb1172eae",
+    "hash": "5e1db7d953636741",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/pai-huanggua": {
-    "hash": "c01ba007711b2f37",
+    "hash": "c6589a126cd3dbac",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
@@ -590,22 +590,22 @@
     "modified": "2026-11-23"
   },
   "/recipe/potato-gratin": {
-    "hash": "5bf27949b1ba301e",
+    "hash": "216652e96c594d6d",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/potato-soup": {
-    "hash": "f699bac2d52a22fa",
+    "hash": "e099e31e28eb89cf",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
   "/recipe/pumpkin-soup": {
-    "hash": "8cc88a14d37b0f74",
+    "hash": "a980007137b3032a",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
   "/recipe/ramen-yakisoba": {
-    "hash": "871786bc7b2812a1",
+    "hash": "91e76ab9d13a53fc",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
@@ -630,7 +630,7 @@
     "modified": "2026-11-23"
   },
   "/recipe/shogayaki": {
-    "hash": "10f07a67600232a8",
+    "hash": "a2414040ddc7c1cf",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
@@ -645,12 +645,12 @@
     "modified": "2026-11-23"
   },
   "/recipe/spam-mayo": {
-    "hash": "1d84cb5c46548459",
+    "hash": "8c76e7b7d3ef2986",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/spinach-namul": {
-    "hash": "1fc33b716f403414",
+    "hash": "8c28287ca652805d",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
@@ -660,32 +660,32 @@
     "modified": "2026-11-23"
   },
   "/recipe/tamagoyaki": {
-    "hash": "28b4dd77471f79b3",
+    "hash": "834616e6597e7aff",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/teriyaki-chicken-don": {
-    "hash": "0d25e4dc85d6cc1b",
+    "hash": "b1c0b6b95c6bc6eb",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/tofu-miso-soup": {
-    "hash": "f2fc70ade5e23f0a",
+    "hash": "2266367974bd113d",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipe/tomato-egg": {
-    "hash": "32acbac2d442eecb",
+    "hash": "87d299d9d56ad75b",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/tomato-pasta": {
-    "hash": "676724afbc4d017a",
+    "hash": "6588d2c0743cf8bc",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/tortilla-pizza": {
-    "hash": "4a370b81d6b44be3",
+    "hash": "da55ce2eb75b56b7",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
@@ -700,22 +700,22 @@
     "modified": "2026-11-23"
   },
   "/recipe/tuna-onigiri": {
-    "hash": "c67fa082a7817d1c",
+    "hash": "83e8df2dc59cb41a",
     "published": "2026-11-23",
     "modified": "2026-11-23"
   },
   "/recipe/yaki-udon": {
-    "hash": "6262f2b924384b6d",
+    "hash": "7f29d2e692f47917",
     "published": "2026-10-04",
     "modified": "2026-11-23"
   },
   "/recipe/yuxiang-eggplant": {
-    "hash": "8e43589109463cfd",
+    "hash": "6073db84fead99cd",
     "published": "2026-11-06",
     "modified": "2026-11-23"
   },
   "/recipes": {
-    "hash": "bd92d794cc43a52d",
+    "hash": "da1e87583633cc04",
     "published": "2026-10-05",
     "modified": "2026-11-23"
   },
