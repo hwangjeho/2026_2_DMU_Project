@@ -92,9 +92,14 @@ const stepName = (text, i) => {
 
 const mainIngredients =(r) => r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id]).map((l) => D.info(l.id).name);
 
+// 검색 결과 설명문: "○○ 칼로리", "○○ 1인분" 검색에 바로 답하고, 이야기 본문의 핵심 요령 한 문장을 붙임
+const firstSentence = (p = '') => (p.match(/^.+?[.!?](?=\s|$)/) || [p])[0];
 function describe(r) {
-  return `주재료 ${mainIngredients(r).join(', ')}. ${r.time}분이면 만드는 ${D.levelText(r.level)} 난이도의 ${D.CUISINE[r.cuisine].name}, 1인분 약 ${D.kcalPerServing(r)}kcal. `
-    + '종이컵과 밥숟가락으로 쉽게 계량하는 자취생 냉장고 파먹기 레시피예요.';
+  const m = D.recipeMacros(r);
+  const tip = firstSentence(STORIES[r.id]?.[1]);
+  const base = `${r.name} 1인분 칼로리는 약 ${m.kcal}kcal(탄수화물 ${m.c}g · 단백질 ${m.p}g · 지방 ${m.f}g)예요. `
+    + `${withJosa(r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id]).map((l) => shortName(D.info(l.id))).join(', '), '으로/로')} ${r.time}분이면 만들어요.`;
+  return tip && base.length + tip.length < 170 ? `${base} ${tip}` : `${base} 종이컵과 밥숟가락으로 쉽게 계량하는 자취 레시피예요.`;
 }
 
 function related(r) {
@@ -295,7 +300,8 @@ function nutritionHTML(r) {
   if (!notes.length) notes.push('탄수화물, 단백질, 지방이 권장 비율에 가깝게 들어 있어요.');
   const side = !r.lines.some((l) => STAPLES.has(l.id));
   return `
-        <h2 class="r-section-title">영양 정보 <small>1인분</small></h2>
+        <h2 class="r-section-title">칼로리 · 영양 정보 <small>1인분</small></h2>
+        <p class="r-text"><b>${esc(r.name)} 1인분 칼로리는 약 ${m.kcal.toLocaleString()}kcal</b>예요. 탄수화물 ${m.c}g, 단백질 ${m.p}g, 지방 ${m.f}g이 들어 있어요.</p>
         <dl class="nutri-grid">
           <div><dt>열량</dt><dd>${m.kcal.toLocaleString()}<small>kcal</small></dd></div>
           <div><dt>탄수화물</dt><dd>${m.c}<small>g · ${sh.c}%</small></dd></div>
@@ -326,7 +332,7 @@ function recipePage(r) {
   const kcal = D.kcalPerServing(r);
   const lvl = D.kcalLevel(kcal);
   const cuisine = D.CUISINE[r.cuisine].name;
-  const title = `${r.name} 레시피 (1인분 ${kcal}kcal) | 자취생 냉장고 파먹기`;
+  const title = `${r.name} 1인분 레시피 · 칼로리 ${kcal}kcal, ${r.time}분 | ${SITE_NAME}`;
   const description = describe(r);
   const rel = related(r);
 
@@ -479,7 +485,7 @@ function recipePage(r) {
 
 /* ---------- 전체 레시피 목록 ---------- */
 function indexPage() {
-  const title = `전체 레시피 ${D.RECIPES.length}가지 | 자취생 냉장고 파먹기`;
+  const title = `전체 레시피 ${D.RECIPES.length}가지 | ${SITE_NAME}`;
   const description = `한식, 양식, 중식, 일식 자취 요리 ${D.RECIPES.length}가지. 냉장고 속 재료로 만드는 간단 레시피를 종이컵과 밥숟가락 계량, 칼로리까지 정리했어요.`;
   const ld = {
     '@context': 'https://schema.org',
@@ -554,9 +560,9 @@ function ingredientPage(ing) {
   }));
   const pals = [...together].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => D.ING[id]);
 
-  const title = `${name} 요리 레시피 ${all.length}가지 | ${withJosa(name, '으로/로')} 만드는 자취 요리`;
-  const description = `${withJosa(name, '이/가')} 냉장고에 있다면? ${withJosa(name, '으로/로')} 만들 수 있는 집밥 · 자취 요리 ${all.length}가지. `
-    + `${all.slice(0, 5).map((r) => r.name).join(', ')} 등을 종이컵 · 밥숟가락 계량과 칼로리까지 정리했어요.`;
+  const title = `${name} 요리 ${all.length}가지 · ${withJosa(name, '으로/로')} 할 수 있는 자취 레시피 | ${SITE_NAME}`;
+  const description = `${withJosa(name, '으로/로')} 할 수 있는 요리 ${all.length}가지: ${all.slice(0, 4).map((r) => `${r.name}(${D.kcalPerServing(r)}kcal)`).join(', ')} 등. `
+    + `${ING_GUIDES[ing.id] ? `${name} 고르는 법, 손질법, 보관법과 ` : ''}1인분 칼로리까지 정리했어요.`;
   const ld = [
     {
       '@context': 'https://schema.org',
