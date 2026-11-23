@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { STORIES } from './content/stories.mjs';
 import { ING_NOTES } from './ing-notes.mjs';
+import { ING_GUIDES } from './content/ing-guides.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.join(ROOT, 'web');
@@ -42,6 +44,33 @@ async function loadRatings() {
   }
 }
 const RATINGS = await loadRatings();
+
+/* ---------- 페이지별 게시일 · 수정일 ----------
+ * scripts/content/page-dates.json 에 페이지마다 내용 해시와 날짜를 남겨 두고,
+ * 내용이 실제로 바뀐 페이지만 수정일을 오늘로 올려요 (sitemap lastmod, 레시피 datePublished · dateModified).
+ * 별점과 사이트 주소(localhost / 실제 도메인)는 해시에서 빼서, 빌드 환경이 달라도 내용이 같으면 날짜가 그대로예요.
+ * 내용을 바꾸고 npm run build 를 돌리면 이 파일이 갱신되니 함께 커밋해 주세요. */
+const DATES_FILE = path.join(ROOT, 'scripts/content/page-dates.json');
+const PAGE_DATES = fs.existsSync(DATES_FILE) ? JSON.parse(fs.readFileSync(DATES_FILE, 'utf8')) : {};
+const seenPages = new Set();
+const PUBLISHED = '%%DATE_PUBLISHED%%';
+const MODIFIED = '%%DATE_MODIFIED%%';
+function contentHash(html) {
+  const stable = html
+    .split(SITE).join('')
+    .split(PRODUCTION_URL).join('')
+    .replace(/<p class="r-rating">[\s\S]*?<\/p>/g, '')
+    .replace(/"aggregateRating":\{[^}]*\},?/g, '');
+  return crypto.createHash('sha256').update(stable).digest('hex').slice(0, 16);
+}
+function pageDates(urlPath, html) {
+  seenPages.add(urlPath);
+  const hash = contentHash(html);
+  const prev = PAGE_DATES[urlPath];
+  if (!prev) PAGE_DATES[urlPath] = { hash, published: TODAY, modified: TODAY };
+  else if (prev.hash !== hash) PAGE_DATES[urlPath] = { ...prev, hash, modified: TODAY };
+  return PAGE_DATES[urlPath];
+}
 
 /* ---------- 도구 ---------- */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -327,7 +356,8 @@ function recipePage(r) {
     image: [photoOf(r) ? `${SITE}${photoOf(r)}` : OG_IMAGE],
     url: recipeUrl(r),
     author: { '@type': 'Organization', name: SITE_NAME, url: SITE },
-    datePublished: TODAY,
+    datePublished: PUBLISHED,
+    dateModified: MODIFIED,
     recipeCuisine: cuisine,
     recipeCategory: '자취 요리',
     keywords: [r.name, `${r.name} 레시피`, ...variants.map((v) => v.name), '자취 요리', '집밥', '냉장고 파먹기', ...mainIngredients(r)].join(', '),
@@ -566,6 +596,13 @@ function ingredientPage(ing) {
       const n = optName(r);
       return n === r.name ? {} : { name: n, note: `${r.name}에 ${withJosa(name, '을/를')} 더한 버전` };
     })}
+    ${ING_GUIDES[ing.id] ? `
+    <section class="index-group ing-guide" aria-labelledby="g-guide">
+      <h2 id="g-guide">${name} 고르기 · 손질 · 보관</h2>
+      ${[['pick', '고르는 법'], ['prep', '손질법'], ['keep', '보관법'], ['use', '남았을 때 활용']].map(([k, h]) => `
+      <h3>${h}</h3>
+      <p>${esc(ING_GUIDES[ing.id][k])}</p>`).join('')}
+    </section>` : ''}
     ${pals.length ? `
     <section class="index-group" aria-labelledby="g-pals">
       <h2 id="g-pals">${withJosa(name, '과/와')} 함께 자주 쓰는 재료</h2>
@@ -970,6 +1007,10 @@ function faqPage() {
 /* ---------- 파일 쓰기 ---------- */
 function write(rel, content) {
   const file = path.join(WEB, rel);
+  if (rel.endsWith('.html')) {
+    const d = pageDates(`/${rel.replace(/\.html$/, '')}`, content);
+    content = content.split(PUBLISHED).join(d.published).split(MODIFIED).join(d.modified);
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
 }
@@ -991,9 +1032,14 @@ fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
 
 const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/about`, `${SITE}/faq`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, `${SITE}/family`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
+pageDates('/', read('index.html'));
+for (const k of Object.keys(PAGE_DATES)) if (!seenPages.has(k)) delete PAGE_DATES[k];
+const datesJson = `${JSON.stringify(Object.fromEntries(Object.keys(PAGE_DATES).sort().map((k) => [k, PAGE_DATES[k]])), null, 2)}\n`;
+if (!fs.existsSync(DATES_FILE) || fs.readFileSync(DATES_FILE, 'utf8') !== datesJson) fs.writeFileSync(DATES_FILE, datesJson);
+const lastmodOf = (u) => PAGE_DATES[u.slice(SITE.length) || '/']?.modified || TODAY;
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
+${urls.map((u) => `  <url><loc>${u}</loc><lastmod>${lastmodOf(u)}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 const cdata = (s) => `<![CDATA[${String(s).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;

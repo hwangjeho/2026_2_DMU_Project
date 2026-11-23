@@ -1063,6 +1063,9 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 /* ================= 재료별 페이지 · 레시피 페이지 보강 ================= */
 .ing-cta { margin-top: 20px; }
 .ing-page .note { margin-top: 10px; }
+.ing-guide { max-width: 65ch; }
+.ing-guide h3 { margin: 18px 0 6px; font-size: 1rem; font-weight: 700; }
+.ing-guide p { margin: 0; color: var(--text-sub); line-height: 1.75; }
 .ing-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .ing-links .chip { text-decoration: none; }
 .ing-name a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
