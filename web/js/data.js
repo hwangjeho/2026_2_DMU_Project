@@ -266,6 +266,7 @@ const RECIPES = [
   /* ===================== 한식 ===================== */
   {
     id: 'kimchi-fried-rice', name: '김치볶음밥', emoji: '🍛', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
+    photo: 'kimchi-fried-rice.jpg', photoCredit: {by: "Sharon Ang",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Kimchi_fried_rice.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['rice', 1, '공기', 300],
       ['kimchi', 0.5, '종이컵', 15],
@@ -292,6 +293,7 @@ const RECIPES = [
   },
   {
     id: 'kimchi-stew', name: '두부 김치찌개', emoji: '🍲', cuisine: 'korean', time: 25, level: 2, tools: ['pot'],
+    photo: 'kimchi-stew.jpg', photoCredit: {by: "Teemeah",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Kimchi_jjigae_with_tofu.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['kimchi', 1, '종이컵', 30],
       ['tofu', 0.5, '모', 120],
@@ -317,6 +319,7 @@ const RECIPES = [
   },
   {
     id: 'pork-kimchi-stew', name: '돼지고기 김치찌개', emoji: '🍲', cuisine: 'korean', time: 30, level: 2, tools: ['pot'],
+    photo: 'pork-kimchi-stew.jpg', photoCredit: {by: "travel oriented",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Gimchi-jjigae_1.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['pork', 1, '줌', 220, false, '앞다리살, 목살'],
       ['kimchi', 1, '종이컵', 30],
@@ -344,6 +347,7 @@ const RECIPES = [
   },
   {
     id: 'dubu-kimchi', name: '두부김치', emoji: '🍽️', cuisine: 'korean', time: 15, level: 1, tools: ['pot', 'pan'],
+    photo: 'dubu-kimchi.jpg', photoCredit: {by: "Chloe Lim",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Dubu-kimchi.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['tofu', 0.5, '모', 120],
       ['kimchi', 1, '종이컵', 30],
@@ -367,6 +371,7 @@ const RECIPES = [
   },
   {
     id: 'doenjang-stew', name: '된장찌개', emoji: '🍲', cuisine: 'korean', time: 20, level: 2, tools: ['pot'],
+    photo: 'doenjang-stew.jpg', photoCredit: {by: "jyleen21",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Doenjang-jjigae.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['doenjang', 1.5, '밥숟가락', 45],
       ['tofu', 0.5, '모', 120],
@@ -393,6 +398,7 @@ const RECIPES = [
   },
   {
     id: 'jeyuk', name: '제육볶음', emoji: '🥩', cuisine: 'korean', time: 25, level: 2, tools: ['pan'],
+    photo: 'jeyuk.jpg', photoCredit: {by: "Charles Haynes",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Jeyuk-bokkeum_1.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['pork', 1.5, '줌', 330, false, '손바닥 크기'],
       ['onion', 0.5, '개', 20],
@@ -421,6 +427,7 @@ const RECIPES = [
   },
   {
     id: 'tteokbokki', name: '떡볶이', emoji: '🍢', cuisine: 'korean', time: 20, level: 1, tools: ['pan'],
+    photo: 'tteokbokki.jpg', photoCredit: {by: "jetalone (flickr)",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean.snacks-Tteokbokki-08.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['tteok', 1, '종이컵', 230],
       ['fishcake', 1, '장', 70],
@@ -509,6 +516,7 @@ const RECIPES = [
   },
   {
     id: 'budae', name: '자취생 부대찌개', emoji: '🥘', cuisine: 'korean', time: 20, level: 2, tools: ['pot'],
+    photo: 'budae.jpg', photoCredit: {by: "stuart_spivack (flickr)",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean_stew-Budae_jjigae-01.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['ramen', 1, '봉', 500],
       ['spam', 0.25, '캔', 150],
@@ -535,6 +543,7 @@ const RECIPES = [
   },
   {
     id: 'fishcake-stirfry', name: '어묵볶음', emoji: '🍢', cuisine: 'korean', time: 10, level: 1, tools: ['pan'],
+    photo: 'fishcake-stirfry.jpg', photoCredit: {by: "Eunyoung Lee",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Eomuk-bokkeum.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['fishcake', 2, '장', 140],
       ['onion', 0.25, '개', 10],
@@ -555,6 +564,7 @@ const RECIPES = [
   },
   {
     id: 'kimchi-jeon', name: '김치전', emoji: '🥞', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
+    photo: 'kimchi-jeon.jpg', photoCredit: {by: "stuart_spivack",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean.food-Kimchijeon-02.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['kimchi', 0.5, '종이컵', 15],
       ['flour', 0.5, '종이컵', 175],
@@ -577,6 +587,7 @@ const RECIPES = [
   },
   {
     id: 'egg-rice', name: '간장계란밥', emoji: '🍳', cuisine: 'korean', time: 5, level: 1, tools: ['pan'],
+    photo: 'egg-rice.jpg', photoCredit: {by: "건강한 레시피",license: "CC BY 4.0",url: "https://commons.wikimedia.org/wiki/File:Ganjang-gyeran-bap_3.jpg",licenseUrl: "https://creativecommons.org/licenses/by/4.0"},
     items: [
       ['rice', 1, '공기', 300],
       ['egg', 1, '개', 75],
@@ -622,6 +633,7 @@ const RECIPES = [
   },
   {
     id: 'bibim-noodle', name: '비빔국수', emoji: '🍜', cuisine: 'korean', time: 10, level: 1, tools: ['pot'],
+    photo: 'bibim-noodle.jpg', photoCredit: {by: "JeongHO Suh (daecheonnet)",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Bibim-guksu.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['somen', 1, '줌', 320, false, '500원 동전 굵기'],
       ['gochujang', 1, '밥숟가락', 40],
@@ -667,6 +679,7 @@ const RECIPES = [
   },
   {
     id: 'sundubu', name: '순두부찌개', emoji: '🍲', cuisine: 'korean', time: 20, level: 2, tools: ['pot'],
+    photo: 'sundubu.jpg', photoCredit: {by: "titanium22",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean_stew-Sundubu_jjigae-05.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['softtofu', 1, '봉', 170],
       ['gochugaru', 1, '밥숟가락', 15],
@@ -695,6 +708,7 @@ const RECIPES = [
   },
   {
     id: 'dubu-jorim', name: '두부조림', emoji: '🥘', cuisine: 'korean', time: 20, level: 1, tools: ['pan'],
+    photo: 'dubu-jorim.jpg', photoCredit: {by: "angela n. at Flickr",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean_cuisine-Dubu_jorim-01.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['tofu', 0.5, '모', 120],
       ['soy', 1.5, '밥숟가락', 12],
@@ -720,6 +734,7 @@ const RECIPES = [
   },
   {
     id: 'soymilk-noodle', name: '두유 콩국수', emoji: '🍜', cuisine: 'korean', time: 10, level: 1, tools: ['pot'],
+    photo: 'soymilk-noodle.jpg', photoCredit: {by: "egg (Hong, Yun Seon)",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean_noodles-Kongguksu-01.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['somen', 1, '줌', 320, false, '500원 동전 굵기'],
       ['soymilk', 1.5, '종이컵', 150, false, '무가당이면 더 좋음'],
@@ -737,6 +752,7 @@ const RECIPES = [
   },
   {
     id: 'dumpling-soup', name: '만둣국', emoji: '🥟', cuisine: 'korean', time: 15, level: 1, tools: ['pot'],
+    photo: 'dumpling-soup.jpg', photoCredit: {by: "stu_spivack",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Mandu-guk_2.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['dumpling', 6, '개', 300],
       ['greenonion', 0.5, '대', 8],
@@ -761,6 +777,7 @@ const RECIPES = [
   },
   {
     id: 'gimbap', name: '김밥', emoji: '🍙', cuisine: 'korean', time: 30, level: 2, tools: ['pan'],
+    photo: 'gimbap.jpg', photoCredit: {by: "ProjectManhattan",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Gimbap.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['rice', 1, '공기', 300],
       ['laver', 2, '장', 20],
@@ -791,6 +808,7 @@ const RECIPES = [
   },
   {
     id: 'japchae', name: '잡채', emoji: '🍝', cuisine: 'korean', time: 40, level: 3, tools: ['pot', 'pan'],
+    photo: 'japchae.jpg', photoCredit: {by: "ayustety (a flickr user)",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean.food-Chapchae-01.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['dangmyeon', 1, '줌', 175],
       ['onion', 0.25, '개', 10],
@@ -882,6 +900,7 @@ const RECIPES = [
   },
   {
     id: 'oi-muchim', name: '오이무침', emoji: '🥒', cuisine: 'korean', time: 15, level: 1, tools: ['none'],
+    photo: 'oi-muchim.jpg', photoCredit: {by: "Valenzuela400",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Oi_Muchim_%EC%98%A4%EC%9D%B4%EB%AC%B4%EC%B9%A81.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['cucumber', 1, '개', 20],
       ['gochugaru', 0.5, '밥숟가락', 8],
@@ -1222,6 +1241,7 @@ const RECIPES = [
   },
   {
     id: 'shrimp-oyster', name: '새우 굴소스 채소볶음', emoji: '🦐', cuisine: 'chinese', time: 15, level: 1, tools: ['pan'],
+    photo: 'shrimp-oyster.jpg', photoCredit: {by: "PattayaPatrol",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:DSCF1008_A_colorful_stir-fry_of_shrimp_broccoli_cauliflower_carrots_and_mushrooms_in_a_savory_sauce.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['shrimp', 8, '마리', 80],
       ['cabbage', 1, '줌', 10],
@@ -1271,6 +1291,7 @@ const RECIPES = [
   },
   {
     id: 'gochu-japchae', name: '고추잡채', emoji: '🌶️', cuisine: 'chinese', time: 20, level: 2, tools: ['pan'],
+    photo: 'gochu-japchae.jpg', photoCredit: {by: "pelican from Tokyo, Japan",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Q%C4%ABngji%C4%81o_r%C3%B2us%C4%AB_(2540742543).jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['pork', 1, '줌', 220, false, '손바닥 크기'],
       ['paprika', 1, '개', 30],
@@ -1355,6 +1376,7 @@ const RECIPES = [
   },
   {
     id: 'gyudon', name: '규동', emoji: '🥩', cuisine: 'japanese', time: 20, level: 1, tools: ['pan'],
+    photo: 'gyudon.jpg', photoCredit: {by: "Ceeseven",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Gyudon_with_Shichimi.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['rice', 1, '공기', 300],
       ['beef', 1, '줌', 220, false, '불고기용'],
@@ -1378,6 +1400,7 @@ const RECIPES = [
   },
   {
     id: 'yaki-udon', name: '야키우동', emoji: '🍜', cuisine: 'japanese', time: 15, level: 1, tools: ['pan'],
+    photo: 'yaki-udon.jpg', photoCredit: {by: "Flickr.com user \"Blue Lotus\"",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Yaki-udon.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['udon', 1, '봉', 260],
       ['cabbage', 1, '줌', 10],
@@ -1404,6 +1427,7 @@ const RECIPES = [
   },
   {
     id: 'okonomiyaki', name: '오코노미야키', emoji: '🥞', cuisine: 'japanese', time: 20, level: 2, tools: ['pan'],
+    photo: 'okonomiyaki.jpg', photoCredit: {by: "ume-y",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Okonomiyaki_001.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['cabbage', 2, '줌', 20],
       ['flour', 0.5, '종이컵', 175],
@@ -1429,6 +1453,7 @@ const RECIPES = [
   },
   {
     id: 'tamagoyaki', name: '타마고야키', emoji: '🥚', cuisine: 'japanese', time: 15, level: 2, tools: ['pan'],
+    photo: 'tamagoyaki.jpg', photoCredit: {by: "june29",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Dashimaki_tamago_by_june29.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['egg', 3, '개', 225],
       ['sugar', 1, '밥숟가락', 40],
@@ -1448,6 +1473,7 @@ const RECIPES = [
   },
   {
     id: 'nikujaga', name: '니쿠자가 (소고기 감자조림)', emoji: '🥔', cuisine: 'japanese', time: 30, level: 2, tools: ['pot'],
+    photo: 'nikujaga.jpg', photoCredit: {by: "pelican from Tokyo, Japan",license: "CC BY-SA 2.0",url: "https://commons.wikimedia.org/wiki/File:Beef_and_potato_stew_in_Japanese-style_(6225795153).jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0"},
     items: [
       ['beef', 0.5, '줌', 110, false, '불고기용'],
       ['potato', 1, '개', 110],
@@ -1468,6 +1494,7 @@ const RECIPES = [
   },
   {
     id: 'curry-rice', name: '카레라이스', emoji: '🍛', cuisine: 'japanese', time: 30, level: 1, tools: ['pot'],
+    photo: 'curry-rice.jpg', photoCredit: {by: "Ocdp",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Beef_curry_rice_003.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['rice', 1, '공기', 300],
       ['curry', 2, '밥숟가락', 80],
@@ -1493,6 +1520,7 @@ const RECIPES = [
   },
   {
     id: 'natto-rice', name: '낫또밥', emoji: '🍚', cuisine: 'japanese', time: 5, level: 1, tools: ['none'],
+    photo: 'natto-rice.jpg', photoCredit: {by: "Dllu",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Natto_and_negi_on_rice.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['rice', 1, '공기', 300],
       ['natto', 1, '팩', 100],
@@ -1510,6 +1538,7 @@ const RECIPES = [
   },
   {
     id: 'inari', name: '유부초밥', emoji: '🍣', cuisine: 'japanese', time: 15, level: 1, tools: ['none'],
+    photo: 'inari.jpg', photoCredit: {by: "Ocdp",license: "CC BY-SA 3.0",url: "https://commons.wikimedia.org/wiki/File:Kantofu_Inarizushi.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0"},
     items: [
       ['rice', 1, '공기', 300],
       ['yubu', 7, '장', 200, false, '시판 키트 기준'],
@@ -1530,6 +1559,7 @@ const RECIPES = [
   },
   {
     id: 'gamja-jorim', name: '감자조림', emoji: '🥔', cuisine: 'korean', time: 20, level: 1, tools: ['pan'],
+    photo: 'gamja-jorim.jpg', photoCredit: {by: "P1898",license: "CC BY 4.0",url: "https://commons.wikimedia.org/wiki/File:Gamja_jorim_Korean.jpg",licenseUrl: "https://creativecommons.org/licenses/by/4.0"},
     items: [
       ['potato', 1, '개', 110],
       ['soy', 1.5, '밥숟가락', 12],
@@ -1549,6 +1579,7 @@ const RECIPES = [
   },
   {
     id: 'hobak-bokkeum', name: '애호박볶음', emoji: '🥒', cuisine: 'korean', time: 10, level: 1, tools: ['pan'],
+    photo: 'hobak-bokkeum.jpg', photoCredit: {by: "행복한 초록개구리",license: "CC BY 4.0",url: "https://commons.wikimedia.org/wiki/File:Aehobak-bokkeum.jpg",licenseUrl: "https://creativecommons.org/licenses/by/4.0"},
     items: [
       ['zucchini', 0.5, '개', 20],
       ['oil', 0.5, '밥숟가락', 40],
@@ -1567,6 +1598,7 @@ const RECIPES = [
   },
   {
     id: 'gyeran-mari', name: '계란말이', emoji: '🍳', cuisine: 'korean', time: 15, level: 2, tools: ['pan'],
+    photo: 'gyeran-mari.jpg', photoCredit: {by: "Hyeon-Jeong Suk",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Gyeran-mari.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['egg', 3, '개', 222],
       ['salt', 1, '꼬집', 0],
@@ -1585,6 +1617,7 @@ const RECIPES = [
   },
   {
     id: 'ojingeo-bokkeum', name: '오징어볶음', emoji: '🦑', cuisine: 'korean', time: 20, level: 2, tools: ['pan'],
+    photo: 'ojingeo-bokkeum.jpg', photoCredit: {by: "lazy fri13th",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Ojingeo-bokkeum_1.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['squid', 0.5, '마리', 80],
       ['onion', 0.5, '개', 20],
@@ -1610,6 +1643,7 @@ const RECIPES = [
   },
   {
     id: 'samgyeop-kimchi', name: '삼겹살 김치볶음', emoji: '🥓', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
+    photo: 'samgyeop-kimchi.jpg', photoCredit: {by: "Startandstar",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Samgyeopsal_Korean_pork_belly_and_Kimchi.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['porkbelly', 1, '줌', 330],
       ['kimchi', 1, '종이컵', 30],
@@ -1628,6 +1662,7 @@ const RECIPES = [
   },
   {
     id: 'gaji-bokkeum', name: '가지볶음', emoji: '🍆', cuisine: 'korean', time: 15, level: 1, tools: ['pan'],
+    photo: 'gaji-bokkeum.jpg', photoCredit: {by: "Hyeon-Jeong Suk",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Gajibokkeum.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['eggplant', 1, '개', 30],
       ['oil', 1, '밥숟가락', 80],
@@ -1667,6 +1702,7 @@ const RECIPES = [
   },
   {
     id: 'dakgalbi', name: '자취생 닭갈비', emoji: '🍗', cuisine: 'korean', time: 25, level: 2, tools: ['pan'],
+    photo: 'dakgalbi.jpg', photoCredit: {by: "Kuru man from Japan",license: "CC BY 2.0",url: "https://commons.wikimedia.org/wiki/File:Korean_cuisine-Dak_galbi-01.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0"},
     items: [
       ['chicken', 1, '줌', 150],
       ['cabbage', 2, '줌', 20],
@@ -1693,6 +1729,7 @@ const RECIPES = [
   },
   {
     id: 'cream-risotto', name: '크림 리조또', emoji: '🥘', cuisine: 'western', time: 15, level: 1, tools: ['pan'],
+    photo: 'cream-risotto.jpg', photoCredit: {by: "사랑스런은탱님",license: "CC BY 2.0 kr",url: "https://commons.wikimedia.org/wiki/File:%EB%BD%81%EC%8B%9D%EB%8B%B9_%EB%A8%B8%EC%89%AC%EB%A3%B8_%ED%81%AC%EB%A6%BC_%EB%A6%AC%EC%A1%B0%EB%98%90_1.jpg",licenseUrl: "https://creativecommons.org/licenses/by/2.0/kr/deed.en"},
     items: [
       ['rice', 1, '공기', 300],
       ['milk', 1, '종이컵', 116],
@@ -1715,6 +1752,7 @@ const RECIPES = [
   },
   {
     id: 'potato-gratin', name: '전자레인지 감자 그라탕', emoji: '🧀', cuisine: 'western', time: 15, level: 1, tools: ['micro'],
+    photo: 'potato-gratin.jpg', photoCredit: {by: "Ludovic Péron",license: "CC BY-SA 3.0",url: "https://commons.wikimedia.org/wiki/File:Gratin_dauphinois.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0"},
     items: [
       ['potato', 1, '개', 110],
       ['milk', 0.5, '종이컵', 58],
@@ -1737,6 +1775,7 @@ const RECIPES = [
   },
   {
     id: 'egg-sandwich', name: '에그 샌드위치', emoji: '🥪', cuisine: 'western', time: 15, level: 1, tools: ['pot'],
+    photo: 'egg-sandwich.jpg', photoCredit: {by: "Kiwima",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Egg_Salad_Sandwich.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['bread', 2, '장', 200],
       ['egg', 2, '개', 148],
@@ -1757,6 +1796,7 @@ const RECIPES = [
   },
   {
     id: 'garlic-shrimp', name: '갈릭 버터 새우', emoji: '🍤', cuisine: 'western', time: 10, level: 1, tools: ['pan'],
+    photo: 'garlic-shrimp.jpg', photoCredit: {by: "Zheng Zhou",license: "CC BY-SA 4.0",url: "https://commons.wikimedia.org/wiki/File:Butter_Garlic_Shrimp_(with_rice),_Haleiwa,_Hawaii.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0"},
     items: [
       ['shrimp', 10, '마리', 100],
       ['garlic', 4, '쪽', 16],
@@ -1777,6 +1817,7 @@ const RECIPES = [
   },
   {
     id: 'chicken-steak', name: '닭가슴살 스테이크', emoji: '🍗', cuisine: 'western', time: 20, level: 2, tools: ['pan'],
+    photo: 'chicken-steak.jpg', photoCredit: {by: "Gerda Arendt",license: "CC0",url: "https://commons.wikimedia.org/wiki/File:Grilled_chicken_breast,_Santo_Domingo,_La_Palma.jpg",licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en"},
     items: [
       ['chickenbreast', 1, '개', 130],
       ['salt', 1, '꼬집', 0],
@@ -1798,6 +1839,7 @@ const RECIPES = [
   },
   {
     id: 'banana-oatmeal', name: '바나나 오트밀', emoji: '🍌', cuisine: 'western', time: 5, level: 1, tools: ['micro'],
+    photo: 'banana-oatmeal.jpg', photoCredit: {by: "Shisma",license: "CC BY 4.0",url: "https://commons.wikimedia.org/wiki/File:Banana_oatmeal.jpg",licenseUrl: "https://creativecommons.org/licenses/by/4.0"},
     items: [
       ['oats', 0.5, '종이컵', 150],
       ['milk', 1, '종이컵', 116],
@@ -1816,6 +1858,7 @@ const RECIPES = [
   },
   {
     id: 'hash-brown', name: '해시브라운', emoji: '🥔', cuisine: 'western', time: 20, level: 1, tools: ['pan'],
+    photo: 'hash-brown.jpg', photoCredit: {by: "Jason Zhang",license: "CC BY-SA 3.0",url: "https://commons.wikimedia.org/wiki/File:Hash_browns_on_white_plate.jpg",licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0"},
     items: [
       ['potato', 1, '개', 110],
       ['starch', 1, '밥숟가락', 31],
