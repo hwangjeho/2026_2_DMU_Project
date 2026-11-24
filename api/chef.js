@@ -1,5 +1,11 @@
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+// OPENAI_API_KEY가 있으면 OpenAI, 없으면 Gemini
+const PROVIDER = process.env.OPENAI_API_KEY ? 'openai' : 'gemini';
+const API_KEY = PROVIDER === 'openai' ? process.env.OPENAI_API_KEY : process.env.GEMINI_API_KEY;
+const MODEL = PROVIDER === 'openai'
+  ? process.env.OPENAI_MODEL || 'gpt-4o-mini'
+  : process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const ENDPOINT = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+const OPENAI_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 
 const UNITS = ['밥숟가락', '티스푼', '종이컵', '꼬집', '개', '줌', '장', '쪽', '대', '공기', '캔', '팩', '봉지', '약간'];
 const TOOLS = ['pan', 'pot', 'micro', 'none'];
@@ -254,9 +260,67 @@ function markExtras(items, given) {
   return items.map((it) => (it.opt || inFridge(it.name, given) ? it : { ...it, opt: true }));
 }
 
+/* ---------- OpenAI 호출 ---------- */
+// Gemini 형식 스키마(OBJECT, STRING …)를 OpenAI structured outputs용 JSON 스키마로 바꿈
+// strict 모드는 모든 속성이 required이고 additionalProperties가 false여야 함
+function toJsonSchema(s) {
+  const out = { type: s.type.toLowerCase() };
+  if (s.enum) out.enum = s.enum;
+  if (s.description) out.description = s.description;
+  if (s.type === 'OBJECT') {
+    out.properties = Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, toJsonSchema(v)]));
+    out.required = Object.keys(s.properties);
+    out.additionalProperties = false;
+  }
+  if (s.type === 'ARRAY') out.items = toJsonSchema(s.items);
+  return out;
+}
+
+async function callOpenAI(key, { system, prompt, schema, maxOutputTokens, temperature, name }) {
+  const res = await fetch(OPENAI_ENDPOINT, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+      response_format: { type: 'json_schema', json_schema: { name, strict: true, schema: toJsonSchema(schema) } },
+      max_tokens: maxOutputTokens,
+      temperature,
+    }),
+    signal: AbortSignal.timeout(25_000),
+  });
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const msg = `${data?.error?.code || ''} ${data?.error?.message || ''}`.trim();
+    const err = new Error(friendly(res.status, msg));
+    err.status = res.status === 429 && !/insufficient_quota/.test(msg) ? 429 : 502;
+    throw err;
+  }
+
+  const choice = data.choices?.[0];
+  const text = choice?.message?.content || '';
+  if (!text) {
+    const err = new Error(choice?.message?.refusal
+      ? '이 재료로는 레시피를 만들 수 없어요. 다른 재료로 해 보세요.'
+      : 'AI 셰프가 답을 주지 않았어요. 다시 시도해 주세요.');
+    err.status = 422;
+    throw err;
+  }
+  try {
+    return { raw: JSON.parse(text), tokens: data.usage?.total_tokens ?? null };
+  } catch {
+    const err = new Error('AI 셰프의 답이 중간에 끊겼어요. 다시 시도해 주세요.');
+    err.status = 502;
+    throw err;
+  }
+}
+
+const callAI = (key, opts) => (PROVIDER === 'openai' ? callOpenAI(key, opts) : callGemini(key, opts));
+
 async function askGemini(key, { ingredients, exclude, direction }) {
   const prompt = `재료: ${ingredients.join(', ')}${direction ? `\n요리 방향: ${direction}` : ''}${exclude.length ? `\n피할 요리: ${exclude.join(', ')}` : ''}`;
-  const { raw, tokens } = await callGemini(key, { system: SYSTEM_PROMPT, prompt, schema: SCHEMA, maxOutputTokens: 1200, temperature: 0.8 });
+  const { raw, tokens } = await callAI(key, { system: SYSTEM_PROMPT, prompt, schema: SCHEMA, maxOutputTokens: 1200, temperature: 0.8, name: 'recipe' });
   if (raw.error && !raw.name) {
     const err = new Error(clean(raw.error, 120));
     err.status = 422;
@@ -306,7 +370,7 @@ function readPlanInput(body) {
 
 async function askPlan(key, { candidates }) {
   const prompt = candidates.map((c, i) => `${i + 1}|${c.name}|${c.type}|${c.main}|${c.kcal}|${c.c}|${c.p}|${c.f}|${c.miss}`).join('\n');
-  const { raw, tokens } = await callGemini(key, { system: PLAN_PROMPT, prompt, schema: PLAN_SCHEMA, maxOutputTokens: 300, temperature: 0.5 });
+  const { raw, tokens } = await callAI(key, { system: PLAN_PROMPT, prompt, schema: PLAN_SCHEMA, maxOutputTokens: 300, temperature: 0.5, name: 'meal_plan' });
   const slots = ['breakfast', 'lunch', 'dinner'];
   const picked = slots.map((slot) => ({ slot, i: Number(raw?.[slot]?.n) - 1, why: clean(raw?.[slot]?.why, 30) }));
   const ok = picked.every((m) => Number.isInteger(m.i) && candidates[m.i]) && new Set(picked.map((m) => m.i)).size === 3;
@@ -320,8 +384,9 @@ async function askPlan(key, { candidates }) {
 
 // 사용자에게는 일반 문구만, 자세한 원인(키 · 모델 · 권한)은 서버 로그에만
 function friendly(status, msg) {
-  if (status !== 429) console.error('AI 요청 실패', status, MODEL, msg.slice(0, 200));
-  if (status === 429) return '지금 AI 셰프를 찾는 분이 많아요. 1분쯤 뒤에 다시 해 주세요.';
+  const outOfCredit = /insufficient_quota|billing/i.test(msg);
+  if (status !== 429 || outOfCredit) console.error('AI 요청 실패', PROVIDER, status, MODEL, msg.slice(0, 200));
+  if (status === 429 && !outOfCredit) return '지금 AI 셰프를 찾는 분이 많아요. 1분쯤 뒤에 다시 해 주세요.';
   return 'AI 셰프와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
 
@@ -336,9 +401,9 @@ function send(res, status, body) {
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST로 요청해 주세요.' });
 
-  const key = process.env.GEMINI_API_KEY;
+  const key = API_KEY;
   if (!key) {
-    console.error('GEMINI_API_KEY가 설정되지 않았어요. .env 또는 Vercel 환경변수를 확인해 주세요.');
+    console.error('OPENAI_API_KEY(또는 GEMINI_API_KEY)가 설정되지 않았어요. .env 또는 Vercel 환경변수를 확인해 주세요.');
     return send(res, 503, { error: 'AI 셰프가 잠시 쉬고 있어요. 잠시 후 다시 시도해 주세요.' });
   }
 
@@ -409,3 +474,5 @@ module.exports = async function handler(req, res) {
 module.exports.LIMITS = LIMITS;
 
 module.exports.MODEL = MODEL;
+
+module.exports.PROVIDER = PROVIDER;

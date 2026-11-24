@@ -124,6 +124,11 @@ npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (A
 
 ### 설정
 
+AI는 **OpenAI(`gpt-4o-mini`)** 와 **Gemini** 중 하나를 써요. `OPENAI_API_KEY`가 있으면 OpenAI, 없으면 Gemini로 호출해요(응답 형식 · 지시문 · 사용 한도는 같음).
+
+- OpenAI: [API 키](https://platform.openai.com/api-keys)를 만들고 `OPENAI_API_KEY`(필요하면 `OPENAI_MODEL`, 기본 `gpt-4o-mini`)를 넣어요. 유료 API라 결제 정보(크레딧)가 있어야 해요.
+- Gemini: 아래처럼 `GEMINI_API_KEY`를 넣고 `OPENAI_API_KEY`는 비워 둬요.
+
 1. [Google AI Studio](https://aistudio.google.com/apikey)에서 API 키를 만듭니다.
 2. **로컬**: 프로젝트 맨 위 `.env`에 키를 넣고 `npm run dev`를 실행합니다. (`.env`는 git에 올라가지 않습니다. 형식은 `.env.example` 참고)
    ```
@@ -233,7 +238,7 @@ GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으
 
 ```
 package.json            npm run dev / npm run build
-.env / .env.example     AI 셰프 설정 (GEMINI_API_KEY, GEMINI_MODEL). .env는 git에 올리지 않음
+.env / .env.example     AI 셰프 설정 (OPENAI_API_KEY · OPENAI_MODEL 또는 GEMINI_API_KEY · GEMINI_MODEL). .env는 git에 올리지 않음
 api/chef.js             AI 셰프 서버리스 함수 (Gemini 호출, 셰프 프롬프트, 캐시, 요청 제한)
 api/login.js            아이디 로그인 (아이디 → 이메일은 서버에서만)
 api/prices.js           재료 시세 새로고침 (KAMIS → Supabase, Vercel Cron 매일)
