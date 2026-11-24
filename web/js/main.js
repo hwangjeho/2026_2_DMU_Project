@@ -357,11 +357,16 @@ function renderResults() {
   const nothing = state.selected.size === 0;
   $('#empty-state').hidden = !nothing;
   $('#results').hidden = nothing;
-  if (nothing) return;
+  const go = $('#to-results');
+  if (nothing) {
+    go.innerHTML = `${icon('cooking-pot')}만들 수 있는 요리 보기`;
+    return;
+  }
 
   const all = matchRecipes();
   const ready = all.ready.filter((r) => passFilters(r.recipe));
   const almost = all.almost.filter((r) => passFilters(r.recipe));
+  go.innerHTML = `${icon('cooking-pot')}${ready.length ? `바로 만들 수 있는 요리 ${ready.length}개 보기` : '만들 수 있는 요리 보기'}`;
 
   $('#filter-chips').innerHTML = FILTERS.map((f) => {
     const on = state.filters.has(f.id);
@@ -1077,6 +1082,9 @@ document.addEventListener('click', async (e) => {
       state.selected.add(id);
       noteSource(id, el);
       onSelectionChange();
+      break;
+    case 'to-results':
+      $('.results-section').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       break;
     case 'focus-picker':
       $('#picker').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });

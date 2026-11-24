@@ -117,11 +117,6 @@ const AiChef = (() => {
 
   function renderCta() {
     const n = Math.min(names().length, MAX_ING);
-    const label = ai.busy ? '셰프가 고민 중이에요' : n ? `재료 ${n}개로 AI 레시피 받기` : 'AI 레시피 받기';
-    document.querySelectorAll('[data-ai="go"]').forEach((b) => {
-      b.disabled = ai.busy;
-      b.innerHTML = `${icon(ai.busy ? 'spinner-gap' : 'sparkle', ai.busy ? 'spin' : '')}${label}`;
-    });
     submit.disabled = ai.busy;
     submit.innerHTML = ai.busy
       ? `${icon('spinner-gap', 'spin')}셰프가 고민 중이에요`
@@ -328,14 +323,6 @@ const AiChef = (() => {
         msg.textContent = '';
         state.selected.clear();
         onSelectionChange();
-        break;
-      case 'go':
-        $('#ai-chef').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-        if (names().length) run(false);
-        else {
-          msg.textContent = '냉장고에 재료를 담거나 여기서 골라 주세요.';
-          input.focus({ preventScroll: true });
-        }
         break;
       case 'more':
         run(true);
