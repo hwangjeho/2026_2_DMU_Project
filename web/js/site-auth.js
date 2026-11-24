@@ -23,7 +23,7 @@
     if (!user) return;
     const { data: profile } = await sb.from('profiles').select('nickname').eq('id', user.id).maybeSingle();
     const who = profile?.nickname ? `${profile.nickname} 님` : user.email;
-    area.innerHTML = `<a class="btn btn-ghost btn-sm user-btn" href="/?account=1" title="내 정보 · 회원 탈퇴"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="user-email">${esc(who)}</span></a>
+    area.innerHTML = `<a class="btn btn-ghost btn-sm user-btn" href="/?account=1" title="내 정보, 회원 탈퇴"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="user-email">${esc(who)}</span></a>
       <button type="button" class="btn btn-ghost btn-sm" data-logout><i class="ph ph-sign-out" aria-hidden="true"></i>로그아웃</button>`;
     area.querySelector('[data-logout]').addEventListener('click', async () => {
       await sb.auth.signOut();

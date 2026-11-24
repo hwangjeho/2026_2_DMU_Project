@@ -45,9 +45,9 @@ async function loadRatings() {
 }
 const RATINGS = await loadRatings();
 
-/* ---------- 페이지별 게시일 · 수정일 ----------
+/* ---------- 페이지별 게시일, 수정일 ----------
  * scripts/content/page-dates.json 에 페이지마다 내용 해시와 날짜를 남겨 두고,
- * 내용이 실제로 바뀐 페이지만 수정일을 오늘로 올려요 (sitemap lastmod, 레시피 datePublished · dateModified).
+ * 내용이 실제로 바뀐 페이지만 수정일을 오늘로 올려요 (sitemap lastmod, 레시피 datePublished, dateModified).
  * 별점과 사이트 주소(localhost / 실제 도메인)는 해시에서 빼서, 빌드 환경이 달라도 내용이 같으면 날짜가 그대로예요.
  * 내용을 바꾸고 npm run build 를 돌리면 이 파일이 갱신되니 함께 커밋해 주세요. */
 const DATES_FILE = path.join(ROOT, 'scripts/content/page-dates.json');
@@ -97,7 +97,7 @@ const firstSentence = (p = '') => (p.match(/^.+?[.!?](?=\s|$)/) || [p])[0];
 function describe(r) {
   const m = D.recipeMacros(r);
   const tip = firstSentence(STORIES[r.id]?.[1]);
-  const base = `${r.name} 1인분 칼로리는 약 ${m.kcal}kcal(탄수화물 ${m.c}g · 단백질 ${m.p}g · 지방 ${m.f}g)예요. `
+  const base = `${r.name} 1인분 칼로리는 약 ${m.kcal}kcal(탄수화물 ${m.c}g, 단백질 ${m.p}g, 지방 ${m.f}g)예요. `
     + `${withJosa(r.lines.filter((l) => !l.opt && !D.ALWAYS[l.id]).map((l) => shortName(D.info(l.id))).join(', '), '으로/로')} ${r.time}분이면 만들어요.`;
   return tip && base.length + tip.length < 170 ? `${base} ${tip}` : `${base} 종이컵과 밥숟가락으로 쉽게 계량하는 자취 레시피예요.`;
 }
@@ -257,15 +257,15 @@ const footer = `
       </nav>
     </div>
     <div class="wrap footer-bottom">
-      <p class="footer-note">칼로리와 g · ml은 대략적인 값이에요. AI 셰프의 레시피는 AI가 만든 것이니 알레르기 재료와 익힘 정도를 꼭 확인해 주세요.</p>
-      <p>운영 황제호 · 문의 <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>
+      <p class="footer-note">칼로리와 g, ml은 대략적인 값이에요. AI 셰프의 레시피는 AI가 만든 것이니 알레르기 재료와 익힘 정도를 꼭 확인해 주세요.</p>
+      <p>운영 황제호, 문의 <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>
       <p class="footer-copy">© 2026 냉장고 퍼먹기. All rights reserved.</p>
     </div>
   </footer>
   <script defer src="/js/config.js"></script>
   <script defer src="/js/site-auth.js"></script>`;
 
-// 전체 레시피 검색 · 필터용 정보 (js/recipes-filter.js)
+// 전체 레시피 검색, 필터용 정보 (js/recipes-filter.js)
 const filterData = (r) => {
   const words = [r.name, ...r.lines.filter((l) => !D.ALWAYS[l.id]).map((l) => D.info(l.id).name.replace(/\s*\(.*\)$/, ''))].join(' ');
   return `data-search="${esc(words.replace(/\s+/g, '').toLowerCase())}" data-time="${r.time}" data-level="${r.level}" data-kcal="${D.kcalPerServing(r)}" data-tools="${r.tools.join(',')}"`;
@@ -286,7 +286,7 @@ function cardHTML(r, i = 0, { name = r.name, note = '' } = {}) {
 }
 
 /* ---------- 레시피 페이지 ---------- */
-// 1인분 영양 정보: 재료 열량을 탄수화물 · 단백질 · 지방 비율로 나눈 값과 한 줄 해석
+// 1인분 영양 정보: 재료 열량을 탄수화물, 단백질, 지방 비율로 나눈 값과 한 줄 해석
 const STAPLES = new Set(['rice', 'cupbap', 'pasta', 'ramen', 'somen', 'udon', 'bread', 'tortilla', 'tteok', 'dumpling', 'dangmyeon']);
 function nutritionHTML(r) {
   const m = D.recipeMacros(r);
@@ -300,19 +300,19 @@ function nutritionHTML(r) {
   if (!notes.length) notes.push('탄수화물, 단백질, 지방이 권장 비율에 가깝게 들어 있어요.');
   const side = !r.lines.some((l) => STAPLES.has(l.id));
   return `
-        <h2 class="r-section-title">칼로리 · 영양 정보 <small>1인분</small></h2>
+        <h2 class="r-section-title">칼로리, 영양 정보 <small>1인분</small></h2>
         <p class="r-text"><b>${esc(r.name)} 1인분 칼로리는 약 ${m.kcal.toLocaleString()}kcal</b>예요. 탄수화물 ${m.c}g, 단백질 ${m.p}g, 지방 ${m.f}g이 들어 있어요.</p>
         <dl class="nutri-grid">
           <div><dt>열량</dt><dd>${m.kcal.toLocaleString()}<small>kcal</small></dd></div>
-          <div><dt>탄수화물</dt><dd>${m.c}<small>g · ${sh.c}%</small></dd></div>
-          <div><dt>단백질</dt><dd>${m.p}<small>g · ${sh.p}%</small></dd></div>
-          <div><dt>지방</dt><dd>${m.f}<small>g · ${sh.f}%</small></dd></div>
+          <div><dt>탄수화물</dt><dd>${m.c}<small>g, ${sh.c}%</small></dd></div>
+          <div><dt>단백질</dt><dd>${m.p}<small>g, ${sh.p}%</small></dd></div>
+          <div><dt>지방</dt><dd>${m.f}<small>g, ${sh.f}%</small></dd></div>
         </dl>
         <p class="r-text">${notes.join(' ')}${side ? ` 국이나 반찬이라 밥 한 공기(약 300kcal)와 함께 먹으면 한 끼 약 ${(m.kcal + 300).toLocaleString()}kcal예요.` : ''}</p>
         <p class="note">%는 열량에서 차지하는 비율이고, 권장 비율은 탄수화물 ${T.c.join('~')}%, 단백질 ${T.p.join('~')}%, 지방 ${T.f.join('~')}%예요(한국인 영양섭취기준). 재료 열량으로 계산한 대략적인 값이에요.</p>`;
 }
 
-// 대체할 수 있는 재료 · 남은 재료 손질과 보관 (scripts/ing-notes.mjs)
+// 대체할 수 있는 재료, 남은 재료 손질과 보관 (scripts/ing-notes.mjs)
 function ingNotesHTML(r) {
   const ids = [...new Set(r.lines.filter((l) => !D.ALWAYS[l.id] && ING_NOTES[l.id]).map((l) => l.id))];
   if (!ids.length) return '';
@@ -332,7 +332,7 @@ function recipePage(r) {
   const kcal = D.kcalPerServing(r);
   const lvl = D.kcalLevel(kcal);
   const cuisine = D.CUISINE[r.cuisine].name;
-  const title = `${r.name} 1인분 레시피 · 칼로리 ${kcal}kcal, ${r.time}분 | ${SITE_NAME}`;
+  const title = `${r.name} 1인분 레시피, 칼로리 ${kcal}kcal, ${r.time}분 | ${SITE_NAME}`;
   const description = describe(r);
   const rel = related(r);
 
@@ -560,7 +560,7 @@ function ingredientPage(ing) {
   }));
   const pals = [...together].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => D.ING[id]);
 
-  const title = `${name} 요리 ${all.length}가지 · ${withJosa(name, '으로/로')} 할 수 있는 자취 레시피 | ${SITE_NAME}`;
+  const title = `${name} 요리 ${all.length}가지, ${withJosa(name, '으로/로')} 할 수 있는 자취 레시피 | ${SITE_NAME}`;
   const description = `${withJosa(name, '으로/로')} 할 수 있는 요리 ${all.length}가지: ${all.slice(0, 4).map((r) => `${r.name}(${D.kcalPerServing(r)}kcal)`).join(', ')} 등. `
     + `${ING_GUIDES[ing.id] ? `${name} 고르는 법, 손질법, 보관법과 ` : ''}1인분 칼로리까지 정리했어요.`;
   const ld = [
@@ -604,7 +604,7 @@ function ingredientPage(ing) {
     })}
     ${ING_GUIDES[ing.id] ? `
     <section class="index-group ing-guide" aria-labelledby="g-guide">
-      <h2 id="g-guide">${name} 고르기 · 손질 · 보관</h2>
+      <h2 id="g-guide">${name} 고르기, 손질, 보관</h2>
       ${[['pick', '고르는 법'], ['prep', '손질법'], ['keep', '보관법'], ['use', '남았을 때 활용']].map(([k, h]) => `
       <h3>${h}</h3>
       <p>${esc(ING_GUIDES[ing.id][k])}</p>`).join('')}
@@ -641,7 +641,7 @@ function privacyPage() {
     <p class="policy-lead">${SITE_NAME}(이하 "서비스")는 서비스를 이용하는 데 꼭 필요한 정보만 저장하고, 그 밖의 목적으로 쓰지 않아요. 로그인하지 않아도 재료 고르기, 레시피 보기, AI 셰프를 쓸 수 있어요.</p>
     ${section('1. 저장하는 정보', `
       <ul>
-        <li><b>회원가입 · 로그인</b>: 이름, 닉네임, 아이디, 이메일 주소, 비밀번호, 필수 항목 동의 시각. 비밀번호는 암호화되어 로그인 서비스(Supabase)에 저장되며 운영자도 볼 수 없어요. 이름과 아이디는 본인만 볼 수 있어요.</li>
+        <li><b>회원가입, 로그인</b>: 이름, 닉네임, 아이디, 이메일 주소, 비밀번호, 필수 항목 동의 시각. 비밀번호는 암호화되어 로그인 서비스(Supabase)에 저장되며 운영자도 볼 수 없어요. 이름과 아이디는 본인만 볼 수 있어요.</li>
         <li><b>직접 남기는 정보</b>: 즐겨찾기(레시피, 인분, 그때 고른 재료), 직접 올린 레시피와 닉네임, 추천, 후기와 후기 사진.</li>
         <li><b>방문 통계</b>: 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics로 페이지 방문 수 같은 익명 통계를 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요. 바닥글의 <b>쿠키 설정</b>에서 언제든 바꿀 수 있어요.</li>
         <li><b>Google 애널리틱스</b>: Google 애널리틱스로 방문 기록을 모읍니다. 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Google 태그 관리자(Google Tag Manager)를 통해 불러오며, 어떤 페이지를 언제 봤는지, 기기와 브라우저 종류, 대략적인 지역 같은 정보를 쿠키(_ga 등)로 모아요. 이름, 이메일 같은 계정 정보는 보내지 않아요. <b>필수만 허용</b>으로 바꾸면 더 이상 불러오지 않고 이 쿠키를 지워요.</li>
@@ -671,13 +671,13 @@ function privacyPage() {
         <li><b>Supabase</b>: 로그인, 데이터베이스, 후기 사진 저장</li>
         <li><b>Vercel</b>: 웹사이트 호스팅, 방문 통계</li>
         <li><b>Google AdSense</b>: 광고 게재. 위 <b>2. 광고</b>를 봐 주세요.</li>
-        <li><b>Google 애널리틱스 · Google Tag Manager</b>: 방문 통계 (모두 허용을 고른 경우에만). 자세한 내용은 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>에서 볼 수 있어요.</li>
+        <li><b>Google 애널리틱스, Google Tag Manager</b>: 방문 통계 (모두 허용을 고른 경우에만). 자세한 내용은 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>에서 볼 수 있어요.</li>
         <li><b>외부 AI 서비스</b>: AI 셰프와 오늘의 세 끼. <b>고른 재료 이름과 요리 이름만</b> 보내고 이름, 이메일 같은 계정 정보는 보내지 않아요.</li>
       </ul>`)}
     ${section('7. 이용자의 권리', `
       <p>언제든지 내 정보를 확인하거나 고치고 지워 달라고 요청할 수 있어요. 즐겨찾기, 레시피, 후기는 화면에서 직접 지울 수도 있어요.</p>`)}
     ${section('8. 개인정보 보호 책임자', `
-      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`)}
+      <p>황제호, <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`)}
     <p class="policy-date">시행일: ${PRIVACY_DATE}</p>
   </main>
   ${footer}
@@ -744,7 +744,7 @@ function termsPage() {
       ['4. AI 셰프와 레시피 정보', `
       <ul>
         <li>AI 셰프의 레시피는 AI가 만든 것이라 틀린 내용이 있을 수 있어요. 재료의 양, 익힘 정도, 알레르기 재료는 직접 확인해 주세요.</li>
-        <li>칼로리, g · ml, 재료비는 대략적인 값이에요. 건강 관리나 의료 판단의 근거로 쓰지 마세요.</li>
+        <li>칼로리, g, ml, 재료비는 대략적인 값이에요. 건강 관리나 의료 판단의 근거로 쓰지 마세요.</li>
         <li>AI 셰프는 공정한 이용을 위해 하루 사용 횟수가 정해져 있어요. 자동 프로그램으로 대량 요청하면 이용을 제한할 수 있어요.</li>
       </ul>`],
       ['5. 서비스의 변경과 중단', `
@@ -754,7 +754,7 @@ function termsPage() {
       ['7. 약관의 변경', `
       <p>약관을 바꿀 때는 시행 7일 전까지 사이트에 알려요. 바뀐 약관에 동의하지 않으면 탈퇴할 수 있어요.</p>`],
       ['8. 문의', `
-      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
+      <p>황제호, <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
     ],
   });
 }
@@ -812,7 +812,7 @@ function cookiesPage() {
       ['5. 설정 바꾸기', `
       <p>바닥글의 <b>쿠키 설정</b>을 누르면 언제든 다시 고를 수 있어요. 브라우저 설정에서 사이트 데이터를 지우면 저장된 값이 모두 지워지고, 이때 로그인과 고른 재료도 함께 사라져요. 로그인한 상태의 요리 기록은 계정에 남아 있어 다시 로그인하면 돌아와요.</p>`],
       ['6. 문의', `
-      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
+      <p>황제호, <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
     ],
   });
 }
@@ -823,7 +823,7 @@ function aboutPage() {
   return policyPage({
     slug: 'about',
     name: '사이트 소개',
-    description: `${SITE_NAME}는 냉장고에 남은 재료로 지금 만들 수 있는 집밥 · 자취 요리를 찾아 주는 레시피 사이트예요.`,
+    description: `${SITE_NAME}는 냉장고에 남은 재료로 지금 만들 수 있는 집밥, 자취 요리를 찾아 주는 레시피 사이트예요.`,
     lead: `${SITE_NAME}는 "냉장고에 이것밖에 없는데 뭘 해 먹지?"라는 고민에서 시작했어요. 장을 새로 보지 않아도, 냉장고에 남은 재료만 골라 넣으면 지금 바로 만들 수 있는 요리를 찾아 드려요.`,
     sections: [
       ['1. 왜 만들었나요', `
@@ -847,23 +847,23 @@ function aboutPage() {
         <li><b>모두의 레시피</b>: 이용자가 직접 만든 레시피와 따라 만든 후기를 나누는 공간이에요.</li>
       </ul>`],
       ['4. 계량은 이렇게 해요', `
-      <p>모든 재료는 g · ml을 먼저 적고, 그 아래에 집에 있는 도구로 재는 방법을 함께 적어요. 인분을 바꾸면 재료 양과 조리 순서 속 계량이 같이 바뀌어요.</p>
+      <p>모든 재료는 g, ml을 먼저 적고, 그 아래에 집에 있는 도구로 재는 방법을 함께 적어요. 인분을 바꾸면 재료 양과 조리 순서 속 계량이 같이 바뀌어요.</p>
       <ul>
         <li><b>밥숟가락 1</b> = 약 15ml</li>
         <li><b>티스푼 1</b> = 약 5ml</li>
         <li><b>종이컵 1컵</b> = 약 180ml</li>
         <li><b>한 꼬집</b> = 약 0.5g</li>
       </ul>
-      <p>개 · 줌 · 장처럼 세는 재료는 재료마다 평균 무게로 바꿔 계산해요.</p>`],
+      <p>개, 줌, 장처럼 세는 재료는 재료마다 평균 무게로 바꿔 계산해요.</p>`],
       ['5. 레시피 정보를 볼 때 알아 두세요', `
       <ul>
-        <li>칼로리와 g · ml은 재료의 평균 열량과 무게로 계산한 대략적인 값이에요. 건강 관리나 의료 판단의 근거로 쓰지 마세요.</li>
+        <li>칼로리와 g, ml은 재료의 평균 열량과 무게로 계산한 대략적인 값이에요. 건강 관리나 의료 판단의 근거로 쓰지 마세요.</li>
         <li>AI 셰프의 레시피는 AI가 만든 것이라 틀린 내용이 있을 수 있어요. 알레르기 재료와 익힘 정도는 꼭 직접 확인해 주세요.</li>
         <li>모두의 레시피와 후기는 이용자가 올린 글이에요. 운영 원칙은 <a href="/terms">이용약관</a>에 있어요.</li>
       </ul>`],
       ['6. 운영자', `
       <p>${SITE_NAME}는 개인이 운영하는 무료 서비스예요. 레시피가 틀렸거나, 있었으면 하는 요리나 기능이 있다면 편하게 알려 주세요.</p>
-      <p>황제호 · <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
+      <p>황제호, <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>`],
     ],
   });
 }
@@ -1065,7 +1065,7 @@ write('rss.xml', `<?xml version="1.0" encoding="UTF-8"?>
   <channel>
     <title>${SITE_NAME}</title>
     <link>${SITE}/</link>
-    <description>냉장고에 있는 재료로 만드는 자취생 레시피. 종이컵 · 밥숟가락 계량과 1인분 칼로리까지.</description>
+    <description>냉장고에 있는 재료로 만드는 자취생 레시피. 종이컵, 밥숟가락 계량과 1인분 칼로리까지.</description>
     <language>ko</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml" />

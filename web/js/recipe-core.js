@@ -36,13 +36,13 @@ function photoUrl(recipe) {
   return recipe.photo ? `/img/recipes/${recipe.photo}` : null;
 }
 
-// 사진 출처 (Wikimedia Commons 등 자유 이용 사진은 라이선스상 저작자 · 라이선스 표기가 필요)
+// 사진 출처 (Wikimedia Commons 등 자유 이용 사진은 라이선스상 저작자, 라이선스 표기가 필요)
 // recipe.photoCredit = { by: '저작자', license: 'CC BY-SA 4.0', url: '원본 페이지', licenseUrl: '라이선스 주소' }
 function photoCreditHTML(recipe) {
   const c = recipe.photoCredit;
   if (!c) return '';
   const link = (href, text) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text));
-  return `<figcaption class="r-photo-credit">사진: ${link(c.url, c.by || '출처')} · ${link(c.licenseUrl, c.license)}, Wikimedia Commons · 참고용 사진이라 실제 레시피 결과와 다를 수 있어요</figcaption>`;
+  return `<figcaption class="r-photo-credit">사진: ${link(c.url, c.by || '출처')}, ${link(c.licenseUrl, c.license)}, Wikimedia Commons, 참고용 사진이라 실제 레시피 결과와 다를 수 있어요</figcaption>`;
 }
 
 function dishTile(recipe, src = null) {
@@ -101,7 +101,7 @@ function amount(line, servings) {
   return `${n}${line.unit}`;
 }
 
-/* ---------- g · ml 환산 ---------- */
+/* ---------- g, ml 환산 ---------- */
 const UNIT_ML = { 밥숟가락: 15, 티스푼: 5, 종이컵: 180 };
 const PINCH_G = 0.5;
 
@@ -184,7 +184,7 @@ const MEASURE_HELP = `
     <span><b>티스푼</b> 약 5ml</span>
     <span><b>종이컵</b> 약 180ml</span>
     <span><b>꼬집</b> 약 0.5g</span>
-    <span>g · ml은 대략적인 값이에요</span>
+    <span>g, ml은 대략적인 값이에요</span>
   </p>`;
 
 /* ---------- 칼로리 ---------- */
@@ -193,7 +193,7 @@ function kcalPerServing(recipe, has = () => false) {
   return Math.round(sum / 10) * 10;
 }
 
-// 재료 열량 중 탄수화물 · 단백질 · 지방이 차지하는 비율 (식품성분표 기준 근삿값)
+// 재료 열량 중 탄수화물, 단백질, 지방이 차지하는 비율 (식품성분표 기준 근삿값)
 const MACRO_RATIO = {
   rice: [0.89, 0.09, 0.02], egg: [0.02, 0.35, 0.63], oil: [0, 0, 1], sesameoil: [0, 0, 1], butter: [0, 0, 1], mayo: [0.02, 0.01, 0.97],
   pork: [0, 0.36, 0.64], beef: [0, 0.43, 0.57], chicken: [0, 0.64, 0.36], bacon: [0.01, 0.13, 0.86], ham: [0.07, 0.33, 0.6],
@@ -212,7 +212,7 @@ const MACRO_RATIO = {
 };
 const MACRO_DEFAULT = [0.6, 0.15, 0.25];
 
-// 1인분 탄수화물 · 단백질 · 지방(g)과 열량. 사용자 · AI 레시피는 재료 열량이 없어 계산하지 않음(null)
+// 1인분 탄수화물, 단백질, 지방(g)과 열량. 사용자, AI 레시피는 재료 열량이 없어 계산하지 않음(null)
 function recipeMacros(recipe, has = () => false) {
   if (recipe.user) return null;
   let c = 0;
@@ -228,7 +228,7 @@ function recipeMacros(recipe, has = () => false) {
   return { kcal: kcalPerServing(recipe, has), c: Math.round(c), p: Math.round(p), f: Math.round(f) };
 }
 
-// 탄 · 단 · 지가 열량에서 차지하는 비율(%) — 권장(한국인 영양섭취기준): 탄 55~65, 단 7~20, 지 15~30
+// 탄, 단, 지가 열량에서 차지하는 비율(%) — 권장(한국인 영양섭취기준): 탄 55~65, 단 7~20, 지 15~30
 const MACRO_TARGET = { c: [55, 65], p: [15, 20], f: [15, 30] };
 function macroShare({ c, p, f }) {
   const total = c * 4 + p * 4 + f * 9 || 1;
@@ -240,7 +240,7 @@ const MEAL_KCAL = 700;
 function kcalLevel(kcal) {
   if (kcal <= 450) return { label: '가벼운 한 끼', cls: 'light' };
   if (kcal <= 800) return { label: '적당한 한 끼', cls: 'normal' };
-  return { label: '든든한 한 끼 · 고칼로리', cls: 'heavy' };
+  return { label: '든든한 한 끼, 고칼로리', cls: 'heavy' };
 }
 
 /* ---------- 조리 순서 ---------- */

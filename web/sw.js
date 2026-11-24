@@ -1,6 +1,6 @@
 // 오프라인에서도 열리게
-// 페이지 · 우리 사이트의 JS · CSS: 인터넷 먼저 (배포 직후에도 새 파일끼리 맞물리게), 안 되면 저장해 둔 것
-// 외부 글꼴 · 아이콘 · 그림: 저장해 둔 것 먼저, 뒤에서 새로 받아 둠
+// 페이지, 우리 사이트의 JS, CSS: 인터넷 먼저 (배포 직후에도 새 파일끼리 맞물리게), 안 되면 저장해 둔 것
+// 외부 글꼴, 아이콘, 그림: 저장해 둔 것 먼저, 뒤에서 새로 받아 둠
 const VERSION = 'v1';
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
@@ -38,7 +38,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // 로그인 · AI · DB 요청은 저장하지 않음
+  // 로그인, AI, DB 요청은 저장하지 않음
   if (url.pathname.startsWith('/api/') || url.hostname.endsWith('supabase.co') || url.pathname.startsWith('/_vercel/')) return;
 
   if (req.mode === 'navigate') {

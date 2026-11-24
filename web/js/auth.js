@@ -10,14 +10,14 @@ const RULES = {
       : v.length < 2 || v.length > 20 ? '이름은 2~20자로 적어 주세요.' : ''),
   },
   nickname: {
-    help: '다른 사람에게 보이는 이름. 2~12자, 한글 · 영문 · 숫자 · _',
+    help: '다른 사람에게 보이는 이름. 2~12자, 한글, 영문, 숫자, _',
     check: (v) => (!v ? '닉네임을 적어 주세요.'
       : !/^[가-힣a-zA-Z0-9_]+$/.test(v) ? '닉네임은 한글, 영문, 숫자, _만 쓸 수 있어요. (띄어쓰기 불가)'
       : v.length < 2 || v.length > 12 ? '닉네임은 2~12자로 적어 주세요.'
       : isReserved(v) ? '쓸 수 없는 닉네임이에요.' : ''),
   },
   username: {
-    help: '로그인할 때 쓰는 아이디. 영문 소문자로 시작, 4~16자 (소문자 · 숫자 · _). 가입 후 바꿀 수 없어요.',
+    help: '로그인할 때 쓰는 아이디. 영문 소문자로 시작, 4~16자 (소문자, 숫자, _). 가입 후 바꿀 수 없어요.',
     check: (v) => (!v ? '아이디를 적어 주세요.'
       : /[A-Z]/.test(v) ? '아이디는 영문 소문자로 적어 주세요.'
       : !/^[a-z]/.test(v) ? '아이디는 영문 소문자로 시작해야 해요.'
@@ -41,8 +41,8 @@ function passwordChecks(pw, { username = '', email = '' } = {}) {
     { ok: /[a-z]/.test(pw), text: '영문 소문자' },
     { ok: /\d/.test(pw), text: '숫자' },
     { ok: /[^a-zA-Z0-9\s]/.test(pw), text: '특수문자' },
-    { ok: !!pw && !/\s/.test(pw) && !/(.)\1\1/.test(pw), text: '공백 · 같은 문자 3번 연속 없음' },
-    { ok: !!pw && !(username.length >= 4 && lower.includes(username.toLowerCase())) && !(local.length >= 4 && lower.includes(local)), text: '아이디 · 이메일이 들어가지 않음' },
+    { ok: !!pw && !/\s/.test(pw) && !/(.)\1\1/.test(pw), text: '공백, 같은 문자 3번 연속 없음' },
+    { ok: !!pw && !(username.length >= 4 && lower.includes(username.toLowerCase())) && !(local.length >= 4 && lower.includes(local)), text: '아이디, 이메일이 들어가지 않음' },
   ];
 }
 
@@ -62,7 +62,7 @@ const MODES = {
 // 바깥을 눌러도 닫히지 않는 창 (적던 내용이 사라지지 않게)
 const STICKY_MODES = ['signup', 'profile', 'reset'];
 
-// 작성 중인 회원가입 · 정보 완성 내용 (비밀번호는 저장하지 않음). 이 탭을 닫으면 사라짐
+// 작성 중인 회원가입, 정보 완성 내용 (비밀번호는 저장하지 않음). 이 탭을 닫으면 사라짐
 const DRAFT_KEY = 'fridge:auth-draft';
 const DRAFT_FIELDS = ['fullName', 'nickname', 'username', 'email'];
 const DRAFT_CHECKS = ['agreeAge', 'agreeTerms', 'agreePrivacy'];
@@ -137,7 +137,7 @@ function accountHTML(message) {
         <li>내가 쓴 후기와 후기 사진, 내가 누른 추천</li>
       </ul>
       ${fieldHTML('password', '비밀번호 확인', { type: 'password', autocomplete: 'current-password', maxlength: 72, extra: eyeButton('password') })}
-      <label class="consent"><input type="checkbox" name="clearLocal" checked /><span>이 기기에 남은 요리 기록 · 장보기 목록 · 식단도 지우기</span></label>
+      <label class="consent"><input type="checkbox" name="clearLocal" checked /><span>이 기기에 남은 요리 기록, 장보기 목록, 식단도 지우기</span></label>
       <label class="consent"><input type="checkbox" name="confirmDelete" /><span>위 내용을 확인했고, 탈퇴할게요</span></label>
       <p id="auth-msg" class="auth-msg" role="alert">${esc(message)}</p>
       <button type="submit" id="auth-submit" class="btn btn-danger btn-block">탈퇴하기</button>
@@ -201,7 +201,7 @@ function renderAuthForm(message = '') {
         <label class="consent consent-all"><input type="checkbox" data-auth="agree-all" /><span>모두 동의해요</span></label>
         <label class="consent"><input type="checkbox" name="agreeAge" /><span><b>[필수]</b> 만 14세 이상이에요</span></label>
         <label class="consent"><input type="checkbox" name="agreeTerms" /><span><b>[필수]</b> 이용약관에 동의해요 <a href="/terms" target="_blank" rel="noopener">내용 보기</a></span></label>
-        <label class="consent"><input type="checkbox" name="agreePrivacy" /><span><b>[필수]</b> 개인정보 수집 · 이용에 동의해요 <a href="/privacy" target="_blank" rel="noopener">내용 보기</a></span></label>
+        <label class="consent"><input type="checkbox" name="agreePrivacy" /><span><b>[필수]</b> 개인정보 수집, 이용에 동의해요 <a href="/privacy" target="_blank" rel="noopener">내용 보기</a></span></label>
       </fieldset>
     `}
     <p id="auth-msg" class="auth-msg" role="alert">${esc(message)}</p>
@@ -222,7 +222,7 @@ function val(name) {
   return authForm.querySelector(`[name="${name}"]`)?.value ?? '';
 }
 
-// 비밀번호에 들어가면 안 되는 아이디 · 이메일 (재설정할 때는 로그인한 계정의 것)
+// 비밀번호에 들어가면 안 되는 아이디, 이메일 (재설정할 때는 로그인한 계정의 것)
 const pwContext = () => ({
   username: val('username') || Store.profile?.username || '',
   email: val('email') || (auth.mode === 'reset' ? Store.user?.email || '' : ''),
@@ -452,7 +452,7 @@ authForm.addEventListener('submit', async (e) => {
 authDialog.addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) return authDialog.close();
   if (e.target !== authDialog) return;
-  // 적던 회원가입 · 정보 완성 · 새 비밀번호 창은 바깥을 눌러도 닫지 않음 (닫기 버튼으로만)
+  // 적던 회원가입, 정보 완성, 새 비밀번호 창은 바깥을 눌러도 닫지 않음 (닫기 버튼으로만)
   if (STICKY_MODES.includes(auth.mode) && isDirty()) {
     authForm.classList.remove('nudge');
     void authForm.offsetWidth;
@@ -462,7 +462,7 @@ authDialog.addEventListener('click', (e) => {
   authDialog.close();
 });
 
-// 비밀번호 재설정 메일의 링크로 돌아왔을 때 · 링크가 만료됐을 때
+// 비밀번호 재설정 메일의 링크로 돌아왔을 때, 링크가 만료됐을 때
 function handleMailLink() {
   if (Store.isDemo) return;
   if (Store.user && Store.takeRecovery()) return openAuth('', 'reset');

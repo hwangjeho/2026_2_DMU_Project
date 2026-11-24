@@ -1,33 +1,33 @@
 /* =====================================================================
-   Pop Accent — 60·30·10 "Unexpected Accent Color"
+   Pop Accent — 60, 30, 10 "Unexpected Accent Color"
    ---------------------------------------------------------------------
-   기존 테마(종이 바탕 · 먹색 글자 · 차분한 강조색)는 그대로 두고,
+   기존 테마(종이 바탕, 먹색 글자, 차분한 강조색)는 그대로 두고,
    테마마다 '뜻밖의 팝 컬러' 하나를 정해 눈이 가야 할 몇 곳에만 찍는다.
 
    60%  --bg              종이 바탕
-   30%  --text / --accent 먹색 글자 · 선 · 보조 버튼
-   10%  --pop             첫 화면 형광펜 · 주 버튼 2개 · 개수 표시 · 펼친 FAQ 질문 ·
-                          새로 붙은 스티커 · 요리 카드 밑줄
+   30%  --text / --accent 먹색 글자, 선, 보조 버튼
+   10%  --pop             첫 화면 형광펜, 주 버튼 2개, 개수 표시, 펼친 FAQ 질문, 
+                          새로 붙은 스티커, 요리 카드 밑줄
    → 아래 목록 밖으로 --pop 을 늘리면 10%가 깨지니 주의.
    ===================================================================== */
 
 /* ---------- 테마별 팝 컬러 ----------
-   글자는 모든 팝 컬러 위에서 먹색(--on-pop) · 대비 4.7:1 이상 */
+   글자는 모든 팝 컬러 위에서 먹색(--on-pop), 대비 4.7:1 이상 */
 :root {
   --on-pop: #121316;
-  --pop: #00e676;                        /* 기본 · 토마토: 네온 민트 라임 */
+  --pop: #00e676;                        /* 기본, 토마토: 네온 민트 라임 */
   --pop-glow: rgb(0 230 118 / 0.4);
   --pop-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 :root[data-theme="blueberry-light"],
 :root[data-theme="sesame-light"],
 :root[data-theme="sesame"] {
-  --pop: #ff0055;                        /* 블루베리 라이트 · 흑임자: 일렉트릭 핑크 */
+  --pop: #ff0055;                        /* 블루베리 라이트, 흑임자: 일렉트릭 핑크 */
   --pop-glow: rgb(255 0 85 / 0.32);
 }
 :root[data-theme="dark"],
 :root[data-theme="blueberry"] {
-  --pop: #ccff00;                        /* 다크 · 블루베리: 네온 옐로 */
+  --pop: #ccff00;                        /* 다크, 블루베리: 네온 옐로 */
   --pop-glow: rgb(204 255 0 / 0.3);
 }
 @media (prefers-color-scheme: dark) {
@@ -53,11 +53,11 @@
 
 
 /* =====================================================================
-   2) 주 버튼 2개: 첫 화면 "재료 고르기" · AI 셰프 "레시피 받기"
+   2) 주 버튼 2개: 첫 화면 "재료 고르기", AI 셰프 "레시피 받기"
       냉장고 스티커와 같은 '먹색 테두리 + 그림자' 말투에 팝 컬러를 입힘
    ===================================================================== */
 .hero-cta .btn-primary,
-#ai-submit {
+.ai-go {
   border: 2px solid var(--text);
   background: var(--pop);
   color: var(--on-pop);
@@ -69,25 +69,32 @@
     background-color 0.2s var(--ease);
 }
 .hero-cta .btn-primary:hover:not(:disabled),
-#ai-submit:hover:not(:disabled) {
+.ai-go:hover:not(:disabled) {
   background: var(--pop);
   transform: translate(-2px, -2px);
   box-shadow: 5px 5px 0 var(--text), 0 14px 32px -10px var(--pop-glow);
 }
 .hero-cta .btn-primary:active:not(:disabled),
-#ai-submit:active:not(:disabled) {
+.ai-go:active:not(:disabled) {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 var(--text);
 }
 .hero-cta .btn-primary .ph,
-#ai-submit .ph { transition: transform 0.4s var(--pop-spring); }
+.ai-go .ph { transition: transform 0.4s var(--pop-spring); }
 .hero-cta .btn-primary:hover .ph,
-#ai-submit:hover:not(:disabled) .ph { transform: rotate(-14deg) scale(1.18); }
-#ai-submit:disabled { box-shadow: none; }
+.ai-go:hover:not(:disabled) .ph { transform: rotate(-14deg) scale(1.18); }
+.ai-go:disabled { box-shadow: none; }
+.ai-go { min-height: 54px; font-size: 1.04rem; letter-spacing: -0.01em; }
+.ai-go .ph { font-size: 1.2em; }
+@media (prefers-reduced-motion: no-preference) {
+  .ai-go:not(:disabled) .ph-sparkle { animation: ai-go-twinkle 2.4s ease-in-out infinite; }
+}
+.ai-go:hover .ph-sparkle { animation: none; }
+@keyframes ai-go-twinkle { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(-14deg) scale(1.22); } 90% { transform: rotate(8deg) scale(1.05); } }
 
 
 /* =====================================================================
-   3) 숫자: 냉장고 개수 · 고른 재료 개수 · 바로 만들 수 있는 요리 개수
+   3) 숫자: 냉장고 개수, 고른 재료 개수, 바로 만들 수 있는 요리 개수
    ===================================================================== */
 .fridge-count:not(:empty),
 .dd-count,
@@ -106,7 +113,7 @@
 
 
 /* =====================================================================
-   4) 고르기 · 냉장고 스티커
+   4) 고르기, 냉장고 스티커
    ===================================================================== */
 .ing-tile input:checked + .ing-tile-face .ing-tile-check { background: var(--pop); color: var(--on-pop); }
 
@@ -125,7 +132,7 @@
 
 
 /* =====================================================================
-   5) 길잡이: 지금 보는 메뉴 · AI 셰프 표식 · 묶음 담기 + · 요리 카드 밑줄
+   5) 길잡이: 지금 보는 메뉴, AI 셰프 표식, 묶음 담기 +, 요리 카드 밑줄
    ===================================================================== */
 .nav-link.active { box-shadow: inset 0 -3px 0 var(--pop); }
 .ai-badge::before { background: var(--pop); box-shadow: 0 0 0 1px var(--text); }

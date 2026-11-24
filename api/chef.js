@@ -17,7 +17,7 @@ const SYSTEM_PROMPT = `당신은 한식, 양식, 중식, 일식은 물론 태국
 [재료]
 - 이 사람의 냉장고에는 사용자가 준 재료만 있습니다. 레시피는 반드시 사용자가 준 재료와 기본 양념(물, 소금, 설탕, 간장, 식용유, 후추)만으로 완성되어야 합니다.
 - 그 밖의 재료(마늘, 파, 고춧가루, 참기름 등 흔한 것도 포함)는 없다고 보고 쓰지 않습니다. 넣으면 맛이 확실히 좋아지는 재료가 있다면 딱 하나만 opt를 true로 해서 "있으면 더 좋은 재료"로 적습니다.
-- 준 재료를 모두 쓸 필요는 없지만, 되도록 많이 활용합니다. 쓴 기본 양념도 재료 목록에 양과 함께 적습니다.
+- 준 재료를 모두 쓸 필요는 없습니다. 재료가 적으면 되도록 많이 활용하고, 많으면(8개 이상) 서로 잘 어울리는 3~6가지만 골라 한 요리로 만듭니다. 맛이 안 어울리는 재료를 억지로 섞지 않습니다. 쓴 기본 양념도 재료 목록에 양과 함께 적습니다.
 - 양은 1인분 기준입니다. 단위는 밥숟가락, 티스푼, 종이컵, 꼬집, 개, 줌, 장, 쪽, 대, 공기, 캔, 팩, 봉지, 약간만 씁니다. ml, g, cc는 쓰지 않습니다.
 - 마른 미역, 다시마, 건표고버섯, 당면처럼 물에 불리면 몇 배로 커지는 말린 재료는 이름에 "마른"을 붙이고 마른 상태의 양으로 적습니다. 1인분에 마른 미역은 반 줌(약 2~3g), 다시마는 손바닥 반만 한 1장, 당면은 1줌을 넘기지 않습니다.
 
@@ -34,8 +34,8 @@ const SYSTEM_PROMPT = `당신은 한식, 양식, 중식, 일식은 물론 태국
 - cuisine은 korean, western, chinese, japanese, other 중 하나, cuisine_name은 한식, 양식, 태국식처럼 짧게 적습니다.
 - kcal은 1인분의 대략적인 칼로리입니다.
 - 피할 요리가 주어지면 이름만 바꾼 비슷한 요리도 피하고, 조리법(볶음, 국물, 조림, 부침, 무침, 덮밥, 면 등)부터 다른 요리를 고릅니다.
-- 요리 방향이 주어지면 그 방향을 따릅니다. 재료와 정말 어울리지 않을 때만 가장 가까운 다른 방향을 고릅니다.
-- 재료가 음식이 아니거나 요리를 만들 수 없으면 error에 이유를 한 문장으로 적습니다.`;
+- 요리 방향은 다양하게 고르라는 참고일 뿐입니다. 재료와 어울리면 따르고, 어울리지 않으면 말없이 재료에 가장 잘 맞는 다른 요리를 만듭니다. 요리 방향 때문에 error를 쓰지 않습니다.
+- error는 재료가 음식이 아니어서 어떤 요리도 만들 수 없을 때만 한 문장으로 적고, 그 밖에는 빈 문자열로 둡니다.`;
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -67,7 +67,7 @@ const SCHEMA = {
   propertyOrdering: ['error', 'name', 'cuisine', 'cuisine_name', 'minutes', 'level', 'tools', 'kcal', 'items', 'steps', 'tip'],
 };
 
-/* ---------- 남용 막기 · 캐시 ---------- */
+/* ---------- 남용 막기, 캐시 ---------- */
 const RATE = { windowMs: 60_000, max: 10 };
 const hits = new Map();
 const cache = new Map();
@@ -137,13 +137,13 @@ function quotaMessage(r, who) {
     : `비회원은 하루 ${who.limit}번까지예요. 로그인하면 하루 ${LIMITS.member}번까지 쓸 수 있어요.`;
 }
 
-/* ---------- 입력 · 출력 정리 ---------- */
+/* ---------- 입력, 출력 정리 ---------- */
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const clamp = (n, lo, hi, fallback) => (Number.isFinite(Number(n)) ? Math.min(hi, Math.max(lo, Math.round(Number(n)))) : fallback);
 
 function readInput(body) {
   const list = (v, maxItems, maxLen) => [...new Set((Array.isArray(v) ? v : []).map((x) => clean(x, maxLen)).filter(Boolean))].slice(0, maxItems);
-  return { ingredients: list(body?.ingredients, 15, 20), exclude: list(body?.exclude, 8, 40), direction: pickDirection() };
+  return { ingredients: list(body?.ingredients, 25, 20), exclude: list(body?.exclude, 8, 40), direction: pickDirection() };
 }
 
 const DRIED_MAX = [
@@ -239,7 +239,12 @@ const DIRECTIONS = [
   '한식 볶음', '한식 국이나 찌개', '한식 조림이나 찜', '전이나 부침개', '비빔밥이나 덮밥', '무침이나 샐러드', '분식',
   '양식 파스타나 리조또', '양식 팬 요리', '수프나 스튜', '중식 볶음', '일식 덮밥이나 정식', '동남아식', '멕시코식', '지중해식',
 ];
-const pickDirection = () => DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+// 재료를 많이 타는 방향(동남아, 멕시코, 지중해)은 덜 자주 뽑음
+const RARE = new Set(['동남아식', '멕시코식', '지중해식']);
+const pickDirection = () => {
+  const pool = DIRECTIONS.flatMap((d) => (RARE.has(d) ? [d] : [d, d, d]));
+  return pool[Math.floor(Math.random() * pool.length)];
+};
 
 // 준 재료와 기본 양념이 아닌 재료는 "있으면 더 좋은 재료"(선택)로 바꿈
 const SEASONINGS = ['소금', '설탕', '간장', '식용유', '후추'];
@@ -321,6 +326,8 @@ const callAI = (key, opts) => (PROVIDER === 'openai' ? callOpenAI(key, opts) : c
 async function askGemini(key, { ingredients, exclude, direction }) {
   const prompt = `재료: ${ingredients.join(', ')}${direction ? `\n요리 방향: ${direction}` : ''}${exclude.length ? `\n피할 요리: ${exclude.join(', ')}` : ''}`;
   const { raw, tokens } = await callAI(key, { system: SYSTEM_PROMPT, prompt, schema: SCHEMA, maxOutputTokens: 1200, temperature: 0.8, name: 'recipe' });
+  // 요리 방향과 재료가 안 맞아 거절했으면 방향 없이 한 번 더 (하루 사용 횟수는 그대로 1번)
+  if (raw.error && !raw.name && direction) return askGemini(key, { ingredients, exclude, direction: '' });
   if (raw.error && !raw.name) {
     const err = new Error(clean(raw.error, 120));
     err.status = 422;
@@ -331,15 +338,31 @@ async function askGemini(key, { ingredients, exclude, direction }) {
 
 /* ---------- 하루 세 끼 식단 ---------- */
 // 레시피를 새로 만들지 않고 화면이 보낸 후보 중에서 고르기만 함 (영양 숫자는 화면이 재료 열량으로 계산한 값)
-const PLAN_PROMPT = `당신은 자취생의 하루 식단을 짜는 영양사입니다. 후보 요리 중에서 아침, 점심, 저녁을 하나씩 고릅니다.
-후보 한 줄: 번호|요리|종류|주재료|kcal|탄수화물g|단백질g|지방g|더 살 재료 수
-고르는 기준 (위에서부터 중요한 순서)
-1. 더 살 재료가 0인 요리를 먼저 고릅니다. 냉장고에 있는 재료로 먹는 것이 목적입니다.
-2. 세 끼의 주재료는 모두 달라야 하고, 조리법(볶음, 국물, 밥, 면 등)과 종류도 되도록 다르게 고릅니다.
-3. 세 끼를 더한 열량 비율이 탄수화물 55~65%, 단백질 15~20%, 지방 15~30%에 가깝게, 단백질은 하루 50g 이상
-4. 세 끼 합계가 1,400~2,200kcal
-5. 아침은 가볍고 빨리 되는 요리, 저녁은 든든한 요리
-why는 그 끼니로 고른 이유를 20자 이내로, tip은 부족한 영양을 채울 곁들임(우유, 과일, 삶은 달걀 등) 한 문장을 40자 이내로 씁니다.`;
+const PLAN_PROMPT = [
+  '# 역할',
+  '당신은 자취생의 하루 식단을 짜는 영양사입니다. 사용자가 보낸 후보 요리 목록에서 아침, 점심, 저녁을 하나씩 골라 JSON으로만 답합니다.',
+  '',
+  '# 입력 형식',
+  '첫 줄은 후보 수이고, 그다음 줄부터 후보가 한 줄에 하나씩 옵니다.',
+  '번호|요리|종류|주재료|kcal|탄수화물g|단백질g|지방g|더 살 재료 수',
+  '',
+  '# 반드시 지킬 것',
+  '- n은 후보 목록에 있는 번호(1부터 후보 수까지의 정수)만 씁니다. 목록에 없는 요리를 지어내지 않습니다.',
+  '- 아침, 점심, 저녁의 n은 서로 다릅니다.',
+  '- 세 끼의 주재료가 서로 다르게 고릅니다. 후보가 부족해 어쩔 수 없을 때만 겹쳐도 됩니다.',
+  '',
+  '# 고르는 기준 (위에 있을수록 중요)',
+  '1. 더 살 재료 수가 0인 요리를 먼저 고릅니다. 냉장고에 있는 재료로 먹는 것이 목적입니다.',
+  '2. 조리법(볶음, 국물, 밥, 면 등)과 종류가 세 끼 동안 되도록 겹치지 않게 합니다.',
+  '3. 아침은 가볍고 빨리 되는 요리, 점심은 무난한 한 그릇, 저녁은 단백질이 많은 든든한 요리로 고릅니다.',
+  '4. 세 끼 합계가 1,400~2,200kcal, 단백질 50g 이상에 가깝게 합니다.',
+  '5. 세 끼를 더한 열량 비율이 탄수화물 55~65%, 단백질 15~20%, 지방 15~30%에 가깝게 합니다.',
+  '',
+  '# 문장 쓰는 법',
+  '- why: 그 끼니로 고른 이유를 20자 이내 한국어 한 구절로 씁니다. 예: "냉장고 재료로 바로 돼요", "단백질을 채워 줘요"',
+  '- tip: 세 끼에 부족한 영양을 채울 곁들임(우유, 과일, 삶은 달걀, 김 등)을 40자 이내 한 문장으로 씁니다.',
+  '- 번호, 칼로리 숫자, 영어, 이모지는 why와 tip에 쓰지 않습니다. 존댓말(~요)로 씁니다.',
+].join('\n');
 
 const PLAN_SCHEMA = {
   type: 'OBJECT',
@@ -368,12 +391,15 @@ function readPlanInput(body) {
   return { candidates: [...new Map(candidates.map((c) => [c.id, c])).values()] };
 }
 
-async function askPlan(key, { candidates }) {
-  const prompt = candidates.map((c, i) => `${i + 1}|${c.name}|${c.type}|${c.main}|${c.kcal}|${c.c}|${c.p}|${c.f}|${c.miss}`).join('\n');
-  const { raw, tokens } = await callAI(key, { system: PLAN_PROMPT, prompt, schema: PLAN_SCHEMA, maxOutputTokens: 300, temperature: 0.5, name: 'meal_plan' });
+async function askPlan(key, { candidates }, retry = false) {
+  const rows = candidates.map((c, i) => `${i + 1}|${c.name}|${c.type}|${c.main}|${c.kcal}|${c.c}|${c.p}|${c.f}|${c.miss}`);
+  const prompt = `후보 ${candidates.length}개 (n은 1~${candidates.length})\n${rows.join('\n')}`;
+  const { raw, tokens } = await callAI(key, { system: PLAN_PROMPT, prompt, schema: PLAN_SCHEMA, maxOutputTokens: 300, temperature: retry ? 0.2 : 0.4, name: 'meal_plan' });
   const slots = ['breakfast', 'lunch', 'dinner'];
   const picked = slots.map((slot) => ({ slot, i: Number(raw?.[slot]?.n) - 1, why: clean(raw?.[slot]?.why, 30) }));
   const ok = picked.every((m) => Number.isInteger(m.i) && candidates[m.i]) && new Set(picked.map((m) => m.i)).size === 3;
+  // 번호가 틀리거나 겹치면 한 번만 더 물어봄
+  if (!ok && !retry) return askPlan(key, { candidates }, true);
   if (!ok) {
     const err = new Error('AI가 식단을 제대로 고르지 못했어요. 다시 시도해 주세요.');
     err.status = 502;
@@ -382,7 +408,7 @@ async function askPlan(key, { candidates }) {
   return { plan: { meals: picked.map((m) => ({ slot: m.slot, id: candidates[m.i].id, why: m.why })), tip: clean(raw.tip, 60) }, tokens };
 }
 
-// 사용자에게는 일반 문구만, 자세한 원인(키 · 모델 · 권한)은 서버 로그에만
+// 사용자에게는 일반 문구만, 자세한 원인(키, 모델, 권한)은 서버 로그에만
 function friendly(status, msg) {
   const outOfCredit = /insufficient_quota|billing/i.test(msg);
   if (status !== 429 || outOfCredit) console.error('AI 요청 실패', PROVIDER, status, MODEL, msg.slice(0, 200));

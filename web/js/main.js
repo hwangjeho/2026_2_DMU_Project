@@ -218,7 +218,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ================= 선택한 재료 · 결과 ================= */
+/* ================= 선택한 재료, 결과 ================= */
 // 로그인하면 냉장고 재료를 계정에 저장해 다른 기기에서도 같은 냉장고를 봄
 // fridge:owner = 이 브라우저의 재료가 누구 것인지 (비회원일 때 고른 재료는 비어 있음)
 const LS_OWNER = 'fridge:owner';
@@ -266,9 +266,10 @@ function onSelectionChange({ upload = true } = {}) {
   renderSelected();
   renderResults();
   if (typeof Kitchen !== 'undefined') Kitchen.onSelection();
+  if (typeof AiChef !== 'undefined') AiChef.sync();
 }
 
-// 냉장고 그림: 고른 재료가 스티커로 붙음. 누른 곳(재료 칸 · 묶음 · 빠른 담기)에서 날아 들어감
+// 냉장고 그림: 고른 재료가 스티커로 붙음. 누른 곳(재료 칸, 묶음, 빠른 담기)에서 날아 들어감
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flyFrom = new Map();
 
@@ -447,7 +448,7 @@ function openRecipe(id, servings = state.servings, { fromHistory = false } = {})
   if (!fromHistory) pushRecipeUrl(id);
 }
 
-// 팝업으로 열어도 주소는 그 레시피의 페이지 주소로. 새로고침 · 공유하면 미리 만든 레시피 페이지가 열림
+// 팝업으로 열어도 주소는 그 레시피의 페이지 주소로. 새로고침, 공유하면 미리 만든 레시피 페이지가 열림
 const pageMeta = { title: document.title, desc: document.querySelector('meta[name="description"]')?.content || '' };
 let leavingByCode = false;
 let closingByHistory = false;
@@ -528,7 +529,7 @@ function costHTML(r, servings) {
     <details class="cost">
       <summary>
         <span class="cost-icon">${icon('coins')}</span>
-        <span class="cost-main"><b>재료비 약 ${fmtWon(c.total)}</b><small>${servings}인분${servings > 1 ? ` · 1인분 약 ${fmtWon(c.total / servings)}` : ''}</small></span>
+        <span class="cost-main"><b>재료비 약 ${fmtWon(c.total)}</b><small>${servings}인분${servings > 1 ? `, 1인분 약 ${fmtWon(c.total / servings)}` : ''}</small></span>
         <span class="cost-more">재료별 보기${icon('caret-down')}</span>
       </summary>
       <ul class="cost-lines">${c.lines.map(({ line, cost }) => `
@@ -985,7 +986,7 @@ function renderAuthArea() {
     area.innerHTML = `<span class="demo-badge" title="config.js에 Supabase 정보를 넣으면 계정별로 저장돼요">${icon('flask')}데모 모드</span>`;
   } else if (Store.user) {
     const who = Store.profile ? `${Store.profile.nickname} 님` : Store.user.email;
-    area.innerHTML = `<button type="button" class="btn btn-ghost btn-sm user-btn" data-action="account" title="내 정보 · 회원 탈퇴">${icon('user-circle')}<span class="user-email">${esc(who)}</span></button>
+    area.innerHTML = `<button type="button" class="btn btn-ghost btn-sm user-btn" data-action="account" title="내 정보, 회원 탈퇴">${icon('user-circle')}<span class="user-email">${esc(who)}</span></button>
       <button type="button" class="btn btn-ghost btn-sm" data-action="logout">${icon('sign-out')}로그아웃</button>`;
   } else {
     area.innerHTML = `<button type="button" class="btn btn-primary btn-sm" data-action="login">${icon('sign-in')}로그인</button>`;
@@ -993,7 +994,7 @@ function renderAuthArea() {
   $('#demo-banner').hidden = !Store.isDemo;
 }
 
-/* ================= 화면 전환 · 공통 클릭 ================= */
+/* ================= 화면 전환, 공통 클릭 ================= */
 function setView(view) {
   state.view = view;
   document.querySelectorAll('.nav [data-view]').forEach((b) => {

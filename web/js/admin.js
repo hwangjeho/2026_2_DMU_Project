@@ -68,7 +68,7 @@
     return data;
   }
 
-  /* ---------- 로그인 · 권한 ---------- */
+  /* ---------- 로그인, 권한 ---------- */
   function showGate(message, { login = true } = {}) {
     $('#admin-gate').hidden = false;
     $('#admin-nav').hidden = true;
@@ -217,9 +217,9 @@
     return `
       ${reportAlert}
       <dl class="kpis">
-        ${stat('전체 회원', s.members, `오늘 ${num(s.membersToday)}명 · 최근 7일 ${num(s.members7)}명${s.banned ? ` · 정지 ${num(s.banned)}명` : ''}`)}
-        ${stat('모두의 레시피', s.recipes, s.recipes == null ? '표가 없어요' : `최근 7일 ${num(s.recipes7)}개${s.hidden ? ` · 숨김 ${num(s.hidden)}개` : ''}`)}
-        ${stat('후기', s.reviews, s.reviews == null ? '표가 없어요' : `최근 7일 ${num(s.reviews7)}개 · 추천 ${num(s.likes)}개`)}
+        ${stat('전체 회원', s.members, `오늘 ${num(s.membersToday)}명, 최근 7일 ${num(s.members7)}명${s.banned ? `, 정지 ${num(s.banned)}명` : ''}`)}
+        ${stat('모두의 레시피', s.recipes, s.recipes == null ? '표가 없어요' : `최근 7일 ${num(s.recipes7)}개${s.hidden ? `, 숨김 ${num(s.hidden)}개` : ''}`)}
+        ${stat('후기', s.reviews, s.reviews == null ? '표가 없어요' : `최근 7일 ${num(s.reviews7)}개, 추천 ${num(s.likes)}개`)}
         ${stat('오늘 AI 셰프', s.aiToday, aiPct == null ? '사용량 표가 없어요' : `하루 한도 ${num(s.aiLimit)}회의 ${aiPct}%`)}
       </dl>
 
@@ -237,16 +237,16 @@
         </section>
         <section class="admin-panel" aria-labelledby="recent-recipes-title">
           <h2 id="recent-recipes-title">최근 올라온 레시피</h2>
-          ${list(d.recentRecipes, (r) => `<li><a class="li-main" href="/?recipe=u:${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.hidden ? '<span class="badge-hidden">숨김</span>' : ''}<span class="li-meta">${esc(r.author)} · ${day(r.created_at)}</span></li>`, '아직 올라온 레시피가 없어요.')}
+          ${list(d.recentRecipes, (r) => `<li><a class="li-main" href="/?recipe=u:${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.hidden ? '<span class="badge-hidden">숨김</span>' : ''}<span class="li-meta">${esc(r.author)}, ${day(r.created_at)}</span></li>`, '아직 올라온 레시피가 없어요.')}
           <button type="button" class="btn-link" data-goto="recipes">레시피 전체 보기</button>
         </section>
         <section class="admin-panel" aria-labelledby="top-recipes-title">
           <h2 id="top-recipes-title">추천 많은 레시피</h2>
-          ${list(d.topRecipes, (r) => `<li><a class="li-main" href="/?recipe=u:${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="li-meta">추천 ${num(r.likes)} · ${esc(r.author)}</span></li>`, '아직 추천받은 레시피가 없어요.')}
+          ${list(d.topRecipes, (r) => `<li><a class="li-main" href="/?recipe=u:${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="li-meta">추천 ${num(r.likes)}, ${esc(r.author)}</span></li>`, '아직 추천받은 레시피가 없어요.')}
         </section>
         <section class="admin-panel" aria-labelledby="logs-title">
           <h2 id="logs-title">최근 관리 기록</h2>
-          ${list(d.logs, (l) => `<li><span class="li-main">${esc(l.action)} <small>${esc(l.target || '')}</small></span><span class="li-meta">${esc(l.admin || '관리자')} · ${dateTime(l.created_at)}</span></li>`, '아직 관리 기록이 없어요.')}
+          ${list(d.logs, (l) => `<li><span class="li-main">${esc(l.action)} <small>${esc(l.target || '')}</small></span><span class="li-meta">${esc(l.admin || '관리자')}, ${dateTime(l.created_at)}</span></li>`, '아직 관리 기록이 없어요.')}
         </section>
       </div>`;
   }
@@ -272,7 +272,7 @@
       ${countLine(d, '회원')}
       <div class="table-wrap">
         <table class="admin-table">
-          <thead><tr><th scope="col">닉네임 · 아이디</th><th scope="col">이름 · 이메일</th><th scope="col">가입 · 최근 로그인</th><th scope="col" class="num">레시피</th><th scope="col" class="num">후기</th><th scope="col">상태</th><th scope="col"><span class="visually-hidden">관리</span></th></tr></thead>
+          <thead><tr><th scope="col">닉네임, 아이디</th><th scope="col">이름, 이메일</th><th scope="col">가입, 최근 로그인</th><th scope="col" class="num">레시피</th><th scope="col" class="num">후기</th><th scope="col">상태</th><th scope="col"><span class="visually-hidden">관리</span></th></tr></thead>
           <tbody>
             ${d.rows.length ? d.rows.map((u) => `
               <tr>
@@ -332,7 +332,7 @@
           ${r.photo ? `<a class="review-admin-img" href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(r.photo)}" alt="${esc(r.author_name)} 님의 후기 사진" loading="lazy" /></a>` : ''}
           <div class="review-admin-main">
             <p class="review-admin-body">${esc(r.body)}</p>
-            <p class="li-meta">${esc(r.author_name)} · ${recipeLink(r)} · ${dateTime(r.created_at)}</p>
+            <p class="li-meta">${esc(r.author_name)}, ${recipeLink(r)}, ${dateTime(r.created_at)}</p>
           </div>
           <button type="button" class="btn-link danger" data-act="delete-review" data-id="${esc(r.id)}" data-label="${esc(r.body.slice(0, 30))}">삭제</button>
         </li>`).join('')}</ul>` : `<p class="admin-empty">${st.reviews.q ? '찾는 후기가 없어요.' : '아직 남겨진 후기가 없어요.'}</p>`}
@@ -345,7 +345,7 @@
       if (!r.exists) return '<span class="li-meta">이미 지워진 글이에요.</span>';
       const link = r.type === 'recipe' ? `/?recipe=u:${encodeURIComponent(r.target_id)}` : r.recipe_id ? `/?recipe=${encodeURIComponent(r.recipe_id)}` : null;
       return `${link ? `<a href="${esc(link)}" target="_blank" rel="noopener"><b>${esc(r.title)}</b></a>` : `<b>${esc(r.title)}</b>`}
-        <br><small>${esc(r.author || '')}${r.hidden ? ' · <span class="badge badge-warn">숨김</span>' : ''}</small>`;
+        <br><small>${esc(r.author || '')}${r.hidden ? ', <span class="badge badge-warn">숨김</span>' : ''}</small>`;
     };
     const fix = (r) => {
       if (!r.exists || r.status !== 'open') return '';
@@ -389,7 +389,7 @@
     load('reports');
   });
 
-  /* ---------- 검색 · 필터 · 페이지 ---------- */
+  /* ---------- 검색, 필터, 페이지 ---------- */
   document.querySelectorAll('[data-search]').forEach((form) => {
     const tab = form.dataset.search;
     let timer;

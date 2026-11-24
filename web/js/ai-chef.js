@@ -3,10 +3,13 @@ const AiChef = (() => {
   const RECENT_KEY = 'fridge:ai-recent';
   const RECENT_SETS = 30;
   const RECENT_PER_SET = 6;
-  const MAX_ING = 15;
+  const EXTRA_KEY = 'fridge:ai-extra';
+  const MAX_ING = 25;
+  const MAX_EXTRA = 10;
   const POPULAR = ['egg', 'rice', 'kimchi', 'onion', 'greenonion', 'tofu', 'ramen', 'tuna', 'spam', 'potato', 'pork', 'tomato', 'cheese', 'mushroom', 'chicken', 'sausage'];
   const TABS = [{ id: 'popular', name: '자주 쓰는' }, ...CATEGORIES];
-  const ai = { ings: [], results: [], busy: false, n: 0, cat: 'popular' };
+  // 목록에 있는 재료는 내 냉장고(state.selected)와 같은 목록을 쓰고, 목록에 없는 재료만 따로 둠
+  const ai = { extra: load(EXTRA_KEY, []).filter((n) => typeof n === 'string').slice(0, MAX_EXTRA), results: [], busy: false, n: 0, cat: 'popular', last: '' };
 
   const input = $('#ai-input');
   const tags = $('#ai-tags');
@@ -19,31 +22,72 @@ const AiChef = (() => {
   const short = (i) => i.name.replace(/\s*\(.*\)$/, '');
 
   /* ---------- 고른 재료 ---------- */
-  function addIngs(names) {
-    let added = 0;
-    for (const raw of names) {
+  const knownId = (name) => {
+    const id = ING_BY_NAME[name];
+    return id && ING[id] ? id : null;
+  };
+
+  function names() {
+    const known = [...state.selected].map((id) => ING[id]).filter(Boolean).map(short);
+    return [...known, ...ai.extra.filter((n) => !known.includes(n))];
+  }
+
+  // 한 번에 보내는 재료는 최근에 담은 것부터 MAX_ING개
+  const sendList = () => names().slice(-MAX_ING);
+
+  function saveExtra() {
+    save(EXTRA_KEY, ai.extra);
+  }
+
+  function addIngs(list) {
+    let known = 0;
+    let extra = 0;
+    for (const raw of list) {
       const name = raw.replace(/\s+/g, ' ').trim().slice(0, 20);
-      if (!name || ai.ings.includes(name)) continue;
-      if (ai.ings.length >= MAX_ING) {
-        msg.textContent = `재료는 ${MAX_ING}개까지 고를 수 있어요.`;
-        break;
+      if (!name) continue;
+      const id = knownId(name);
+      if (id) {
+        if (!state.selected.has(id)) {
+          state.selected.add(id);
+          known++;
+        }
+      } else if (!ai.extra.includes(name)) {
+        if (ai.extra.length >= MAX_EXTRA) {
+          msg.textContent = `목록에 없는 재료는 ${MAX_EXTRA}개까지 담을 수 있어요.`;
+          break;
+        }
+        ai.extra.push(name);
+        extra++;
       }
-      ai.ings.push(name);
-      added++;
     }
-    if (added) changed();
+    if (extra) saveExtra();
+    if (known) onSelectionChange();
+    else if (extra) sync();
+  }
+
+  function remove(name) {
+    const id = knownId(name);
+    msg.textContent = '';
+    if (id && state.selected.has(id)) {
+      state.selected.delete(id);
+      onSelectionChange();
+      return;
+    }
+    ai.extra = ai.extra.filter((n) => n !== name);
+    saveExtra();
+    sync();
   }
 
   function toggle(name) {
-    if (ai.ings.includes(name)) {
-      ai.ings = ai.ings.filter((n) => n !== name);
-      msg.textContent = '';
-      changed();
-    } else addIngs([name]);
+    if (names().includes(name)) remove(name);
+    else addIngs([name]);
   }
 
-  function changed() {
-    ai.results = [];
+  // 내 냉장고나 AI 셰프 어느 쪽에서 바꿔도 여기로 모임
+  function sync() {
+    const key = names().join(',');
+    if (key !== ai.last) ai.results = [];
+    ai.last = key;
     render();
     renderResult();
   }
@@ -54,7 +98,8 @@ const AiChef = (() => {
   }
 
   function renderBasket() {
-    tags.innerHTML = ai.ings.map((name) => {
+    const list = names();
+    tags.innerHTML = list.map((name) => {
       const emoji = info(ING_BY_NAME[name])?.emoji;
       return `
         <li class="ai-tag">
@@ -62,16 +107,31 @@ const AiChef = (() => {
           <button type="button" class="tag-x" data-ai="remove" data-name="${esc(name)}" aria-label="${esc(name)} 빼기">${icon('x')}</button>
         </li>`;
     }).join('');
-    tags.hidden = !ai.ings.length;
-    $('#ai-empty').hidden = ai.ings.length > 0;
-    $('#ai-count').textContent = ai.ings.length;
-    $('[data-ai="clear"]').disabled = !ai.ings.length;
+    tags.hidden = !list.length;
+    $('#ai-empty').hidden = list.length > 0;
+    $('#ai-count').textContent = list.length;
+    $('#ai-over').hidden = list.length <= MAX_ING;
+    $('[data-ai="clear"]').disabled = !list.length;
+    renderCta();
+  }
+
+  function renderCta() {
+    const n = Math.min(names().length, MAX_ING);
+    const label = ai.busy ? '셰프가 고민 중이에요' : n ? `재료 ${n}개로 AI 레시피 받기` : 'AI 레시피 받기';
+    document.querySelectorAll('[data-ai="go"]').forEach((b) => {
+      b.disabled = ai.busy;
+      b.innerHTML = `${icon(ai.busy ? 'spinner-gap' : 'sparkle', ai.busy ? 'spin' : '')}${label}`;
+    });
+    submit.disabled = ai.busy;
+    submit.innerHTML = ai.busy
+      ? `${icon('spinner-gap', 'spin')}셰프가 고민 중이에요`
+      : `${icon('sparkle')}<span>${n ? `재료 ${n}개로 ` : ''}레시피 받기</span>`;
   }
 
   function renderPicker() {
     const q = input.value.trim();
     cats.innerHTML = TABS.map((t) => {
-      const n = t.id === 'popular' ? 0 : INGREDIENTS.filter((i) => i.cat === t.id && ai.ings.includes(short(i))).length;
+      const n = t.id === 'popular' ? 0 : INGREDIENTS.filter((i) => i.cat === t.id && state.selected.has(i.id)).length;
       const active = !q && t.id === ai.cat;
       return `<button type="button" class="ai-cat ${active ? 'active' : ''}" data-ai-cat="${t.id}" aria-pressed="${active}">${t.name}${n ? `<span class="ai-cat-n">${n}</span>` : ''}</button>`;
     }).join('');
@@ -83,7 +143,7 @@ const AiChef = (() => {
     grid.innerHTML = `
       ${list.map((i) => {
         const name = short(i);
-        const on = ai.ings.includes(name);
+        const on = state.selected.has(i.id);
         return `<button type="button" class="ai-ing ${on ? 'on' : ''}" data-ai="toggle" data-name="${esc(name)}" aria-pressed="${on}" title="${esc(i.name)}"><span class="ai-ing-emoji" aria-hidden="true">${i.emoji}</span>${esc(name)}</button>`;
       }).join('')}
       ${q && !exact ? `<button type="button" class="ai-ing ai-ing--add" data-ai="add-typed">${icon('plus')}${esc(q)} 직접 담기</button>` : ''}
@@ -109,9 +169,8 @@ const AiChef = (() => {
       if (pick) addIngs([short(pick)]);
       else addIngs([q]);
       renderPicker();
-    } else if (e.key === 'Backspace' && !input.value && ai.ings.length) {
-      ai.ings.pop();
-      changed();
+    } else if (e.key === 'Backspace' && !input.value && names().length) {
+      remove(names().at(-1));
     }
   });
 
@@ -131,7 +190,7 @@ const AiChef = (() => {
 
   /* ---------- 최근 추천 ---------- */
   // 같은 재료로 다시 받을 때 최근에 나온 요리는 피하도록 이름만 기억
-  const setKey = () => [...ai.ings].sort().join(',');
+  const setKey = () => sendList().sort().join(',');
 
   function recentNames() {
     return load(RECENT_KEY, {})[setKey()] || [];
@@ -158,7 +217,7 @@ const AiChef = (() => {
     const res = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ ingredients: ai.ings, exclude: [...new Set([...exclude, ...recentNames()])].slice(0, 8) }),
+      body: JSON.stringify({ ingredients: sendList(), exclude: [...new Set([...exclude, ...recentNames()])].slice(0, 8) }),
     });
     const data = await res.json().catch(() => ({}));
     if (data.usage) showQuota(data.usage);
@@ -175,7 +234,7 @@ const AiChef = (() => {
     const box = $('#ai-quota');
     const left = Math.max(0, limit - used);
     box.hidden = false;
-    box.innerHTML = `${icon('ticket')}오늘 ${member ? '' : '비회원 '}${limit}번 중 <b>${left}번</b> 남았어요${!member && left <= 3 ? ' · <button type="button" class="btn-link" data-action="login">로그인하면 더 많이</button>' : ''}`;
+    box.innerHTML = `${icon('ticket')}오늘 ${member ? '' : '비회원 '}${limit}번 중 <b>${left}번</b> 남았어요${!member && left <= 3 ? ', <button type="button" class="btn-link" data-action="login">로그인하면 더 많이</button>' : ''}`;
   }
 
   function toRecipe(raw) {
@@ -193,7 +252,8 @@ const AiChef = (() => {
     r.ai = true;
     r.cuisineName = raw.cuisine_name;
     r.raw = raw;
-    r.given = new Set([...ai.ings, ...ai.ings.map((n) => ING_BY_NAME[n]).filter(Boolean)]);
+    const given = sendList();
+    r.given = new Set([...given, ...given.map((n) => ING_BY_NAME[n]).filter(Boolean)]);
     state.userRecipes.set(r.id, r);
     return r;
   }
@@ -201,14 +261,15 @@ const AiChef = (() => {
   async function run(more = false) {
     if (ai.busy) return;
     flushInput();
-    if (!ai.ings.length) {
-      msg.textContent = '재료를 하나 이상 적어 주세요.';
+    if (!names().length) {
+      msg.textContent = '재료를 하나 이상 고르거나 적어 주세요.';
       input.focus();
       return;
     }
     ai.busy = true;
     msg.textContent = '';
     renderResult(true);
+    renderCta();
     try {
       const exclude = more ? ai.results.map((r) => r.name).slice(0, 5) : [];
       const raw = await ask(exclude);
@@ -221,12 +282,11 @@ const AiChef = (() => {
     } finally {
       ai.busy = false;
       renderResult();
+      renderCta();
     }
   }
 
   function renderResult(loading = false) {
-    submit.disabled = loading;
-    submit.innerHTML = loading ? `${icon('spinner-gap', 'spin')}셰프가 고민 중이에요` : `${icon('sparkle')}레시피 받기`;
     if (!ai.results.length && !loading) {
       out.innerHTML = '';
       return;
@@ -263,19 +323,20 @@ const AiChef = (() => {
         input.focus();
         break;
       case 'clear':
-        ai.ings = [];
+        ai.extra = [];
+        saveExtra();
         msg.textContent = '';
-        changed();
+        state.selected.clear();
+        onSelectionChange();
         break;
-      case 'from-fridge': {
-        const names = INGREDIENTS.filter((i) => state.selected.has(i.id)).map(short);
-        if (!names.length) {
-          msg.textContent = '내 냉장고에서 고른 재료가 없어요. 위에서 먼저 골라 주세요.';
-          return;
+      case 'go':
+        $('#ai-chef').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        if (names().length) run(false);
+        else {
+          msg.textContent = '냉장고에 재료를 담거나 여기서 골라 주세요.';
+          input.focus({ preventScroll: true });
         }
-        addIngs(names);
         break;
-      }
       case 'more':
         run(true);
         break;
@@ -301,6 +362,8 @@ const AiChef = (() => {
     });
   }
 
+  ai.last = names().join(',');
   render();
-  return { addIngs };
+  renderCta();
+  return { addIngs, sync };
 })();

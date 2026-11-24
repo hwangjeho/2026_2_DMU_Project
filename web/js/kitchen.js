@@ -34,7 +34,7 @@ const Kitchen = (() => {
     return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
   }
 
-  /* ================= 요리 기록 · 도장판 ================= */
+  /* ================= 요리 기록, 도장판 ================= */
   const me = () => (Store.isDemo ? null : Store.user?.id || null);
 
   function upload(entries) {
@@ -147,7 +147,7 @@ const Kitchen = (() => {
       ${recent.length ? `<ul class="log-list">${recent.map((e) => `
         <li>
           <button type="button" class="log-name" data-action="open-recipe" data-id="${esc(e.recipeId)}">${esc(e.name)}</button>
-          <span class="log-meta">${new Date(e.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })} · ${e.servings}인분</span>
+          <span class="log-meta">${new Date(e.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}, ${e.servings}인분</span>
           <button type="button" class="btn-icon btn-icon-sm" data-kt="remove-log" data-id="${esc(e.id)}" aria-label="${esc(e.name)} 기록 지우기">${icon('x')}</button>
         </li>`).join('')}</ul>`
         : `<p class="panel-empty">요리 모드에서 <b>완성</b>을 누르거나, 레시피의 <b>다 만들었어요</b>를 누르면 도장이 찍혀요.</p>`}`;
@@ -223,7 +223,7 @@ const Kitchen = (() => {
   const required = (r) => r.lines.filter((l) => !l.opt && !ALWAYS[l.id]).map((l) => l.id);
   const needsRice = (r) => !r.lines.some((l) => STAPLES.has(l.id));
 
-  // 국 · 찌개 · 반찬처럼 밥 · 면 · 빵이 없는 요리는 밥 한 공기를 더해 한 끼로 계산
+  // 국, 찌개, 반찬처럼 밥, 면, 빵이 없는 요리는 밥 한 공기를 더해 한 끼로 계산
   function mealOf(r) {
     const m = recipeMacros(r, has);
     const rice = needsRice(r);
@@ -234,7 +234,7 @@ const Kitchen = (() => {
       : { ...m, rice, missing };
   }
 
-  // 요리의 주재료: 기본 양념 · 밥을 뺀 첫 필수 재료
+  // 요리의 주재료: 기본 양념, 밥을 뺀 첫 필수 재료
   const mainIng = (r) => r.lines.find((l) => !l.opt && !ALWAYS[l.id] && l.id !== 'rice')?.id || r.lines[0]?.id;
 
   // 주재료가 겹치지 않게 번갈아 고름
@@ -414,7 +414,7 @@ const Kitchen = (() => {
               ${dishTile(m.r)}
               <span class="plan-main">
                 <strong>${esc(adapted(m.r).name)}${m.meal.rice ? '<small> + 밥 한 공기</small>' : ''}</strong>
-                <span class="plan-meta">${m.meal.kcal}kcal · 탄 ${m.meal.c}g · 단 ${m.meal.p}g · 지 ${m.meal.f}g</span>
+                <span class="plan-meta">${m.meal.kcal}kcal, 탄 ${m.meal.c}g, 단 ${m.meal.p}g, 지 ${m.meal.f}g</span>
                 ${m.why ? `<span class="plan-why">${esc(m.why)}</span>` : ''}
                 ${m.meal.missing.length ? `<span class="plan-buy">${icon('shopping-cart-simple')}살 것: ${m.meal.missing.map((id) => info(id).name).join(', ')}</span>` : `<span class="plan-ok">${icon('check')}지금 재료로 바로</span>`}
               </span>
@@ -690,7 +690,7 @@ const Kitchen = (() => {
         ctx.fillText(fitText(ctx, `${x2.missing.map((id) => info(id).name).join(', ')}만 더 있으면`, W - P * 2 - 180), P + 144, top2 + 132);
       } else {
         ctx.fillStyle = c.sub;
-        ctx.fillText(`${r.time}분 · ${levelText(r.level)} · ${recipeKcal(r)}kcal`, P + 144, top2 + 132);
+        ctx.fillText(`${r.time}분, ${levelText(r.level)}, ${recipeKcal(r)}kcal`, P + 144, top2 + 132);
       }
     });
 
@@ -771,7 +771,7 @@ const Kitchen = (() => {
       </li>`).join('');
   }
 
-  /* ================= 레시피 팝업 · 요리 찾기에서 오는 동작 ================= */
+  /* ================= 레시피 팝업, 요리 찾기에서 오는 동작 ================= */
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
     if (!el) return;

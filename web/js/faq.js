@@ -1,4 +1,4 @@
-// 자주 하는 질문: 질문 찾기 · 주소(#q-...)로 들어오면 그 질문을 펼침
+// 자주 하는 질문: 질문 찾기, 주소(#q-...)로 들어오면 그 질문을 펼침
 (() => {
   const input = document.getElementById('faq-search');
   const items = [...document.querySelectorAll('.faq-item')];

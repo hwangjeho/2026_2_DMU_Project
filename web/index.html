@@ -11,12 +11,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="naver-site-verification" content="39180cb50c2ae77bb390ad14292ba7659de1ccee" />
   <link rel="alternate" type="application/rss+xml" title="냉장고 퍼먹기 레시피" href="/rss.xml" />
-  <title>냉장고 퍼먹기 | 냉장고 파먹기 집밥 · 자취 요리 레시피 추천</title>
-  <meta name="description" content="냉장고에 있는 재료를 고르면 지금 만들 수 있는 집밥 · 자취 요리를 추천해 드려요. 한식, 양식, 중식, 일식 80가지 레시피를 종이컵과 밥숟가락 계량, 인분별 칼로리까지." />
+  <title>냉장고 퍼먹기 | 냉장고 파먹기 집밥, 자취 요리 레시피 추천</title>
+  <meta name="description" content="냉장고에 있는 재료를 고르면 지금 만들 수 있는 집밥, 자취 요리를 추천해 드려요. 한식, 양식, 중식, 일식 80가지 레시피를 종이컵과 밥숟가락 계량, 인분별 칼로리까지." />
   <link rel="canonical" href="https://www.refrirecipe.kr/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="냉장고 퍼먹기" />
-  <meta property="og:title" content="냉장고 퍼먹기 | 냉장고 파먹기 집밥 · 자취 요리 레시피 추천" />
+  <meta property="og:title" content="냉장고 퍼먹기 | 냉장고 파먹기 집밥, 자취 요리 레시피 추천" />
   <meta property="og:description" content="냉장고 속 재료만 체크하면 오늘의 한 끼를 골라드려요." />
   <meta property="og:url" content="https://www.refrirecipe.kr/" />
   <meta property="og:image" content="https://www.refrirecipe.kr/og.png?v=2" />
@@ -24,7 +24,7 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="ko_KR" />
   <meta name="twitter:card" content="summary_large_image" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"냉장고 퍼먹기","alternateName":["냉장고 파먹기 레시피","refrirecipe"],"url":"https://www.refrirecipe.kr/","description":"냉장고에 있는 재료로 만드는 집밥 · 자취 요리 레시피 추천","inLanguage":"ko-KR"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"냉장고 퍼먹기","alternateName":["냉장고 파먹기 레시피","refrirecipe"],"url":"https://www.refrirecipe.kr/","description":"냉장고에 있는 재료로 만드는 집밥, 자취 요리 레시피 추천","inLanguage":"ko-KR"}</script>
   <meta name="theme-color" content="#f8f7f4" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -132,6 +132,7 @@
           </div>
 
           <div class="picker-foot">
+            <button type="button" class="btn btn-primary btn-block ai-go hero-ai-go" data-ai="go"><i class="ph ph-sparkle" aria-hidden="true"></i>AI 레시피 받기</button>
             <p class="pantry-note"><i class="ph ph-info" aria-hidden="true"></i>소금, 설탕, 간장, 식용유, 후추는 고르지 않아도 집에 있다고 보고 추천해요.</p>
           </div>
         </section>
@@ -160,16 +161,16 @@
 
             <aside class="ai-basket" aria-labelledby="ai-basket-title">
               <div class="ai-basket-head">
-                <h3 id="ai-basket-title">고른 재료 <span id="ai-count" class="count muted">0</span></h3>
+                <h3 id="ai-basket-title">내 냉장고 재료 <span id="ai-count" class="count muted">0</span></h3>
                 <button type="button" class="btn-link" data-ai="clear">비우기</button>
               </div>
               <ul id="ai-tags" class="ai-tags" aria-label="AI 셰프에게 줄 재료"></ul>
-              <p id="ai-empty" class="ai-empty">왼쪽에서 고르거나 이름을 적어 주세요. 소금, 설탕, 간장, 식용유, 후추는 집에 있다고 보고 만들어요.</p>
-              <button type="button" class="btn btn-ghost btn-sm btn-block" data-ai="from-fridge"><i class="ph ph-basket" aria-hidden="true"></i>내 냉장고 재료 가져오기</button>
-              <button type="submit" id="ai-submit" class="btn btn-primary btn-block"><i class="ph ph-sparkle" aria-hidden="true"></i>레시피 받기</button>
+              <p id="ai-empty" class="ai-empty">내 냉장고에 담은 재료가 여기에 그대로 들어와요. 왼쪽에서 더 고르거나 이름을 적어도 돼요.</p>
+              <p id="ai-over" class="ai-over" hidden>재료가 25개를 넘어서 최근에 담은 25개로 만들어요.</p>
+              <button type="submit" id="ai-submit" class="btn btn-primary btn-block ai-go"><i class="ph ph-sparkle" aria-hidden="true"></i><span>레시피 받기</span></button>
               <p id="ai-msg" class="ai-msg" role="status"></p>
               <p id="ai-quota" class="ai-quota" hidden></p>
-              <p class="ai-privacy">고른 재료 이름만 AI 서버로 보내 레시피를 만들어요. 이름 · 이메일 같은 계정 정보는 보내지 않아요. <a href="/privacy">개인정보처리방침</a></p>
+              <p class="ai-privacy">고른 재료 이름만 AI 서버로 보내 레시피를 만들어요. 이름, 이메일 같은 계정 정보는 보내지 않아요. <a href="/privacy">개인정보처리방침</a></p>
             </aside>
           </form>
 
@@ -291,8 +292,8 @@
       </nav>
     </div>
     <div class="wrap footer-bottom">
-      <p class="footer-note">칼로리와 g · ml은 대략적인 값이에요. AI 셰프의 레시피는 AI가 만든 것이니 알레르기 재료와 익힘 정도를 꼭 확인해 주세요.</p>
-      <p>운영 황제호 · 문의 <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>
+      <p class="footer-note">칼로리와 g, ml은 대략적인 값이에요. AI 셰프의 레시피는 AI가 만든 것이니 알레르기 재료와 익힘 정도를 꼭 확인해 주세요.</p>
+      <p>운영 황제호, 문의 <a href="mailto:jeho0809@naver.com">jeho0809@naver.com</a></p>
       <p class="footer-copy">© 2026 냉장고 퍼먹기. All rights reserved.</p>
     </div>
   </footer>
@@ -417,10 +418,10 @@
       <p class="auth-lead">운영자가 확인한 뒤 <a href="/terms" target="_blank" rel="noopener">이용약관</a>에 맞지 않으면 숨기거나 지워요. 신고한 사람은 공개되지 않아요.</p>
       <fieldset class="report-reasons">
         <legend>신고 이유</legend>
-        <label class="consent"><input type="radio" name="reason" value="spam" /><span>스팸 · 광고</span></label>
-        <label class="consent"><input type="radio" name="reason" value="abuse" /><span>욕설 · 차별 · 괴롭힘</span></label>
+        <label class="consent"><input type="radio" name="reason" value="spam" /><span>스팸, 광고</span></label>
+        <label class="consent"><input type="radio" name="reason" value="abuse" /><span>욕설, 차별, 괴롭힘</span></label>
         <label class="consent"><input type="radio" name="reason" value="adult" /><span>음란하거나 불법인 내용</span></label>
-        <label class="consent"><input type="radio" name="reason" value="copyright" /><span>다른 사람의 글 · 사진을 허락 없이 사용</span></label>
+        <label class="consent"><input type="radio" name="reason" value="copyright" /><span>다른 사람의 글, 사진을 허락 없이 사용</span></label>
         <label class="consent"><input type="radio" name="reason" value="privacy" /><span>개인정보 노출</span></label>
         <label class="consent"><input type="radio" name="reason" value="etc" /><span>기타</span></label>
       </fieldset>

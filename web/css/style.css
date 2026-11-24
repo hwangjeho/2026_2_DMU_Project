@@ -600,6 +600,8 @@ small { color: var(--text-faint); font-weight: 400; }
 .tags-empty { font-size: 0.9rem; color: var(--text-faint); }
 
 .picker-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.picker-foot:has(.hero-ai-go) { flex-direction: column; align-items: stretch; }
+.ai-over { font-size: 0.82rem; color: var(--text-sub); }
 .pantry-note { display: flex; align-items: flex-start; gap: 6px; font-size: 0.84rem; color: var(--text-sub); }
 .pantry-note .ph { margin-top: 3px; color: var(--accent); }
 
@@ -843,7 +845,7 @@ dialog::backdrop { background: rgb(17 20 18 / 0.5); }
 .ing-amt span { font-size: 0.76rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .ing-sub { display: block; white-space: nowrap; }
 .ing-measure:not(:empty) { color: var(--text-sub); font-weight: 600; }
-.ing-measure:not(:empty) + .ing-kcal::before { content: " · "; }
+.ing-measure:not(:empty) + .ing-kcal::before { content: ", "; }
 
 .measure-help { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font-size: 0.8rem; color: var(--text-faint); }
 .measure-help b { color: var(--text-sub); font-weight: 650; }
@@ -1014,7 +1016,7 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
 .auth-switch b { text-decoration: underline; text-underline-offset: 3px; }
 
-/* ================= 토스트 · 푸터 ================= */
+/* ================= 토스트, 푸터 ================= */
 .toast {
   position: fixed;
   z-index: var(--z-toast);
@@ -1060,7 +1062,7 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
   .footer-brand { grid-column: 1 / -1; }
 }
 
-/* ================= 재료별 페이지 · 레시피 페이지 보강 ================= */
+/* ================= 재료별 페이지, 레시피 페이지 보강 ================= */
 .ing-cta { margin-top: 20px; }
 .ing-page .note { margin-top: 10px; }
 .ing-guide { max-width: 65ch; }
@@ -1074,7 +1076,7 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .variant-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-input); }
 .variant-list span { font-size: 0.86rem; color: var(--text-sub); }
 
-/* ================= 레시피 페이지 · 전체 레시피 ================= */
+/* ================= 레시피 페이지, 전체 레시피 ================= */
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 20px; font-size: 0.85rem; color: var(--text-faint); }
 .breadcrumb a { color: var(--text-sub); text-decoration: none; }
 .breadcrumb a:hover { color: var(--accent); }
@@ -1370,7 +1372,7 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .r-photo-credit a { color: inherit; text-decoration: underline; }
 .tile-lg { width: 72px; height: 72px; font-size: 2.1rem; border-radius: var(--r-card); }
 
-/* ================= 요리 찾기: 뽑기 · 공유 · 묶음 ================= */
+/* ================= 요리 찾기: 뽑기, 공유, 묶음 ================= */
 .section-head { flex-wrap: wrap; }
 .section-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 
@@ -1515,7 +1517,7 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
   .section-actions { margin-left: 0; }
 }
 
-/* ================= 추천 · 후기 · 모두의 레시피 하이라이트 ================= */
+/* ================= 추천, 후기, 모두의 레시피 하이라이트 ================= */
 .card-likes { display: inline-flex; align-items: center; gap: 2px; margin-left: 2px; font-size: 0.8rem; font-weight: 650; color: var(--text-sub); }
 .like-n { font-variant-numeric: tabular-nums; }
 
@@ -1639,6 +1641,6 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .report-form textarea { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-input); background: var(--bg); color: var(--text); font: inherit; font-size: 0.93rem; resize: vertical; }
 .r-report, .review-report { margin-left: auto; font-size: 0.82rem; color: var(--text-faint); }
 .r-report .ph { margin-right: 2px; }
-/* 전체 레시피 검색 · 필터 */
+/* 전체 레시피 검색, 필터 */
 .recipe-filter { display: grid; gap: 12px; margin: 24px 0 8px; max-width: 760px; }
 .rf-count { min-height: 1.2em; font-size: 0.88rem; color: var(--text-sub); }

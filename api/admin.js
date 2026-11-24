@@ -367,7 +367,7 @@ async function deleteReview(me, { id }) {
 }
 
 /* ---------- 신고 ---------- */
-const REASON = { spam: '스팸 · 광고', abuse: '욕설 · 차별 · 괴롭힘', adult: '음란 · 불법', copyright: '저작권', privacy: '개인정보 노출', etc: '기타' };
+const REASON = { spam: '스팸, 광고', abuse: '욕설, 차별, 괴롭힘', adult: '음란, 불법', copyright: '저작권', privacy: '개인정보 노출', etc: '기타' };
 
 async function listReports({ status, page }) {
   const p = pageOf(page);
@@ -424,7 +424,7 @@ async function resolveReport(me, { id, status }) {
   const rows = await rest(`reports?select=id,target_type,reason&id=eq.${n}`);
   if (!rows.length) throw fail(404, '이미 없는 신고예요.');
   await rest(`reports?id=eq.${n}`, { method: 'PATCH', body: { status }, prefer: 'return=minimal' });
-  await writeLog(me.id, status === 'resolved' ? '신고 처리 완료' : status === 'dismissed' ? '신고 반려' : '신고 다시 열기', `${rows[0].target_type === 'recipe' ? '레시피' : '후기'} · ${REASON[rows[0].reason] || rows[0].reason}`);
+  await writeLog(me.id, status === 'resolved' ? '신고 처리 완료' : status === 'dismissed' ? '신고 반려' : '신고 다시 열기', `${rows[0].target_type === 'recipe' ? '레시피' : '후기'}, ${REASON[rows[0].reason] || rows[0].reason}`);
   return { ok: true };
 }
 
@@ -456,7 +456,7 @@ const ACTIONS = {
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST로 요청해 주세요.' });
-  if (!URL_ || !PUBLISHABLE || !SECRET) return send(res, 503, { error: '서버에 SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · SUPABASE_SECRET_KEY가 없어요.' });
+  if (!URL_ || !PUBLISHABLE || !SECRET) return send(res, 503, { error: '서버에 SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY가 없어요.' });
 
   let body = req.body;
   if (typeof body === 'string') {

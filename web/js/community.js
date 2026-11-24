@@ -185,7 +185,7 @@ const Community = (() => {
 
   $('#cm-more').addEventListener('click', () => fetchList(false));
 
-  /* ================= 목록 위: 이번 주 챌린지 · 인기 레시피 · 이달의 셰프 ================= */
+  /* ================= 목록 위: 이번 주 챌린지, 인기 레시피, 이달의 셰프 ================= */
   const shortIng = (id) => info(id).name.replace(/\s*\(.*\)$/, '');
 
   function renderHighlights() {
@@ -217,7 +217,7 @@ const Community = (() => {
       <section class="hl-card" aria-labelledby="hl-chef-title">
         <p class="hl-kicker">${icon('crown-simple')}이달의 자취 셰프</p>
         ${so.chef
-          ? `<h2 id="hl-chef-title" class="hl-chef">${esc(so.chef.author_name)}</h2><p class="hl-text">이번 달 추천 ${so.chef.likes}개 · 레시피 ${so.chef.recipes}개</p>`
+          ? `<h2 id="hl-chef-title" class="hl-chef">${esc(so.chef.author_name)}</h2><p class="hl-text">이번 달 추천 ${so.chef.likes}개, 레시피 ${so.chef.recipes}개</p>`
           : '<h2 id="hl-chef-title" class="visually-hidden">이달의 자취 셰프</h2><p class="hl-text">이번 달 첫 추천을 받는 레시피의 주인공이 이달의 셰프가 돼요.</p>'}
       </section>` : ''}`;
     box.classList.toggle('is-solo', !so.ready);
@@ -495,7 +495,7 @@ const Community = (() => {
     box?.querySelector('textarea')?.focus({ preventScroll: true });
   }
 
-  /* ================= 작성 · 수정 폼 ================= */
+  /* ================= 작성, 수정 폼 ================= */
   const ed = {
     dialog: $('#editor-dialog'),
     form: $('#editor-form'),

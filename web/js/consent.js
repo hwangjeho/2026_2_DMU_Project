@@ -67,7 +67,7 @@
     banner = document.createElement('section');
     banner.className = 'consent-banner';
     banner.setAttribute('role', 'region');
-    banner.setAttribute('aria-label', '쿠키 · 저장소 사용 안내');
+    banner.setAttribute('aria-label', '쿠키, 저장소 사용 안내');
     const now = read()?.v;
     banner.innerHTML = `
       <div class="consent-banner-inner">

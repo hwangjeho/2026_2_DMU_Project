@@ -3,15 +3,15 @@ const OPT = true;
 const CATEGORIES = [
   { id: 'meat', name: '육류', emoji: '🥩' },
   { id: 'seafood', name: '해산물', emoji: '🦐' },
-  { id: 'egg', name: '계란 · 유제품', emoji: '🥚' },
-  { id: 'bean', name: '콩 · 두부류', emoji: '🥜' },
+  { id: 'egg', name: '계란, 유제품', emoji: '🥚' },
+  { id: 'bean', name: '콩, 두부류', emoji: '🥜' },
   { id: 'veg', name: '채소', emoji: '🥬' },
-  { id: 'fruit', name: '과일 · 견과', emoji: '🍎' },
-  { id: 'prepped', name: '손질 · 냉동 재료', emoji: '🧊' },
+  { id: 'fruit', name: '과일, 견과', emoji: '🍎' },
+  { id: 'prepped', name: '손질, 냉동 재료', emoji: '🧊' },
   { id: 'grain', name: '밥, 면, 빵', emoji: '🍚' },
-  { id: 'processed', name: '가공식품 · 반찬', emoji: '🥫' },
-  { id: 'spice', name: '조미료 · 향신료', emoji: '🌶️' },
-  { id: 'sauce', name: '양념 · 소스', emoji: '🧂' },
+  { id: 'processed', name: '가공식품, 반찬', emoji: '🥫' },
+  { id: 'spice', name: '조미료, 향신료', emoji: '🌶️' },
+  { id: 'sauce', name: '양념, 소스', emoji: '🧂' },
 ];
 
 const INGREDIENTS = [
