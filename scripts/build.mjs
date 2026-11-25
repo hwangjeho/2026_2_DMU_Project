@@ -772,6 +772,23 @@ const FAMILY_SITES = [
   { name: '뉴트리비다 (nutrivida)', desc: '식약처 기준 영양제 정보를 정리하고, 복용 중인 약까지 고려해 맞춤 영양제를 추천하는 서비스', url: 'https://www.nutrivida.kr' },
   { name: 'Study License', desc: 'IT 자격증 시험 일정과 접수 정보를 확인하고 모의고사로 실력을 점검하는 사이트', url: 'https://itcert-study.kr' },
   { name: 'Z-DAY : 좀비 사태 생존 게임', desc: '좀비 사태 속에서 20일을 버티며 생존 경로를 고르는 선택형 생존 게임', url: 'https://zombisurvival.com' },
+  { name: 'Detour AI', desc: 'URL을 입력하면 AI가 실제 페이지에서 사용자 과제를 직접 수행하며 UX 마찰을 분석하는 서비스', url: 'https://www.detourai.co.kr' },
+  { name: '뮤즈닷컴', desc: '영화, 뮤지컬, 연극 흥행을 예측하는 모의투자와 회차, 캐스트, 좌석까지 남기는 관람 일지', url: 'https://www.mustock.kr' },
+  { name: '랜선펫파크', desc: '강아지와 고양이의 건강, 영양, 품종 정보를 모은 반려동물 케어 대백과와 자랑 커뮤니티', url: 'https://www.meowbow.co.kr' },
+  { name: 'Pianote', desc: '메트로놈, 온라인 피아노, 코드 찾기와 곡별 연습 노트를 담은 나만의 피아노 연습 노트', url: 'https://www.pianote.kr' },
+  { name: '404: INTERNET NOT FOUND', desc: '개인 홈페이지, 채팅방, 플래시 게임, MP3까지 2000년대 인터넷을 직접 체험하는 사라진 인터넷 박물관', url: 'https://www.internetmuseum.kr' },
+  { name: '메시지 탐정', desc: '받은 카톡과 문자를 분석해 썸, 연애, 직장 등 관계에 맞는 답장을 추천해 주는 서비스', url: 'https://www.msgcase.kr' },
+  { name: 'GiftFinder', desc: '나이, 관계, 관심사, 예산, 목적에 맞춰 딱 맞는 선물을 추천해 주는 서비스', url: 'https://www.giftfinder.kr' },
+  { name: '캡슐팝 (CAPSULE POP)', desc: '캐릭터 가챠와 쿠지를 온라인에서 뽑아 컬렉션을 모으고, 중복 굿즈는 교환할 수 있는 온라인 가챠샵', url: 'https://www.capsulepop.co.kr' },
+  { name: 'WHERE TO?', desc: '내 예산으로 갈 수 있는 해외여행지와 항공, 숙박, 식비 예상 경비, 월별 날씨를 비교해 주는 서비스', url: 'https://www.whereto.co.kr' },
+  { name: '월급 좀도둑', desc: '일하기 싫을 때 띄워 두는 Windows 업데이트, AI 터미널 같은 일하는 척 화면 모음', url: 'https://www.salarytinythief.com' },
+  { name: '화장실지도', desc: '내 주변 공중화장실, 지하철역, 카페 화장실과 비밀번호 없이 쓸 수 있는지를 지도에서 찾는 서비스', url: 'https://www.seeunext.co.kr' },
+  { name: 'B - Course', desc: '가고 싶은 곳 하나만 고르면 근처 맛집과 카페로 데이트 코스와 시간표를 짜 주는 서비스', url: 'https://www.bcourse.co.kr' },
+  { name: '팬더스', desc: '몰려오는 적을 처치하며 버티는 로그라이크 생존 액션 게임', url: 'https://www.goblin-suriver.kr' },
+  { name: '국내여행 어디로 갈까?', desc: '대한민국 지도에 다트를 던져 랜덤으로 국내 여행지를 정해 보는 사이트', url: 'https://www.tripdart.kr' },
+  { name: '빅캣', desc: '아기 고양이가 아파트 물건을 넘어뜨리며 거대 고양이로 커지는 3D 웹 게임', url: 'https://lasttrain.kr' },
+  { name: '우리 강아지 행복하개? 3D', desc: '관찰 카메라로 문제 행동을 찾고 훈련사 코칭으로 바로잡는 1인칭 반려견 행동교정 시뮬레이션', url: 'https://www.1q2w3e4r5t.com' },
+  { name: '오늘 저녁 뭐 먹지', desc: '오늘도 수고한 당신을 위한 랜덤 저녁 메뉴 추천', url: 'https://www.carryaout.co.kr' },
 ];
 function familyPage() {
   return policyPage({
