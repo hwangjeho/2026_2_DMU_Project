@@ -1644,3 +1644,31 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 /* 전체 레시피 검색, 필터 */
 .recipe-filter { display: grid; gap: 12px; margin: 24px 0 8px; max-width: 760px; }
 .rf-count { min-height: 1.2em; font-size: 0.88rem; color: var(--text-sub); }
+
+/* ================= 자취 요리 가이드 ================= */
+.guide-page { max-width: 860px; }
+.guide-kicker { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.84rem; font-weight: 700; color: var(--accent); }
+.guide-meta { margin: -6px 0 18px; font-size: 0.84rem; color: var(--text-faint); }
+.guide-toc { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.guide-toc ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.guide-toc a { color: var(--text-sub); text-decoration: none; }
+.guide-toc a:hover { color: var(--accent); text-decoration: underline; }
+.guide-page .policy-section { scroll-margin-top: 80px; }
+.guide-page .policy-section p + p { margin-top: 10px; }
+.guide-page .policy-section ul + p { margin-top: 10px; }
+.guide-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.guide-card { display: flex; gap: 14px; height: 100%; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--text); text-decoration: none; transition: border-color 0.2s var(--ease), transform 0.2s var(--ease); }
+.guide-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.guide-card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 1.2rem; }
+.guide-card-body { display: grid; gap: 4px; min-width: 0; }
+.guide-card-body b { font-size: 0.98rem; font-weight: 720; line-height: 1.4; }
+.guide-card-body span { font-size: 0.84rem; line-height: 1.55; color: var(--text-sub); }
+.home-guide { padding-top: 8px; padding-bottom: 64px; }
+.home-guide .section-head .btn { margin-left: auto; }
+.home-guide-lead { max-width: 760px; margin-bottom: 20px; line-height: 1.75; color: var(--text-sub); }
+.home-guide-sub { margin: 36px 0 14px; font-size: 1.1rem; font-weight: 720; }
+@media (prefers-reduced-motion: reduce) { .guide-card, .guide-card:hover { transition: none; transform: none; } }
+.guide-more { margin-top: 36px; }
+.guide-more .guide-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.guide-page > .guide-list { margin-top: 24px; }
+.guide-page > .guide-list + .note { margin-top: 16px; }

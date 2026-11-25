@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { STORIES } from './content/stories.mjs';
 import { ING_NOTES } from './ing-notes.mjs';
 import { ING_GUIDES } from './content/ing-guides.mjs';
+import { GUIDES } from './content/guides.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.join(ROOT, 'web');
@@ -142,7 +143,10 @@ const photoOf = (r) => {
 };
 const tileOf = (r) => D.dishTile(r, photoOf(r));
 
-function head({ title, description, url, type = 'website', ld, image = OG_IMAGE }) {
+// 광고는 글이 있는 페이지에만 (약관, 정책, 링크 모음 같은 페이지에는 싣지 않음)
+const ADSENSE = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7161832844616615"
+     crossorigin="anonymous"></script>`;
+function head({ title, description, url, type = 'website', ld, image = OG_IMAGE, ads = true }) {
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -174,8 +178,7 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE 
   <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
   <script src="/js/theme.js"></script>
   <script src="/js/consent.js"></script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7161832844616615"
-     crossorigin="anonymous"></script>
+  ${ads ? ADSENSE : ''}
   <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -241,6 +244,7 @@ const footer = `
         <a href="/#ai-chef">AI 셰프</a>
         <a href="/recipes">전체 레시피</a>
         <a href="/recipes#by-ingredient">재료로 찾기</a>
+        <a href="/guide">자취 요리 가이드</a>
         <a href="/?view=community">모두의 레시피</a>
       </nav>
       <nav class="footer-col" aria-label="안내">
@@ -439,6 +443,8 @@ function recipePage(r) {
         <div class="r-story">
           ${STORIES[r.id].map((p) => `<p>${esc(p)}</p>`).join('\n          ')}
         </div>` : ''}
+
+        ${guideLinksHTML(guidesForRecipe(r))}
       </div>
 
       <aside class="recipe-aside" aria-label="인분과 칼로리">
@@ -614,6 +620,7 @@ function ingredientPage(ing) {
       <h2 id="g-pals">${withJosa(name, '과/와')} 함께 자주 쓰는 재료</h2>
       ${ingLinks(pals)}
     </section>` : ''}
+    ${guideLinksHTML(['fridge-storage', 'use-up-leftovers', 'one-person-grocery'])}
   </main>
   ${footer}
 </body>
@@ -631,7 +638,7 @@ function privacyPage() {
       <h2>${h}</h2>
       ${body}
     </section>`;
-  return `${head({ title, description, url: `${SITE}/privacy` })}
+  return `${head({ title, description, url: `${SITE}/privacy`, ads: false })}
 <body>
   ${topbar('')}
   ${breadcrumb([['홈', '/'], ['개인정보처리방침']])}
@@ -688,9 +695,9 @@ function privacyPage() {
 
 
 /* ---------- 정책 페이지 공통 ---------- */
-function policyPage({ slug, name, description, lead, sections, date }) {
+function policyPage({ slug, name, description, lead, sections, date, ads = false }) {
   const title = `${name} | ${SITE_NAME}`;
-  return `${head({ title, description, url: `${SITE}/${slug}` })}
+  return `${head({ title, description, url: `${SITE}/${slug}`, ads })}
 <body>
   ${topbar('')}
   ${breadcrumb([['홈', '/'], [name]])}
@@ -823,6 +830,7 @@ function aboutPage() {
   return policyPage({
     slug: 'about',
     name: '사이트 소개',
+    ads: true,
     description: `${SITE_NAME}는 냉장고에 남은 재료로 지금 만들 수 있는 집밥, 자취 요리를 찾아 주는 레시피 사이트예요.`,
     lead: `${SITE_NAME}는 "냉장고에 이것밖에 없는데 뭘 해 먹지?"라는 고민에서 시작했어요. 장을 새로 보지 않아도, 냉장고에 남은 재료만 골라 넣으면 지금 바로 만들 수 있는 요리를 찾아 드려요.`,
     sections: [
@@ -1010,6 +1018,169 @@ function faqPage() {
 `;
 }
 
+/* ---------- 자취 요리 가이드 (scripts/content/guides.mjs) ---------- */
+const guideUrl = (g) => `${SITE}/guide/${g.slug}`;
+const GUIDE = Object.fromEntries(GUIDES.map((g) => [g.slug, g]));
+const RAW_MEAT = new Set(['pork', 'beef', 'chicken', 'chickenbreast', 'samgyeop', 'daepae', 'mackerel', 'salmon', 'shrimp', 'squid']);
+
+// 레시피 아래 "함께 읽으면 좋은 글": 계량법은 늘, 그다음은 도구나 재료에 맞춰 하나
+function guidesForRecipe(r) {
+  const second = r.tools.includes('micro') ? 'one-room-kitchen-tools'
+    : r.lines.some((l) => !l.opt && RAW_MEAT.has(l.id)) ? 'kitchen-hygiene'
+      : 'basic-seasoning';
+  return ['measure-without-tools', second];
+}
+
+function guideLinksHTML(slugs) {
+  const list = slugs.map((s) => {
+    if (!GUIDE[s]) throw new Error(`없는 가이드 ${s}`);
+    return GUIDE[s];
+  });
+  return `<section class="guide-more" aria-labelledby="guide-more-title">
+        <h2 id="guide-more-title" class="r-section-title">함께 읽으면 좋은 가이드</h2>
+        <ul class="guide-list">
+          ${list.map(guideCard).join('\n          ')}
+        </ul>
+      </section>`;
+}
+
+// {r:id} → 레시피 링크, {i:id} → 재료별 페이지 링크. 없는 id면 빌드를 멈춰 깨진 링크가 나가지 않게
+function guideLinks(html, g, used) {
+  return html.replace(/\{([ri]):([\w-]+)\}/g, (_, kind, id) => {
+    if (kind === 'r') {
+      const r = D.RECIPE[id];
+      if (!r) throw new Error(`가이드 ${g.slug}: 없는 레시피 ${id}`);
+      used.add(r);
+      return `<a href="/recipe/${r.id}">${esc(r.name)}</a>`;
+    }
+    const ing = D.ING[id];
+    if (!ing || !HAS_PAGE.has(id)) throw new Error(`가이드 ${g.slug}: 재료 페이지가 없는 재료 ${id}`);
+    return `<a href="/ingredient/${id}">${esc(shortName(ing))}</a>`;
+  });
+}
+
+function guideCard(g) {
+  return `<li><a class="guide-card" href="/guide/${g.slug}">
+          <span class="guide-card-icon">${icon(g.icon)}</span>
+          <span class="guide-card-body"><b>${esc(g.title)}</b><span>${esc(g.desc)}</span></span>
+        </a></li>`;
+}
+
+function guidePage(g) {
+  const used = new Set();
+  const sections = g.sections.map(([h, body]) => [h, guideLinks(body, g, used)]);
+  const title = `${g.title} | ${SITE_NAME}`;
+  const text = stripTags(sections.map(([, b]) => b).join(' ')).replace(/\s+/g, ' ');
+  const ld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: g.title,
+      description: g.desc,
+      inLanguage: 'ko-KR',
+      mainEntityOfPage: guideUrl(g),
+      image: OG_IMAGE,
+      author: { '@type': 'Person', name: '황제호', url: `${SITE}/about` },
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE },
+      datePublished: PUBLISHED,
+      dateModified: MODIFIED,
+      wordCount: text.split(' ').length,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [['홈', `${SITE}/`], ['자취 요리 가이드', `${SITE}/guide`], [g.short, guideUrl(g)]]
+        .map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })),
+    },
+  ];
+  const others = GUIDES.filter((o) => o !== g);
+  const recipes = [...used].slice(0, 6);
+  return `${head({ title, description: g.desc, url: guideUrl(g), type: 'article', ld })}
+<body>
+  ${topbar('')}
+  ${breadcrumb([['홈', '/'], ['자취 요리 가이드', '/guide'], [g.short]])}
+
+  <main class="wrap policy-page guide-page">
+    <article>
+      <p class="guide-kicker">${icon(g.icon)}자취 요리 가이드</p>
+      <h1 class="page-title">${esc(g.title)}</h1>
+      <p class="guide-meta">글 황제호, <time datetime="${MODIFIED}">${MODIFIED}</time> 고침</p>
+      <p class="policy-lead">${esc(g.lead)}</p>
+      <nav class="guide-toc" aria-label="이 글의 차례">
+        <ol>${sections.map(([h], i) => `<li><a href="#s${i + 1}">${esc(h)}</a></li>`).join('')}</ol>
+      </nav>
+      ${sections.map(([h, body], i) => `
+      <section class="policy-section" id="s${i + 1}">
+        <h2>${esc(h)}</h2>
+        ${body}
+      </section>`).join('')}
+    </article>
+    ${recipes.length ? `
+    <section class="index-group" aria-labelledby="g-used">
+      <h2 id="g-used">이 글에 나온 레시피</h2>
+      <ul class="cards">${recipes.map(cardHTML).join('')}
+      </ul>
+    </section>` : ''}
+    <section class="index-group" aria-labelledby="g-more">
+      <h2 id="g-more">다른 가이드</h2>
+      <ul class="guide-list">
+        ${others.map(guideCard).join('\n        ')}
+      </ul>
+    </section>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+function guideIndexPage() {
+  const title = `자취 요리 가이드 | ${SITE_NAME}`;
+  const description = '계량법, 냉장고 정리, 1인분 장보기, 남은 재료 활용, 기본 양념, 원룸 부엌 도구, 위생까지 혼자 요리할 때 알아 두면 좋은 기본기를 정리했어요.';
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: '자취 요리 가이드',
+    itemListElement: GUIDES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: guideUrl(g), name: g.title })),
+  };
+  return `${head({ title, description, url: `${SITE}/guide`, ld })}
+<body>
+  ${topbar('')}
+  ${breadcrumb([['홈', '/'], ['자취 요리 가이드']])}
+
+  <main class="wrap policy-page guide-page">
+    <h1 class="page-title">자취 요리 가이드</h1>
+    <p class="policy-lead">레시피를 따라 하다 보면 "밥숟가락 하나가 얼마지?", "남은 두부는 어떻게 두지?" 같은 질문이 생겨요. 혼자 요리할 때 알아 두면 좋은 기본기를 긴 글로 정리했어요. 필요한 주제부터 골라 읽어 보세요.</p>
+    <ul class="guide-list">
+      ${GUIDES.map(guideCard).join('\n      ')}
+    </ul>
+    <p class="note">재료가 정해져 있다면 <a href="/">요리 찾기</a>에서 냉장고 재료를 고르고, 요리 이름이 궁금하다면 <a href="/recipes">전체 레시피</a>를 둘러보세요.</p>
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
+// 첫 화면(index.html)은 손으로 쓴 앱 화면이라, 검색 로봇과 처음 온 사람이 읽을 글을 빌드 때 표시 사이에 채워 넣음
+function homeGuideHTML() {
+  const picks = ['egg-rice', 'kimchi-fried-rice', 'dubu-jorim', 'gyeran-jjim', 'jeyuk', 'tomato-egg'].map((id) => D.RECIPE[id]).filter(Boolean);
+  return `
+      <section class="wrap home-guide" aria-labelledby="home-guide-title">
+        <div class="section-head">
+          <h2 id="home-guide-title">자취 요리 가이드</h2>
+          <a class="btn btn-ghost btn-sm" href="/guide">${icon('book-open-text')}전체 보기</a>
+        </div>
+        <p class="home-guide-lead">냉장고 퍼먹기는 냉장고에 남은 재료를 고르면 지금 만들 수 있는 요리를 찾아 주는 자취 요리 사이트예요. 직접 정리한 레시피 ${D.RECIPES.length}가지는 모두 1인분 기준이고, 계량은 종이컵과 밥숟가락으로 적었어요. 처음 요리를 시작한다면 아래 가이드부터 읽어 보세요.</p>
+        <ul class="guide-list">
+          ${GUIDES.map(guideCard).join('\n          ')}
+        </ul>
+        <h3 class="home-guide-sub">처음이라면 이 요리부터</h3>
+        <ul class="cards">${picks.map(cardHTML).join('')}
+        </ul>
+      </section>`;
+}
+
 /* ---------- 파일 쓰기 ---------- */
 function write(rel, content) {
   const file = path.join(WEB, rel);
@@ -1036,9 +1207,22 @@ write('family.html', familyPage());
 const ingDir = path.join(WEB, 'ingredient');
 fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));
+const guideDir = path.join(WEB, 'guide');
+fs.mkdirSync(guideDir, { recursive: true });
+write('guide.html', guideIndexPage());
+GUIDES.forEach((g) => write(`guide/${g.slug}.html`, guidePage(g)));
 
-const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/about`, `${SITE}/faq`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, `${SITE}/family`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
-pageDates('/', read('index.html'));
+const HOME_START = '<!-- home-guide:start (npm run build가 채움) -->';
+const HOME_END = '<!-- home-guide:end -->';
+const homeSrc = read('index.html');
+const hs = homeSrc.indexOf(HOME_START);
+const he = homeSrc.indexOf(HOME_END);
+if (hs < 0 || he < hs) throw new Error('index.html에 home-guide 표시가 없어요');
+const homeOut = `${homeSrc.slice(0, hs + HOME_START.length)}${homeGuideHTML()}\n      ${homeSrc.slice(he)}`;
+if (homeOut !== homeSrc) fs.writeFileSync(path.join(WEB, 'index.html'), homeOut);
+
+const urls = [`${SITE}/`, `${SITE}/recipes`, `${SITE}/guide`, ...GUIDES.map(guideUrl), `${SITE}/about`, `${SITE}/faq`, `${SITE}/privacy`, `${SITE}/terms`, `${SITE}/cookies`, `${SITE}/family`, ...D.RECIPES.map(recipeUrl), ...ING_PAGES.map((i) => ingUrl(i.id))];
+pageDates('/', homeOut);
 for (const k of Object.keys(PAGE_DATES)) if (!seenPages.has(k)) delete PAGE_DATES[k];
 const datesJson = `${JSON.stringify(Object.fromEntries(Object.keys(PAGE_DATES).sort().map((k) => [k, PAGE_DATES[k]])), null, 2)}\n`;
 if (!fs.existsSync(DATES_FILE) || fs.readFileSync(DATES_FILE, 'utf8') !== datesJson) fs.writeFileSync(DATES_FILE, datesJson);
@@ -1076,7 +1260,8 @@ ${D.RECIPES.map(rssItem).join('\n')}
 write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 const wantedIng = new Set(ING_PAGES.map((i) => `${i.id}.html`));
-for (const [dir, keep] of [[recipeDir, wanted], [ingDir, wantedIng]]) {
+const wantedGuide = new Set(GUIDES.map((g) => `${g.slug}.html`));
+for (const [dir, keep] of [[recipeDir, wanted], [ingDir, wantedIng], [guideDir, wantedGuide]]) {
   for (const f of fs.readdirSync(dir)) {
     if (keep.has(f)) continue;
     try {
@@ -1087,4 +1272,4 @@ for (const [dir, keep] of [[recipeDir, wanted], [ingDir, wantedIng]]) {
   }
 }
 
-console.log(`레시피 페이지 ${D.RECIPES.length}개, 재료별 페이지 ${ING_PAGES.length}개, 전체 목록, sitemap.xml, rss.xml, robots.txt 생성 완료 (사이트 주소: ${SITE})`);
+console.log(`레시피 페이지 ${D.RECIPES.length}개, 재료별 페이지 ${ING_PAGES.length}개, 가이드 ${GUIDES.length}편, 전체 목록, sitemap.xml, rss.xml, robots.txt 생성 완료 (사이트 주소: ${SITE})`);
