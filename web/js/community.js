@@ -503,7 +503,50 @@ const Community = (() => {
     steps: $('#ed-steps'),
     editing: null,
     dirty: false,
+    photo: null,
+    removePhoto: false,
+    photoUrl: null,
+    photoBusy: false,
   };
+
+  /* ---------- 완성 사진 ---------- */
+  function showEdPhoto(src) {
+    if (ed.photoUrl) URL.revokeObjectURL(ed.photoUrl);
+    ed.photoUrl = src?.startsWith('blob:') ? src : null;
+    $('#ed-photo-preview').hidden = !src;
+    $('#ed-photo-img').src = src || '';
+    $('#ed-photo-label').textContent = src ? '다른 사진으로 바꾸기' : '사진 고르기';
+  }
+
+  function resetEdPhoto(row) {
+    ed.photo = null;
+    ed.removePhoto = false;
+    $('#ed-photo-input').value = '';
+    showEdPhoto(safeUrl(row?.photo_url) || null);
+  }
+
+  $('#ed-photo-input').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return void ($('#ed-msg').textContent = '사진 파일만 올릴 수 있어요.');
+    if (file.size > 20 * 1024 * 1024) return void ($('#ed-msg').textContent = '20MB 이하 사진을 골라 주세요.');
+    ed.photoBusy = true;
+    $('#ed-photo-label').textContent = '사진 줄이는 중...';
+    try {
+      const blob = await shrinkPhoto(file);
+      ed.photo = blob;
+      ed.removePhoto = false;
+      ed.dirty = true;
+      $('#ed-msg').textContent = '';
+      showEdPhoto(URL.createObjectURL(blob));
+    } catch {
+      $('#ed-msg').textContent = '사진을 읽지 못했어요. 다른 사진을 골라 주세요.';
+      $('#ed-photo-label').textContent = $('#ed-photo-preview').hidden ? '사진 고르기' : '다른 사진으로 바꾸기';
+    } finally {
+      ed.photoBusy = false;
+    }
+  });
 
   const DEFAULT_ROW = {
     author_name: '',
@@ -565,6 +608,7 @@ const Community = (() => {
     f.querySelectorAll('[name="ed-tool"]').forEach((c) => (c.checked = v.tools.includes(c.value)));
     ed.items.innerHTML = v.items.map(itemRow).join('');
     ed.steps.innerHTML = v.steps.map(stepRow).join('');
+    resetEdPhoto(row);
     renumber();
     $('#ed-msg').textContent = '';
     $('#ed-agree').checked = Boolean(ed.editing);
@@ -652,11 +696,17 @@ const Community = (() => {
     const fields = collect();
     if (!fields) return;
     if (!$('#ed-agree').checked) return fail('레시피가 공개된다는 안내에 동의해 주세요.', $('#ed-agree'));
+    if (ed.photoBusy) return fail('사진을 준비하고 있어요. 잠시 후 다시 눌러 주세요.');
     const submit = $('#ed-submit');
     submit.disabled = true;
-    $('#ed-msg').textContent = '';
+    $('#ed-msg').textContent = ed.photo ? '사진을 올리는 중이에요...' : '';
     try {
-      const row = await Store.saveUserRecipe(fields, ed.editing?.uuid);
+      const row = await Store.saveUserRecipe(fields, ed.editing?.uuid, {
+        photo: ed.photo,
+        removePhoto: ed.removePhoto,
+        oldPath: ed.editing?.row?.photo_path || null,
+      });
+      $('#ed-msg').textContent = '';
       save(NICK_KEY, fields.author_name);
       const [r] = rememberUserRecipes([row]);
       const isNew = !ed.editing;
@@ -711,6 +761,13 @@ const Community = (() => {
       case 'close':
         closeEditor();
         return;
+      case 'photo-remove':
+        ed.photo = null;
+        ed.removePhoto = Boolean(ed.editing?.row?.photo_url);
+        ed.dirty = true;
+        showEdPhoto(null);
+        $('#ed-photo-input').focus();
+        return;
     }
     renumber();
   });
@@ -728,7 +785,7 @@ const Community = (() => {
     const r = getRecipe(id);
     if (!r || !confirm(`${r.name} 레시피를 지울까요? 지우면 되돌릴 수 없어요.`)) return;
     try {
-      await Store.deleteUserRecipe(r.uuid);
+      await Store.deleteUserRecipe(r.uuid, r.row?.photo_path || null);
       if (state.favorites.has(id)) await Store.removeFavorite(id);
       state.userRecipes.delete(id);
       recipeDialog.close();

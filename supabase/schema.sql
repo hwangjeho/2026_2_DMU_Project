@@ -566,3 +566,17 @@ drop policy if exists "reports: insert own" on public.reports;
 create policy "reports: insert own" on public.reports
   for insert to authenticated
   with check ((select auth.uid()) = reporter and status = 'open');
+
+-- ============================================================
+-- 모두의 레시피 대표 사진
+-- 후기 사진과 같은 review-photos 버킷의 `작성자id/r-파일.jpg` 에 저장 (업로드, 삭제 정책과 탈퇴 시 정리를 그대로 씀)
+-- ============================================================
+alter table public.user_recipes add column if not exists photo_path text;
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'user_recipes_photo_path_own') then
+    alter table public.user_recipes add constraint user_recipes_photo_path_own
+      check (photo_path is null or (char_length(photo_path) <= 200
+        and photo_path ~ ('^' || user_id::text || '/[A-Za-z0-9_-]+\.(jpg|webp)$'))) not valid;
+  end if;
+end $$;

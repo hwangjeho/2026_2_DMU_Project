@@ -38,6 +38,10 @@ const Store = (() => {
 
   const DEMO_RECIPES_KEY = 'fridge:user-recipes';
   const RECIPE_COLUMNS = 'id, user_id, author_name, name, cuisine, minutes, level, tools, base_servings, kcal, items, steps, tip, created_at, updated_at';
+  // 레시피 사진 칸(photo_path)은 schema.sql을 다시 실행해야 생김. 없으면 사진 없이 동작
+  let recipePhotoColumn = true;
+  const recipeCols = () => (recipePhotoColumn ? `${RECIPE_COLUMNS}, photo_path` : RECIPE_COLUMNS);
+  const NO_PHOTO_COLUMN = '레시피 사진 기능이 아직 준비되지 않았어요. 사진 없이 올리거나 잠시 후 다시 시도해 주세요.';
 
   function demoRecipes() {
     try {
@@ -123,6 +127,22 @@ const Store = (() => {
 
   const demoLikes = () => demoReadKey(DEMO_LIKES_KEY);
   const demoReviews = () => demoReadKey(DEMO_REVIEWS_KEY);
+
+  // build(cols)가 만든 요청을 보내고, photo_path 칸이 없다는 오류면 그 칸 없이 한 번 더
+  async function recipeQuery(build) {
+    let res = await build(recipeCols());
+    if (res.error && recipePhotoColumn && /photo_path/i.test(res.error.message || '')) {
+      recipePhotoColumn = false;
+      res = await build(recipeCols());
+    }
+    if (res.error) throw new Error(friendly(res.error));
+    return res.data;
+  }
+
+  function withRecipePhoto(row) {
+    if (!row) return row;
+    return { ...row, photo_url: row.photo_path ? sb.storage.from(PHOTO_BUCKET).getPublicUrl(row.photo_path).data.publicUrl : null };
+  }
 
   function blobToDataUrl(blob) {
     return new Promise((resolve, reject) => {
@@ -399,44 +419,77 @@ const Store = (() => {
           .filter((r) => (!word || r.name.includes(word)) && (cuisine === 'all' || r.cuisine === cuisine) && (!mine || r.user_id === 'demo') && (!ing || r.items.some((it) => it.ing === ing)))
           .slice(offset, offset + limit);
       }
-      let query = sb.from('user_recipes').select(RECIPE_COLUMNS);
-      if (word) query = query.ilike('name', `%${word}%`);
-      if (cuisine !== 'all') query = query.eq('cuisine', cuisine);
-      if (mine) query = query.eq('user_id', user?.id);
-      if (ing) query = query.contains('items', [{ ing }]);
-      return call(query.order('created_at', { ascending: false }).range(offset, offset + limit - 1));
+      const rows = await recipeQuery((cols) => {
+        let query = sb.from('user_recipes').select(cols);
+        if (word) query = query.ilike('name', `%${word}%`);
+        if (cuisine !== 'all') query = query.eq('cuisine', cuisine);
+        if (mine) query = query.eq('user_id', user?.id);
+        if (ing) query = query.contains('items', [{ ing }]);
+        return query.order('created_at', { ascending: false }).range(offset, offset + limit - 1);
+      });
+      return rows.map(withRecipePhoto);
     },
 
     async getUserRecipes(ids) {
       if (!ids.length) return [];
       if (!sb) return demoRecipes().filter((r) => ids.includes(r.id));
-      return call(sb.from('user_recipes').select(RECIPE_COLUMNS).in('id', ids));
+      const rows = await recipeQuery((cols) => sb.from('user_recipes').select(cols).in('id', ids));
+      return rows.map(withRecipePhoto);
     },
 
-    async saveUserRecipe(fields, id = null) {
+    // photo: 줄인 사진(Blob), removePhoto: 있던 사진 빼기, oldPath: 고치기 전 사진 경로 (바꾸거나 뺄 때 지움)
+    async saveUserRecipe(fields, id = null, { photo = null, removePhoto = false, oldPath = null } = {}) {
       if (!sb) {
         const list = demoRecipes();
         const now = new Date().toISOString();
         const old = list.find((r) => r.id === id);
+        const extra = photo ? { photo_url: await blobToDataUrl(photo) } : removePhoto ? { photo_url: null } : {};
         const row = old
-          ? { ...old, ...fields, updated_at: now }
-          : { ...fields, id: crypto.randomUUID?.() || String(Date.now()), user_id: 'demo', created_at: now, updated_at: now };
+          ? { ...old, ...fields, ...extra, updated_at: now }
+          : { ...fields, ...extra, id: crypto.randomUUID?.() || String(Date.now()), user_id: 'demo', created_at: now, updated_at: now };
         demoRecipesWrite([row, ...list.filter((r) => r.id !== row.id)].sort((a, b) => b.created_at.localeCompare(a.created_at)));
         return row;
       }
       if (!user) throw new Error('로그인이 필요해요.');
-      const query = id
-        ? sb.from('user_recipes').update(fields).eq('id', id)
-        : sb.from('user_recipes').insert({ ...fields, user_id: user.id });
-      return call(query.select(RECIPE_COLUMNS).single());
+      if (photo && recipePhotoColumn) {
+        const probe = await sb.from('user_recipes').select('photo_path').limit(0);
+        if (probe.error && /photo_path/i.test(probe.error.message || '')) recipePhotoColumn = false;
+      }
+      if (photo && !recipePhotoColumn) throw new Error(NO_PHOTO_COLUMN);
+
+      const payload = { ...fields };
+      let newPath = null;
+      if (photo) {
+        newPath = `${user.id}/r-${crypto.randomUUID?.() || Date.now()}.jpg`;
+        await call(sb.storage.from(PHOTO_BUCKET).upload(newPath, photo, { contentType: 'image/jpeg', upsert: false }));
+        payload.photo_path = newPath;
+      } else if (removePhoto) payload.photo_path = null;
+
+      let row;
+      try {
+        row = await recipeQuery((cols) => {
+          const body = { ...payload };
+          if (!recipePhotoColumn) delete body.photo_path;
+          const query = id
+            ? sb.from('user_recipes').update(body).eq('id', id)
+            : sb.from('user_recipes').insert({ ...body, user_id: user.id });
+          return query.select(cols).single();
+        });
+      } catch (err) {
+        if (newPath) sb.storage.from(PHOTO_BUCKET).remove([newPath]);
+        throw err;
+      }
+      if ((newPath || removePhoto) && oldPath && oldPath !== newPath) sb.storage.from(PHOTO_BUCKET).remove([oldPath]);
+      return withRecipePhoto(row);
     },
 
-    async deleteUserRecipe(id) {
+    async deleteUserRecipe(id, photoPath = null) {
       if (!sb) {
         demoRecipesWrite(demoRecipes().filter((r) => r.id !== id));
         return;
       }
       await call(sb.from('user_recipes').delete().eq('id', id));
+      if (photoPath) sb.storage.from(PHOTO_BUCKET).remove([photoPath]);
     },
 
     /* ---------- 추천, 후기 ---------- */

@@ -33,6 +33,7 @@ RECIPES.forEach((r) => {
 });
 
 function photoUrl(recipe) {
+  if (recipe.photoSrc) return recipe.photoSrc;
   return recipe.photo ? `/img/recipes/${recipe.photo}` : null;
 }
 
@@ -396,6 +397,7 @@ function userRecipeFromRow(row) {
     }),
     steps: (row.steps || []).map((s) => esc(s).replace(/[{}]/g, (c) => (c === '{' ? '&#123;' : '&#125;'))),
     tip: row.tip ? esc(row.tip) : '',
+    photoSrc: safeUrl(row.photo_url) || null,
     createdAt: row.created_at,
     row,
   };

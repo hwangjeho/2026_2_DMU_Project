@@ -571,7 +571,7 @@ function renderRecipe() {
   const lack = required.filter((l) => l.id && !ALWAYS[l.id] && !owns(r, l));
 
   $('#recipe-body').innerHTML = `
-    ${photoUrl(r) ? `<figure class="r-figure"><img class="r-photo" src="${photoUrl(r)}" alt="${esc(r.name)} 사진" onerror="this.parentNode.remove()" />${photoCreditHTML(r)}</figure>` : ''}
+    ${photoUrl(r) ? `<figure class="r-figure"><img class="r-photo" src="${esc(photoUrl(r))}" alt="${esc(r.name)} 사진" onerror="this.parentNode.remove()" />${photoCreditHTML(r)}${r.user ? `<figcaption class="r-photo-credit">${esc(r.author)} 님이 직접 만든 사진이에요</figcaption>` : ''}</figure>` : ''}
     <header class="r-head">
       ${dishTile(r)}
       <div>

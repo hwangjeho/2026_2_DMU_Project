@@ -325,7 +325,8 @@ async function deleteRecipe(me, { id }) {
   const r = await targetRecipe(id);
   const key = encodeURIComponent(`u:${id}`);
   const reviews = (await soft(rest(`recipe_reviews?select=user_id,photo_path&recipe_id=eq.${key}`))) || [];
-  await deleteObjects(ownPhotos(reviews));
+  const own = (await soft(rest(`user_recipes?select=user_id,photo_path&id=eq.${id}`))) || [];
+  await deleteObjects(ownPhotos([...reviews, ...own]));
   await soft(rest(`recipe_reviews?recipe_id=eq.${key}`, { method: 'DELETE' }));
   await soft(rest(`recipe_likes?recipe_id=eq.${key}`, { method: 'DELETE' }));
   await rest(`user_recipes?id=eq.${id}`, { method: 'DELETE' });

@@ -480,6 +480,22 @@
         </fieldset>
 
         <fieldset class="ed-section">
+          <legend>완성 사진 <small>선택</small></legend>
+          <div class="ed-photo">
+            <div id="ed-photo-preview" class="ed-photo-preview" hidden>
+              <img id="ed-photo-img" alt="올릴 요리 사진 미리보기" />
+              <button type="button" class="btn-icon ed-photo-x" data-ed="photo-remove" aria-label="사진 빼기"><i class="ph ph-x" aria-hidden="true"></i></button>
+            </div>
+            <label id="ed-photo-pick" class="ed-photo-pick">
+              <i class="ph ph-camera" aria-hidden="true"></i>
+              <span id="ed-photo-label">사진 고르기</span>
+              <input id="ed-photo-input" type="file" accept="image/*" class="visually-hidden" aria-describedby="ed-photo-help" />
+            </label>
+          </div>
+          <p id="ed-photo-help" class="field-help">직접 만든 요리 사진 한 장을 올릴 수 있어요. 큰 사진은 자동으로 줄여서 올려요. 다른 사람이 찍은 사진이나 사람 얼굴이 나온 사진은 올리지 말아 주세요.</p>
+        </fieldset>
+
+        <fieldset class="ed-section">
           <legend>재료</legend>
           <p class="field-help">목록에 있는 이름을 고르면 내 냉장고 재료와 비교해서 있음, 없음을 보여줘요. 계량은 밥숟가락, 종이컵처럼 쉬운 단위만 써요. 없어도 되는 재료는 <b>선택</b>에 체크하세요.</p>
           <div class="ed-ing-head" aria-hidden="true"><span>재료</span><span>양</span><span>단위</span><span>선택</span></div>

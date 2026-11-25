@@ -1,6 +1,6 @@
 {
   "/": {
-    "hash": "8ccc6749e1edf77b",
+    "hash": "5bad79618cd518fe",
     "published": "2026-10-04",
     "modified": "2026-11-25"
   },
@@ -20,7 +20,7 @@
     "modified": "2026-11-25"
   },
   "/faq": {
-    "hash": "118ff4ac8101ca14",
+    "hash": "dd348b018a2bc2ad",
     "published": "2026-11-09",
     "modified": "2026-11-25"
   },
@@ -290,7 +290,7 @@
     "modified": "2026-11-25"
   },
   "/privacy": {
-    "hash": "0b391dc078e49558",
+    "hash": "0798c44d916df832",
     "published": "2026-10-29",
     "modified": "2026-11-25"
   },
@@ -760,7 +760,7 @@
     "modified": "2026-11-25"
   },
   "/terms": {
-    "hash": "201cb5ae92c2c7e0",
+    "hash": "1c3126e46f401e0d",
     "published": "2026-10-30",
     "modified": "2026-11-25"
   }
