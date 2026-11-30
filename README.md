@@ -134,6 +134,137 @@ flowchart LR
 - **검색 노출**을 위해 [`scripts/build.mjs`](scripts/build.mjs)가 배포할 때 레시피 92개, 재료 45개, 가이드 7편의 개별 페이지와 sitemap · RSS를 미리 만들어요.
 - **비밀값은 서버에만** 둬요. 브라우저에는 공개용 Supabase 키만 있고, 데이터 접근은 테이블마다 RLS 정책으로 막아요.
 
+<details>
+<summary><b>DB 구조 (Supabase 테이블 13개)</b></summary>
+
+<br />
+
+모든 회원 데이터는 Supabase Auth의 `auth.users`에 연결되고, 회원이 탈퇴하면 `on delete cascade`로 함께 지워져요.
+기본 레시피 92개는 DB가 아니라 [`data.js`](web/js/data.js)에 있어서, 레시피를 가리키는 칸(`recipe_id`)은 기본 레시피면 `kimchi-fried-rice`, 모두의 레시피면 `u:<uuid>` 형식의 글자로 저장해요.
+
+```mermaid
+erDiagram
+  auth_users ||--o| profiles : "회원 정보"
+  auth_users ||--o{ favorites : "즐겨찾기"
+  auth_users ||--o| fridge_items : "내 냉장고"
+  auth_users ||--o{ cook_logs : "요리 기록"
+  auth_users ||--o{ user_recipes : "작성"
+  auth_users ||--o{ recipe_likes : "추천"
+  auth_users ||--o{ recipe_reviews : "후기"
+  auth_users ||--o{ reports : "신고"
+  auth_users ||--o| admins : "관리자 지정"
+  auth_users ||--o{ admin_logs : "관리 작업"
+  user_recipes ||--o{ recipe_likes : "recipe_id = u:id"
+  user_recipes ||--o{ recipe_reviews : "recipe_id = u:id"
+
+  auth_users {
+    uuid id PK
+    text email
+  }
+  profiles {
+    uuid id PK,FK
+    text username UK "아이디, 변경 불가"
+    text nickname UK
+    text full_name "본인만 조회"
+    timestamptz agreed_at "필수 동의 시각"
+  }
+  favorites {
+    bigint id PK
+    uuid user_id FK
+    text recipe_id
+    text recipe_name
+    int servings
+    text_list ingredients "저장할 때 고른 재료"
+  }
+  fridge_items {
+    uuid user_id PK,FK
+    text_list items "재료 id 목록"
+    timestamptz updated_at
+  }
+  cook_logs {
+    uuid user_id PK,FK
+    text id PK
+    text recipe_id
+    text name
+    int servings
+    timestamptz cooked_at
+  }
+  user_recipes {
+    uuid id PK
+    uuid user_id FK
+    text author_name "트리거가 닉네임으로 덮어씀"
+    text name
+    text cuisine
+    int minutes
+    int level
+    jsonb items "재료, 양, 단위"
+    text_list steps
+    text photo_path
+    boolean hidden "관리자 숨김"
+  }
+  recipe_likes {
+    uuid user_id PK,FK
+    text recipe_id PK
+  }
+  recipe_reviews {
+    uuid id PK
+    uuid user_id FK
+    text recipe_id
+    text body
+    smallint rating "1~5"
+    text photo_path
+  }
+  reports {
+    bigint id PK
+    uuid reporter FK
+    text target_type "recipe 또는 review"
+    text target_id
+    text reason
+    text status "open, resolved, dismissed"
+  }
+  admins {
+    uuid user_id PK,FK
+  }
+  admin_logs {
+    bigint id PK
+    uuid admin_id FK
+    text action
+    text target
+  }
+  ai_usage {
+    date day PK
+    text key PK "site, user:id, ip:해시"
+    int count
+  }
+  ingredient_prices {
+    text ing_id PK
+    numeric won_per_100 "100g당 가격"
+    date price_date
+  }
+  ingredient_searches {
+    bigint id PK
+    text kind "ai 또는 empty"
+    text_list ingredients "재료 이름만"
+    timestamptz created_at
+  }
+```
+
+| 테이블 | 내용 | 누가 볼 수 있나 (RLS) |
+|---|---|---|
+| `profiles` | 아이디, 닉네임, 이름, 동의 시각 | 본인만 |
+| `favorites` · `fridge_items` · `cook_logs` | 즐겨찾기, 내 냉장고, 요리 기록 | 본인만 |
+| `user_recipes` | 모두의 레시피 | 누구나 보기 (숨긴 글은 작성자만), 쓰기 · 고치기 · 지우기는 본인만 |
+| `recipe_likes` · `recipe_reviews` | 추천, 별점 후기 | 누구나 보기, 쓰기 · 지우기는 본인만 |
+| `reports` | 신고 | 로그인한 회원이 쓰기만, 처리는 관리자 API |
+| `admins` · `admin_logs` | 관리자 목록, 관리 기록 | 서버(관리자 API)만 |
+| `ai_usage` | AI 하루 사용량 (IP는 해시, 7일 뒤 삭제) | 서버만 |
+| `ingredient_prices` | 재료 시세 (KAMIS) | 누구나 보기, 쓰기는 서버만 |
+| `ingredient_searches` | AI 셰프 재료, 결과 0건 조합 (180일 뒤 삭제) | 0건 조합 쓰기만 허용, 읽기는 서버만 |
+
+뷰 `recipe_like_counts`(추천 수), `recipe_rating_summary`(평균 별점), `monthly_chefs`(이달의 자취 셰프)와 사진 저장소 `review-photos`(본인 폴더에만 올리기)도 함께 만들어져요.
+
+</details>
+
 <br />
 
 ## 시작하기
