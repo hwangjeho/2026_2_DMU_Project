@@ -754,25 +754,32 @@ const Kitchen = (() => {
     ctx.font = f(650, story ? 34 : 32);
     ctx.fillText(all.ready.length ? `지금 바로 만들 수 있는 요리 ${all.ready.length}가지` : '재료 1~2개만 더 있으면', P, y);
     y += 30;
-    const nameY = Math.round(L.cardH * 0.44);
-    const metaY = Math.round(L.cardH * 0.71);
+    // 재료 칩이 여러 줄이면 카드 자리가 줄어드니, 아래 주소 띠와 겹치지 않게 카드 높이와 간격을 줄여 맞춤
+    const bottom = H - L.bottom;
+    const room = (story ? bottom - 150 - 36 : bottom - 70) - y;
+    const need = top.length ? (top.length - 1) * L.gap + L.cardH : 0;
+    const fit = need > room ? room / need : 1;
+    const cardH = Math.round(L.cardH * fit);
+    const gap = Math.round(L.gap * fit);
+    const nameY = Math.round(cardH * 0.44);
+    const metaY = Math.round(cardH * 0.71);
     top.forEach((x2, i) => {
       const r = x2.recipe;
-      const top2 = y + i * L.gap;
-      roundRect(ctx, P, top2, W - P * 2, L.cardH, 32);
+      const top2 = y + i * gap;
+      roundRect(ctx, P, top2, W - P * 2, cardH, 32);
       ctx.fillStyle = c.surface;
       ctx.fill();
       ctx.strokeStyle = c.line;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(P + 74, top2 + L.cardH / 2, 38, 0, Math.PI * 2);
+      ctx.arc(P + 74, top2 + cardH / 2, 38, 0, Math.PI * 2);
       ctx.fillStyle = i === 0 ? c.accent : c.soft;
       ctx.fill();
       ctx.fillStyle = i === 0 ? c.onAccent : c.accent;
       ctx.font = f(760, 38);
       ctx.textAlign = 'center';
-      ctx.fillText(String(i + 1), P + 74, top2 + L.cardH / 2 + 14);
+      ctx.fillText(String(i + 1), P + 74, top2 + cardH / 2 + 14);
       ctx.textAlign = 'left';
       ctx.fillStyle = c.text;
       ctx.font = f(740, story ? 50 : 46);
@@ -787,7 +794,6 @@ const Kitchen = (() => {
       }
     });
 
-    const bottom = H - L.bottom;
     if (story) {
       // 스토리: 아래쪽에 눈에 띄는 주소 띠 (링크 스티커를 붙일 자리 바로 위)
       roundRect(ctx, P, bottom - 150, W - P * 2, 150, 36);

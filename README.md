@@ -1,286 +1,243 @@
-# 🧊 냉장고 퍼먹기 — 자취생 전용 요리 추천
+<div align="center">
 
-냉장고에 있는 재료를 고르면 한식·양식·중식·일식 레시피를 추천해 주는 웹입니다.
-인분에 맞춘 계량과 대략적인 칼로리도 함께 보여줍니다.
-순수 HTML/CSS/JS로 동작하고, 즐겨찾기는 Supabase에 저장합니다.
+# 냉장고 퍼먹기
 
-## 기능
+**냉장고에 남은 재료로 차리는 오늘의 한 끼**
 
-- **재료 고르기 (드롭다운)**
-  - "재료 고르기" 버튼 → 카테고리(육류·해산물·계란/유제품·콩/두부류·채소·과일/견과·손질/냉동 재료·밥/면/빵·가공식품/반찬·조미료/향신료·양념/소스, 재료 210가지) → 체크박스로 재료 선택
-  - 재료 검색(띄어쓰기 무시: "다진마늘"로 "다진 마늘" 찾기), 카테고리별 전체 선택, 고른 재료 태그(✕로 빼기)
-  - 기본 양념(소금·설탕·간장·식용유·후추)은 목록에 없고 항상 있다고 봄. 레시피에는 "기본"으로 표시
-    (`data.js`의 `ALWAYS`에서 관리. 고추장·케첩·전분가루 같은 나머지 양념·소스는 직접 선택)
-- **추천 요리** — 한식 36 · 양식 16 · 중식 13 · 일식 15, 총 80가지
-  - 지금 바로 만들 수 있는 요리 / 필수 재료가 1~2개만 부족한 요리
-  - **자취방 맞춤 필터**: ⏱ 10분 컷 · 👌 쉬움 · 🧽 설거지 적게(조리도구 1개) · 🔌 불 없이(전자레인지만) · 🥗 500kcal 이하
-  - 한식 · 양식 · 중식 · 일식 탭, 카드마다 쓰는 조리도구 표시
-- **레시피**
-  - 재료 양은 **g · ml을 먼저**, 그 아래에 쉬운 계량(밥숟가락 · 종이컵 · 개 · 줌 …)을 함께 표시 (예: 15ml / 밥숟가락 1, 200g / 양파 1개)
-  - 밥숟가락 ≈ 15ml, 티스푼 ≈ 5ml, 종이컵 ≈ 180ml, 꼬집 ≈ 0.5g. 장 · 가루는 g으로, 개 · 줌 · 장은 재료별 대략적인 무게로 환산 (`recipe-core.js`의 `DENSITY` · `PIECE_G`)
-  - 1~10인분 선택 → 재료 양과 조리 순서 속 계량이 함께 바뀜
-  - 1인분 / 전체 칼로리, 한 끼 권장량(700kcal) 대비 게이지, 요리마다 셰프의 팁
-  - 🔗 공유: 휴대폰은 공유 창(카톡 등), PC는 링크 복사
-- **👨‍🍳 요리 모드**
-  - 한 단계씩 큰 글씨로 보기 (◀ ▶ 버튼, 키보드 ← →)
-  - 조리 순서 속 "3분", "1분 30초" 같은 시간이 **타이머 버튼**이 됨 → 끝나면 알람 소리 + 진동
-  - 요리하는 동안 **화면이 꺼지지 않음** (Wake Lock 지원 브라우저, https 또는 localhost에서만)
-- **레시피별 페이지** (`/recipe/kimchi-fried-rice` 등, 구글 검색 노출용)
-  - 페이지마다 제목·설명, 카톡/SNS 미리보기(Open Graph), 구글 레시피 구조화 데이터(JSON-LD)
-  - 인분 바꾸기, 공유, "요리 모드로 따라하기", 비슷한 재료로 만드는 요리 추천
-  - 전체 레시피 목록(`/recipes`), `sitemap.xml`, `robots.txt`
-- **즐겨찾기** (Supabase)
-  - 이메일 회원가입 / 로그인
-  - 레시피를 인분, 그때 고른 재료와 함께 저장
-  - 즐겨찾기 탭에서 다시 보기, "이 재료로 다시 찾기", 삭제
-- **모두의 레시피** (사용자가 직접 만드는 레시피, Supabase `user_recipes` 테이블)
-  - 기본 레시피(`data.js`)와 따로 저장하고 따로 보여줌. 냉장고 추천 결과에는 섞이지 않음
-  - **누구나 볼 수 있음** (비로그인 포함). 올리기 · 고치기 · 지우기는 로그인한 본인만 (RLS)
-  - 작성 폼: 요리 이름, 닉네임(이메일은 공개 안 함), 종류, 시간, 몇 인분 기준, 1인분 칼로리(선택), 난이도, 조리도구, 재료(쉬운 계량 단위만), 만드는 법, 팁
-  - 재료 이름을 목록에서 고르면 내 냉장고와 비교해 있음 / 없음 표시. 인분을 바꾸면 양이 자동 계산
-  - 기본 레시피처럼 인분 조절, 요리 모드(타이머), **즐겨찾기**(`recipe_id = u:<id>`), **공유**(`/?u=<id>` 링크)
-  - 이름 검색, 요리 종류 탭, "내가 만든" 보기, 더 보기(24개씩), **최신순 / 인기순**
-  - 목록 위: **이번 주 챌린지**(주마다 바뀌는 재료 주제, 참여 레시피 모아 보기 · 재료를 채운 채 글쓰기), **이번 주 인기 레시피 TOP 3**, **이달의 자취 셰프**
-- **추천 · 따라 만들기 후기** (기본 레시피와 모두의 레시피 모두, Supabase `recipe_likes` · `recipe_reviews` 테이블 + `review-photos` 저장소)
-  - 레시피 팝업의 👍 추천 버튼, 카드에 추천 수 표시
-  - 후기: 한 줄 소감 + 사진(긴 변 1280px JPEG로 줄여서 올림). 요리 모드에서 "완성"을 누르면 후기 칸으로 이동
-  - 테이블이 아직 없으면 이 기능만 숨겨지고 나머지는 그대로 동작
-- **🍳 내 부엌** (이 브라우저에 저장)
-  - **요리 도장판**: 요리 모드 "완성" 또는 레시피의 "다 만들었어요"를 누르면 달력에 도장. 이번 달 집밥 횟수, 아낀 배달비(1인분 1만 원 기준), 연속 요리 일수. 로그인하면 기록이 계정에도 저장돼 다른 기기 · 브라우저에서도 그대로 보임
-  - **장보기 목록**: 레시피에서 "부족한 재료 장보기에 담기", 직접 추가, 산 재료에 체크 → "산 재료 냉장고에 넣기"로 내 냉장고에 바로 담김
-  - **오늘의 세 끼** (회원): 냉장고 재료로 아침 · 점심 · 저녁을 AI가 영양 균형(탄수화물 55~65% · 단백질 15~20% · 지방 15~30%)에 맞춰 고름 → 살 재료를 장보기에 한 번에 담기. AI는 기존 레시피 중에서 번호만 고르고(한 번에 약 1천 토큰), 영양 수치는 재료 열량으로 직접 계산. AI를 못 쓰면 같은 기준으로 자동 선택. AI 하루 사용 횟수에 1번으로 셈
-- **요리 찾기 편의 기능**
-  - **오늘 뭐 먹지?**: 지금 재료로 만들 수 있는 요리 중 하나를 슬롯머신처럼 뽑기 (재료가 없으면 전체에서)
-  - **결과 이미지로 공유**: 고른 재료와 추천 요리 TOP 3를 1080×1350 이미지로 만들어 인스타 · 카톡에 공유하거나 저장
-  - **재료 묶음으로 시작**: 자취 기본템 · 편의점 털이 · 채소 정리 · 고기 있는 날을 한 번에 담기
-- **재료별 페이지** (`/ingredient/egg` 등): "계란 요리"처럼 재료로 검색해 들어오는 입구. "○○ 넣고 냉장고 털기" 버튼은 `/?add=egg`로 그 재료를 담은 채 앱을 엶
-- **레시피 사진** (선택): `web/img/recipes/`에 사진을 넣고 `data.js`에 `photo: '파일이름.jpg'`를 적으면 카드 · 팝업 · 레시피 페이지 · 검색 미리보기에 쓰임
-- **방문 통계**: Vercel Web Analytics (배포된 사이트에서만 불러옴)
+재료만 고르면 지금 바로 만들 수 있는 자취 요리를 찾아 주는 웹 서비스
 
-## 디자인
+[**사이트 바로가기 → www.refrirecipe.kr**](https://www.refrirecipe.kr)
 
-[`.agents/skills/design-taste-frontend/SKILL.md`](.agents/skills/design-taste-frontend/SKILL.md) 지침을 따릅니다.
+![HTML](https://img.shields.io/badge/HTML%2FCSS%2FJS-빌드_도구_없음-3b4a3f)
+![Supabase](https://img.shields.io/badge/Supabase-Auth%20·%20DB%20·%20Storage-3ECF8E?logo=supabase&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-Serverless%20·%20Cron-000000?logo=vercel&logoColor=white)
+![AI](https://img.shields.io/badge/AI_셰프-Gemini%20/%20OpenAI-4285F4)
+![PWA](https://img.shields.io/badge/PWA-오프라인_지원-5A0FC8)
 
-- **방향**: 자취생을 위한 랜딩형 홈 + 레시피 도구. 깔끔하고 실용적인 주방 느낌
-- **다이얼**: DESIGN_VARIANCE 5 (히어로만 비대칭) / MOTION_INTENSITY 4 (상태 변화를 알리는 CSS 전환만) / VISUAL_DENSITY 5
-- **색**: 강조색은 초록 하나(`--accent`). 경고색은 "부족한 재료" 표시에만 사용. 순수 검정/흰색 대신 살짝 녹색 기운의 중성색
-- **모서리**: 버튼·칩·탭·태그는 알약형, 입력창·목록 항목·아이콘 타일은 12px, 카드·패널·팝업은 16px
-- **글꼴**: [Wanted Sans](https://github.com/wanteddev/wanted-sans) (가변, 글자 범위별 분할 로딩)
-- **아이콘**: [Phosphor Icons](https://phosphoricons.com) (`@phosphor-icons/web`). 화면에 이모지는 쓰지 않음
-- **테마 9가지**: 시스템 설정(기기 따라가기) + 기본(초록), 토마토(빨강), 블루베리(파랑), 흑임자(먹색, 다크는 호박색)를 각각 라이트/다크로
-  - 상단 바 오른쪽 팔레트 버튼으로 바꾸고, 고른 테마는 브라우저에 저장됨 ([`web/js/theme.js`](web/js/theme.js))
-  - 색 값은 `web/css/style.css` 위쪽 `:root[data-theme="…"]` 블록에 있음. 모든 테마에서 글자 대비 4.5:1 이상
-  - 새 테마를 추가하려면 style.css에 블록 하나, theme.js의 `THEMES`에 한 줄(`group`, `mode` 포함)을 넣으면 메뉴에 자동으로 묶여 나옴
-- **움직임**: 결과 카드 등장, 팝업 열림, 버튼 누름 피드백만. `prefers-reduced-motion`이면 모두 꺼짐
-- 글꼴과 아이콘은 jsDelivr CDN에서 불러옵니다. (빌드 도구 없이 동작하도록 하기 위함)
+<img src="docs/images/home.jpg" alt="냉장고 퍼먹기 첫 화면: 왼쪽에 소개 문구, 오른쪽에 재료를 담은 냉장고" width="860" />
 
-## 로컬에서 실행하기
+</div>
+
+<br />
+
+## 왜 만들었나요
+
+> "냉장고에 이것밖에 없는데 뭘 해 먹지?"
+
+자취생은 재료를 사 두고도 무엇을 만들지 몰라 버리거나, 결국 배달을 시키곤 합니다.
+**냉장고 퍼먹기**는 냉장고에 있는 재료를 체크하기만 하면 **지금 바로 만들 수 있는 요리**와 **재료 1~2개만 더 있으면 되는 요리**를 보여 줍니다.
+계량은 저울 대신 **종이컵과 밥숟가락**으로, 양은 모두 **1인분 기준**으로 적어 처음 요리하는 사람도 따라 할 수 있게 했습니다.
+
+| | |
+|---|---|
+| 🥘 **레시피** | 직접 정리한 92가지 (한식 39 · 양식 19 · 중식 16 · 일식 18) |
+| 🥬 **재료** | 11개 카테고리, 210가지 |
+| 🤖 **AI 셰프** | 목록에 없는 조합도 AI가 1인분 레시피를 새로 만들어 줌 |
+| 📱 **어디서나** | 모바일 우선 반응형, 홈 화면에 설치(PWA), 오프라인 지원 |
+
+<br />
+
+## 주요 기능
+
+### 1. 재료 고르기 → 만들 수 있는 요리 추천
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/picker.jpg" alt="카테고리별 재료 선택 패널" /></td>
+<td width="50%"><img src="docs/images/results.jpg" alt="바로 만들 수 있는 요리와 재료 1~2개가 부족한 요리 목록" /></td>
+</tr>
+<tr>
+<td>카테고리별로 고르거나 이름으로 검색 (띄어쓰기 무시).<br />소금 · 설탕 · 간장 · 식용유 · 후추는 항상 있다고 봐요.</td>
+<td><b>바로 만들 수 있는 요리</b>와 <b>1~2개만 더 있으면 되는 요리</b>를 나눠 보여 주고,<br /><code>10분 컷</code> <code>쉬움</code> <code>설거지 적게</code> <code>불 없이</code> <code>500kcal 이하</code>로 거를 수 있어요.</td>
+</tr>
+</table>
+
+### 2. 따라 하기 쉬운 레시피
+
+<table>
+<tr>
+<td width="62%"><img src="docs/images/recipe.jpg" alt="레시피 팝업: 사진, 인분 조절, 칼로리, 요리 모드 버튼" /></td>
+<td width="38%"><img src="docs/images/mobile-recipe.jpg" alt="모바일 레시피 페이지" /></td>
+</tr>
+</table>
+
+- **1~10인분 조절**: 재료 양과 조리 순서 속 계량이 함께 바뀌어요. g · ml과 밥숟가락 · 종이컵을 함께 표시합니다.
+- **칼로리 · 재료비**: 1인분 칼로리와 한 끼 권장량 대비 비율, 그날 시세(KAMIS)로 계산한 재료비를 보여 줘요.
+- **요리 모드**: 한 단계씩 큰 글씨로 보여 주고, "3분 끓인다" 같은 문장은 **타이머 버튼**이 돼요. 요리하는 동안 화면이 꺼지지 않아요.
+- **레시피마다 별도 페이지** (`/recipe/kimchi-fried-rice`): 검색엔진용 구조화 데이터(JSON-LD)와 공유 미리보기(Open Graph)가 들어가요.
+
+### 3. AI 셰프
+
+목록에 없는 재료 조합이어도 이름을 적으면 AI가 **집에 있는 기본 양념만으로 만드는 1인분 레시피**를 새로 만들어 줘요.
+API 키는 서버(Vercel 함수)에만 두고, 응답은 JSON 형식으로 강제하고, 같은 요청은 캐시해서 토큰을 아껴요.
+비회원 하루 5회, 회원 100회, 사이트 전체 900회로 사용량을 제한합니다.
+
+### 4. 오늘 뭐 먹지? · 결과 공유
+
+<table>
+<tr>
+<td width="34%"><img src="docs/images/share-story.jpg" alt="인스타그램 스토리용 결과 공유 이미지" /></td>
+<td>
+
+- **오늘 뭐 먹지?**: 만들 수 있는 요리 중 하나를 뽑아 줘요. 설문 없이 **즐겨찾기 · 최근 본 레시피 · 요리 기록**으로 취향을 짐작해, 자주 보는 종류와 재료가 비슷한 요리가 더 잘 나와요. 같은 메뉴를 반복해서 먹는 사람인지, 금방 질리는 사람인지도 반영해요.
+- **결과 이미지 공유**: 고른 재료와 추천 요리 TOP 3를 **인스타그램 스토리용(9:16)** 이나 **게시물용(4:5)** 이미지로 만들어요. 에브리타임에 붙여 넣을 글과 링크도 한 번에 복사할 수 있어요.
+
+</td>
+</tr>
+</table>
+
+### 5. 내 부엌 · 커뮤니티
+
+- **요리 도장판**: 요리를 완성하면 달력에 도장을 찍고, 이번 달 집밥 횟수와 아낀 배달비를 보여 줘요.
+- **장보기 목록**: 레시피에서 부족한 재료를 담고, 산 재료는 체크하면 바로 냉장고에 들어가요.
+- **오늘의 세 끼** (회원): AI가 냉장고 재료로 탄단지 균형에 맞춰 아침 · 점심 · 저녁을 골라 줘요.
+- **모두의 레시피**: 사용자가 직접 올리는 레시피. 사진, 추천, 별점 후기, 신고 기능과 주간 챌린지 · 이달의 자취 셰프가 있어요.
+- **즐겨찾기 · 내 냉장고 동기화**: 로그인하면 다른 기기에서도 같은 냉장고와 즐겨찾기를 볼 수 있어요.
+
+### 6. 운영 도구
+
+- **관리자 페이지** (`/admin`): 회원 · 레시피 · 후기 · AI 사용량 대시보드, 회원 정지, 레시피 숨기기, 신고 처리를 할 수 있어요.
+- **레시피 추가 우선순위**: AI 셰프에 자주 넣은 재료와 **검색 결과가 0건이었던 재료 조합**을 익명으로 모아, 어떤 레시피부터 추가할지 데이터로 정해요.
+- **방문 흐름 분석**: 재료 선택 → 결과 확인 → 레시피 열람 → 요리 모드 → 공유 단계별 이벤트로 어디서 이탈하는지 확인해요 (방문 통계에 동의한 경우만).
+
+<br />
+
+## 기술 스택
+
+| 구분 | 사용 기술 |
+|---|---|
+| **프론트엔드** | HTML · CSS · JavaScript (프레임워크, 번들러 없음) |
+| **정적 페이지 생성** | Node.js 빌드 스크립트: 레시피 · 재료 · 가이드 페이지, sitemap, RSS |
+| **백엔드** | Vercel Serverless Functions (AI 셰프, 아이디 로그인, 회원 탈퇴, 관리자, 시세 수집) |
+| **데이터베이스 · 인증** | Supabase (PostgreSQL + RLS 보안 정책, Auth, Storage) |
+| **AI** | Google Gemini 또는 OpenAI (환경변수로 선택) |
+| **외부 데이터** | KAMIS 농산물 소매가격 Open API (Vercel Cron으로 매일 수집) |
+| **분석 · 광고** | Vercel Web Analytics, Google Tag Manager / GA4, Google AdSense |
+| **디자인** | Wanted Sans, Noto Serif KR, Phosphor Icons, 테마 8가지 (4가지 색 × 라이트/다크) |
+
+<br />
+
+## 구조
+
+```mermaid
+flowchart LR
+  U[사용자 브라우저] -->|정적 페이지 · JS| V[Vercel<br/>web/]
+  U -->|로그인 · 즐겨찾기 · 레시피 · 후기| S[(Supabase<br/>PostgreSQL + RLS)]
+  U -->|/api/chef| F[Vercel 함수]
+  F -->|재료 이름만| AI[Gemini / OpenAI]
+  F -->|사용량 · 검색 기록| S
+  C[Vercel Cron<br/>매일 17시] -->|/api/prices| F
+  F -->|소매가격| K[KAMIS]
+```
+
+- **빌드 도구 없이** 브라우저가 바로 읽는 HTML/CSS/JS로 만들었어요. 레시피 데이터는 [`web/js/data.js`](web/js/data.js) 한 곳에만 있고, 앱 화면과 빌드 스크립트가 같은 계산 코드([`recipe-core.js`](web/js/recipe-core.js))를 함께 써요.
+- **검색 노출**을 위해 [`scripts/build.mjs`](scripts/build.mjs)가 배포할 때 레시피 92개, 재료 45개, 가이드 7편의 개별 페이지와 sitemap · RSS를 미리 만들어요.
+- **비밀값은 서버에만** 둬요. 브라우저에는 공개용 Supabase 키만 있고, 데이터 접근은 테이블마다 RLS 정책으로 막아요.
+
+<br />
+
+## 시작하기
 
 ```bash
-npm install      # 처음 한 번만
-npm run dev      # 레시피 페이지를 만들고 → http://localhost:3000 (AI 셰프 /api/chef 포함, .env 읽음)
+git clone https://github.com/hwangjeho/2026_2_DMU_Project.git
+cd 2026_2_DMU_Project
+npm install
+npm run dev        # 페이지를 만들고 http://localhost:3000 에서 실행 (AI 셰프 등 /api 포함)
 ```
 
-- `npm run build`만 따로 실행하면 레시피 페이지만 다시 만듭니다. (`web/js/data.js`를 고친 뒤 실행)
-- 만들어지는 파일(`web/recipe/`, `web/ingredient/`, `web/recipes.html`, `web/sitemap.xml`, `web/rss.xml`, `web/robots.txt`)은 git에 올리지 않습니다. Vercel이 배포할 때마다 새로 만듭니다.
-- `web/index.html`을 더블클릭해서 열어도 재료 선택·추천·요리 모드는 동작합니다. 공유 링크, 레시피 페이지, 화면 꺼짐 방지는 `npm run dev`나 배포된 사이트에서만 동작합니다.
+- 아무 설정 없이도 **데모 모드**로 돌아가요. 재료 고르기, 추천, 레시피, 요리 모드를 쓸 수 있고, 즐겨찾기는 이 브라우저에만 저장돼요.
+- AI 셰프, 로그인, 재료 시세를 쓰려면 `.env.example`을 `.env`로 복사하고 아래 값을 채워 주세요.
 
-`web/js/config.js`가 비어 있으면 **데모 모드**로 동작합니다. 로그인 없이 즐겨찾기가 이 브라우저(localStorage)에만 저장됩니다.
+| 환경변수 | 용도 | 필요한 기능 |
+|---|---|---|
+| `GEMINI_API_KEY` 또는 `OPENAI_API_KEY` | AI 호출 (OpenAI 키가 있으면 OpenAI 사용) | AI 셰프, 오늘의 세 끼 |
+| `SUPABASE_URL` · `SUPABASE_PUBLISHABLE_KEY` · `SUPABASE_SECRET_KEY` | 서버에서 쓰는 Supabase 접속 정보 | 아이디 로그인, AI 사용량 제한, 회원 탈퇴, 관리자 |
+| `KAMIS_CERT_KEY` · `KAMIS_CERT_ID` · `CRON_SECRET` | 재료 시세 수집 | 재료비 |
+| `AI_GUEST_DAILY` · `AI_MEMBER_DAILY` · `AI_SITE_DAILY` | AI 하루 사용 횟수 (기본 5 / 100 / 900) | 선택 |
 
-## Supabase 연결 (즐겨찾기 · 모두의 레시피)
+> `.env`는 git에 올라가지 않아요. `.env.example`에는 실제 값을 넣지 마세요.
 
-1. [supabase.com](https://supabase.com)에서 새 프로젝트를 만듭니다.
-2. **SQL Editor → New query**에 [`supabase/schema.sql`](supabase/schema.sql) 내용을 전부 붙여넣고 **Run**.
-   `favorites` 테이블(본인 것만 보기/추가/수정/삭제), `user_recipes` · `recipe_likes` · `recipe_reviews` 테이블(누구나 보기, 본인만 추가/삭제), 후기 사진용 공개 저장소 `review-photos`(본인 폴더에만 올리기)가 보안 정책(RLS)과 함께 만들어집니다.
-   이미 예전 schema.sql을 실행했다면 **다시 한 번 전체를 실행**하면 됩니다. (여러 번 실행해도 안전)
-3. 대시보드의 **Connect** 버튼(또는 Project Settings → API Keys)에서 **Project URL**과 **Publishable key**(예전 이름: anon public key)를 복사해 [`web/js/config.js`](web/js/config.js)에 넣습니다.
-   ```js
-   SUPABASE_URL: 'https://xxxx.supabase.co',
-   SUPABASE_KEY: 'sb_publishable_...',
-   ```
-   > secret key / service_role key는 절대 넣지 마세요. 브라우저에 공개되는 코드입니다.
-4. **이메일 인증 설정** (Authentication → Sign In / Providers → Email → *Confirm email*)
-   - 개발 중에는 **끄는 것**을 추천합니다. 가입하자마자 로그인됩니다.
-   - 켜 두면 가입 후 메일의 인증 링크를 눌러야 로그인할 수 있습니다. 이때는 Authentication → URL Configuration의 **Site URL / Redirect URLs**에 `http://localhost:3000`과 Vercel 배포 주소를 추가하세요.
+<details>
+<summary><b>Supabase 연결하기</b></summary>
 
-## AI 셰프 (Gemini)
+1. [supabase.com](https://supabase.com)에서 프로젝트를 만듭니다.
+2. **SQL Editor**에 [`supabase/schema.sql`](supabase/schema.sql)을 전부 붙여 넣고 실행합니다. 테이블, RLS 정책, 사진 저장소가 한 번에 만들어져요. 여러 번 실행해도 안전하고, 기능이 추가되면 다시 실행하면 됩니다.
+3. **Project Settings → API Keys**의 Project URL과 Publishable key를 [`web/js/config.js`](web/js/config.js)에 넣습니다. secret key는 절대 넣지 마세요. 이 파일은 브라우저에 공개돼요.
+4. 서버 기능을 쓰려면 `.env`와 Vercel 환경변수에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`를 넣습니다.
+5. **Authentication → Providers → Email**에서 비밀번호 최소 8자, 대소문자 · 숫자 · 기호 필수로 설정하면 서버에서도 비밀번호 규칙이 강제돼요.
+6. 이메일 인증을 켜 두면 **URL Configuration**의 Site URL과 Redirect URLs에 `http://localhost:3000`과 배포 주소를 추가하세요.
 
-"요리 찾기" 화면의 **AI 셰프** 칸에서 재료를 고르면(자주 쓰는 재료 · 종류별 탭 · 검색, 목록에 없는 재료는 이름을 적고 Enter) Gemini가 레시피를 새로 만들어 줍니다.
-받은 레시피도 인분 조절, 요리 모드(타이머), "모두의 레시피로 올리기"(작성 폼이 미리 채워짐)를 쓸 수 있습니다.
+</details>
 
-- **API 키는 서버에만** 둡니다. 브라우저는 `/api/chef`([`api/chef.js`](api/chef.js), Vercel 서버리스 함수)만 부르고, 이 함수가 Gemini를 호출합니다.
-- **토큰 절약 (무료 플랜 기준)**
-  - 기본 모델 `gemini-3.1-flash-lite`: 무료 플랜이 있는 모델 중 가장 저렴함
-  - 생각(thinking)은 최소로, 출력은 최대 1,200토큰, JSON 형식 강제(군더더기 문장 없음)
-  - 항상 1인분으로 받고 인분 계산은 화면에서 함 (인분을 바꿔도 다시 묻지 않음)
-  - 냉장고 재료와 기본 양념(물 · 소금 · 설탕 · 간장 · 식용유 · 후추)만으로 만들게 하고, 그 밖의 재료가 나오면 서버가 "있으면 더 좋은 재료"(선택)로 바꿈
-  - 요청마다 요리 방향(볶음 · 국물 · 덮밥 · 파스타 · 동남아식 등 15가지)을 하나씩 바꿔 주고, 같은 재료로 최근에 추천한 요리 이름(브라우저에 6개)은 피하게 해서 매번 다른 요리가 나옴
-  - **하루 사용 횟수**: 비회원은 IP당 5번, 회원은 100번, 사이트 전체 900번 (환경변수 `AI_GUEST_DAILY` · `AI_MEMBER_DAILY` · `AI_SITE_DAILY`로 조절)
-    - Supabase `ai_usage` 표에 서버만 기록 (IP는 해시로만 저장, 7일 지나면 자동 삭제). 성공한 요청만 세고, 캐시로 답한 요청은 세지 않아요
-    - 사이트 전체 상한은 AI Studio의 무료 하루 요청 수(RPD)보다 조금 낮게 잡으세요
-    - Supabase 서버 키가 없거나 표가 없으면 하루 한도 없이 IP당 1분에 10번 제한만 걸려요
-  - 연타 막기: IP당 1분에 10번
-- **셰프 프롬프트**: `api/chef.js`의 `SYSTEM_PROMPT`. 전 세계 요리를 통달한 5성급 호텔 총괄 셰프가 자취생 친구에게 쉽게 풀어 설명하는 말투입니다. 자취방 도구만 쓰고, 쉬운 계량 단위만 쓰며, 단계마다 불 세기와 시간, 다음 단계로 넘어갈 신호를 알려 주도록 정해 두었습니다.
+<details>
+<summary><b>AI 셰프 동작 방식</b></summary>
 
-### 설정
+- 브라우저는 [`/api/chef`](api/chef.js)만 부르고, 이 함수가 Gemini(기본 `gemini-3.1-flash-lite`) 또는 OpenAI(기본 `gpt-4o-mini`)를 호출합니다.
+- **토큰 절약**: 항상 1인분으로 받고 인분 계산은 화면에서 해요. 출력은 최대 1,200토큰, JSON 스키마로 강제하고, 같은 재료 조합은 서버에서 캐시해요.
+- **매번 다른 요리**: 요청마다 요리 방향(볶음 · 국물 · 덮밥 등 15가지)을 바꾸고, 최근 추천한 요리 이름은 피하게 해요.
+- **재료 검사**: 냉장고 재료와 기본 양념 외의 재료가 나오면 서버가 "있으면 더 좋은 재료"로 바꿔요.
+- **사용량 제한**: Supabase `ai_usage` 표에 서버만 기록해요. IP는 해시로만 저장하고 7일 뒤 지워요. 표가 없으면 IP당 1분 10회 제한만 걸려요.
+- **오늘의 세 끼**는 AI가 기존 레시피 중에서 번호만 고르고(약 1천 토큰), 영양 수치는 재료 열량으로 직접 계산해요.
 
-AI는 **OpenAI(`gpt-4o-mini`)** 와 **Gemini** 중 하나를 써요. `OPENAI_API_KEY`가 있으면 OpenAI, 없으면 Gemini로 호출해요(응답 형식 · 지시문 · 사용 한도는 같음).
+</details>
 
-- OpenAI: [API 키](https://platform.openai.com/api-keys)를 만들고 `OPENAI_API_KEY`(필요하면 `OPENAI_MODEL`, 기본 `gpt-4o-mini`)를 넣어요. 유료 API라 결제 정보(크레딧)가 있어야 해요.
-- Gemini: 아래처럼 `GEMINI_API_KEY`를 넣고 `OPENAI_API_KEY`는 비워 둬요.
+<details>
+<summary><b>재료 시세 (KAMIS)</b></summary>
 
-1. [Google AI Studio](https://aistudio.google.com/apikey)에서 API 키를 만듭니다.
-2. **로컬**: 프로젝트 맨 위 `.env`에 키를 넣고 `npm run dev`를 실행합니다. (`.env`는 git에 올라가지 않습니다. 형식은 `.env.example` 참고)
-   ```
-   GEMINI_API_KEY=여기에_키
-   GEMINI_MODEL=gemini-3.1-flash-lite
-   ```
-3. **배포**: Vercel 프로젝트 → Settings → Environment Variables에 `GEMINI_API_KEY`(필요하면 `GEMINI_MODEL`도)를 추가한 뒤 다시 배포합니다.
+1. [kamis.or.kr](https://www.kamis.or.kr)에서 Open API 인증키를 발급받습니다 (무료).
+2. `KAMIS_CERT_KEY`, `KAMIS_CERT_ID`(KAMIS 아이디), `CRON_SECRET`(아무 긴 문자열)을 환경변수에 넣습니다.
+3. 배포하면 Vercel Cron이 매일 17시(KST)에 [`/api/prices`](api/prices.js)를 불러 채소 · 고기 · 수산물 등 약 50가지 시세를 갱신해요. 나머지 재료는 [`prices.js`](web/js/prices.js)의 기준 가격을 써요.
 
-## 회원가입 · 로그인
-
-- **회원가입 항목**: 이름, 닉네임, 아이디, 이메일, 비밀번호, 비밀번호 확인, 필수 동의(만 14세 이상, 개인정보 수집 · 이용)
-- **규칙** (화면에서 바로 확인 + DB에서 한 번 더 검사, 규칙은 `web/js/auth.js`의 `RULES`와 `schema.sql`의 `profiles`가 같아야 함)
-  - 이름: 2~20자, 한글 · 영문
-  - 닉네임: 2~12자, 한글 · 영문 · 숫자 · _, 중복 불가 (대소문자 무시)
-  - 아이디: 영문 소문자로 시작, 4~16자, 소문자 · 숫자 · _, 중복 불가, 가입 후 변경 불가
-  - 비밀번호: 8~64자, 영문 대문자 + 소문자 + 숫자 + 특수문자, 공백 · 같은 문자 3번 연속 금지, 아이디 · 이메일 포함 금지
-  - admin, 운영자 같은 예약어는 아이디 · 닉네임으로 못 씀
-- **로그인**: 아이디 또는 이메일. 아이디 로그인은 서버 함수 [`api/login.js`](api/login.js)가 아이디 → 이메일을 찾아 로그인한 뒤 세션만 돌려줘요. (다른 사람의 이메일이 브라우저에 드러나지 않음, IP당 5분에 10번 제한)
-- 예전에 이메일만으로 가입한 회원은 로그인하면 이름 · 닉네임 · 아이디를 한 번 채우는 창이 떠요.
-- **내 정보 · 회원 탈퇴**: 상단의 내 닉네임 → 내 정보. 탈퇴는 비밀번호 확인 + 확인 체크 후 [`api/delete-account.js`](api/delete-account.js)가 후기 사진을 지우고 계정을 삭제해요. 즐겨찾기 · 레시피 · 추천 · 후기 · 프로필은 DB가 함께 지워요(on delete cascade). 원하면 이 기기의 요리 기록 · 장보기 · 식단도 지워요.
-- **설정**
-  1. `supabase/schema.sql` 전체를 SQL Editor에서 다시 실행 (`profiles` 테이블과 가입 트리거가 추가됨)
-  2. `.env`와 Vercel 환경변수에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` 추가 (Project Settings → API Keys). secret key는 서버 전용이라 `config.js`에 절대 넣지 마세요
-  3. Supabase 대시보드 → Authentication → Providers → Email에서 **Minimum password length 8**, **Password requirements: Lowercase, uppercase letters, digits and symbols**로 바꾸면 비밀번호 규칙이 서버에서도 강제돼요
-
-## 재료비 (1인분 가격)
-
-- 레시피 팝업에 **재료비 약 ○○원**과 재료별 금액이 나와요. (필수 재료 + 가진 선택 재료, 인분에 맞춰 계산)
-- 계산: 재료 g · ml(`recipe-core.js`의 환산) × 100g당 가격. **쓰는 만큼** 기준이라 한 봉지를 통째로 사는 장보기 비용과는 달라요.
-- 가격
-  - **기준 가격**: [`web/js/prices.js`](web/js/prices.js)의 `BASE_PRICE` (모든 재료, 대략적인 소매가)
-  - **오늘 시세**: 채소 · 과일 · 고기 · 수산물 등 약 50가지는 매일 [KAMIS](https://www.kamis.or.kr) 소매가격으로 바뀜 ([`api/prices.js`](api/prices.js) → Supabase `ingredient_prices`)
-  - 가공식품 · 소스는 기준 가격만 써요. (한국소비자원 참가격 API는 상품 · 매장 단위라 나중에)
-- AI 셰프 레시피도 같은 방식으로 계산해서 Gemini 토큰을 더 쓰지 않아요.
-- **설정** (안 하면 기준 가격만으로 동작)
-  1. [kamis.or.kr](https://www.kamis.or.kr) 회원가입 → Open API 사용신청 → 인증키 발급 (무료)
-  2. `supabase/schema.sql` 다시 실행 (`ingredient_prices` 표 추가)
-  3. `.env`와 Vercel 환경변수에 `KAMIS_CERT_KEY`, `KAMIS_CERT_ID`(KAMIS 아이디), `CRON_SECRET`(아무 긴 문자열) 추가. `SUPABASE_URL` · `SUPABASE_SECRET_KEY`도 필요
-  4. 배포하면 Vercel Cron이 매일 17시(KST)에 `/api/prices`를 불러 시세를 새로 받아요. 바로 받아 보려면:
-     ```bash
-     curl -H "Authorization: Bearer <CRON_SECRET>" https://내도메인/api/prices
-     ```
-     결과의 `updated`가 반영된 재료 수, `missing`이 KAMIS에서 못 찾은 재료(기준 가격 사용)예요.
-
-## 계정 · 커뮤니티 · 앱 기능
-
-- **내 냉장고 계정 저장**: 로그인하면 고른 재료가 `fridge_items` 표에 저장돼 다른 기기에서도 같은 냉장고를 봐요. 비회원일 때 고른 재료는 로그인할 때 계정 재료와 합쳐지고, 로그아웃하면 이 기기에서 지워져요.
-- **별점 후기**: 후기에 별점(1~5)을 함께 받아요. 레시피 페이지는 빌드할 때 `recipe_rating_summary`에서 평균을 가져와 화면과 JSON-LD(`aggregateRating`)에 함께 넣어요. 별점이 바뀌면 다시 배포해야 페이지에 반영돼요.
-- **신고**: 모두의 레시피와 후기에 신고 버튼(로그인 필요, 같은 글은 한 번만). 관리자 페이지의 "신고" 탭에서 숨기기 · 삭제 · 처리 완료 · 반려를 하고, 대시보드에 처리 안 된 신고 수가 보여요.
-- **전체 레시피 검색 · 필터**: `/recipes`에서 요리 이름이나 재료로 찾고, 15분 이내 · 쉬움 · 500kcal 이하 · 전자레인지 · 불 없이 조건으로 거를 수 있어요. `/recipes?q=김치`처럼 주소로도 열려요.
-- **홈 화면에 추가(PWA)**: `manifest.webmanifest`, 아이콘(`web/icons`), 서비스 워커(`web/sw.js`). 한 번 열어 본 페이지와 내 부엌은 인터넷 없이도 열리고, 처음 보는 페이지는 `/offline` 안내가 떠요. 서비스 워커는 https에서만 등록돼요.
-
-## 관리자 페이지 (/admin)
-
-대시보드(회원 · 레시피 · 후기 · AI 사용량과 최근 14일 추이), 회원 관리(찾기 · 로그인 정지 · 강제 탈퇴), 모두의 레시피 관리(숨기기 · 삭제), 후기 삭제를 할 수 있어요. 관리 작업은 모두 `admin_logs`에 기록돼요.
-
-1. Supabase SQL Editor에서 `supabase/schema.sql`을 다시 실행합니다. (`admins` · `admin_logs` 표, 레시피 숨김 칸이 생겨요)
-2. 내 계정을 관리자로 지정합니다. 이메일만 바꿔서 실행하세요.
-   ```sql
-   insert into public.admins (user_id) select id from auth.users where email = 'me@example.com' on conflict do nothing;
-   ```
-3. `https://내도메인/admin`에서 로그인합니다.
-
-관리자인지는 매 요청마다 서버(`api/admin.js`)가 확인해요. 화면 주소를 알아도 관리자가 아니면 데이터를 받을 수 없고, 검색엔진에는 노출되지 않아요. 숨긴 레시피는 쓴 사람만 볼 수 있어요.
-
-## 보안
-
-- **비밀값은 서버에만**: Gemini · Supabase secret · KAMIS 키는 `.env`(git 제외)와 Vercel 환경변수에만 둬요. `.env.example`에는 값을 넣지 마세요. 브라우저의 `config.js`에는 공개용 publishable key만.
-- **사칭 방지**: 레시피 · 후기의 작성자 이름은 DB 트리거가 회원 프로필 닉네임으로 덮어써요. 닉네임을 바꾸면 예전 글도 함께 바뀌어요.
-- **크기 제한**: 레시피 재료 20KB, 단계 하나 300자, 즐겨찾기 재료 300개 · 이름 80자 등 (`schema.sql` 맨 아래 "보안 강화")
-- **보안 헤더** (`vercel.json`): 다른 사이트에 몰래 띄우기 막기(X-Frame-Options, frame-ancestors), MIME 추측 막기, Referrer · 권한 제한, HSTS
-- **비밀번호 규칙**: 화면 검사 + Supabase 대시보드 설정(최소 8자, Lowercase, uppercase letters, digits and symbols)
-- 남은 과제: AI 셰프 · 아이디 로그인 요청 제한을 DB로 옮기기(지금은 서버 인스턴스 메모리), 외부 스크립트 버전 고정(SRI)
-
-## 배포 (Vercel)
-
-> 방문 통계를 보려면 Vercel 프로젝트 → **Analytics** 탭에서 **Enable**을 한 번 눌러 주세요. 켜기 전에는 통계 스크립트가 404로 무시됩니다.
-
-GitHub `main` 브랜치에 push하면 연결된 Vercel 프로젝트가 자동으로 배포합니다.
-[`vercel.json`](vercel.json)이 배포할 때 `npm run build`를 실행하고, `web/` 폴더를 사이트로 올립니다.
-`/recipe/aglio`처럼 `.html` 없는 주소(cleanUrls)를 씁니다. `supabase/`, `scripts/`, `package.json` 등은 사이트에 공개되지 않습니다.
-
-### 사이트 주소 (검색 노출 · 공유 미리보기에 쓰임)
-
-레시피 페이지의 대표 주소(canonical), 미리보기 이미지 주소, sitemap · RSS에는 **사이트의 전체 주소**가 들어갑니다.
-
-- Vercel에서 빌드하면 운영 도메인 `https://www.refrirecipe.kr`을 씁니다. (`scripts/build.mjs`의 `PRODUCTION_URL`)
-- 로컬에서 빌드하면 `http://localhost:3000`을 씁니다.
-- 다른 주소로 만들고 싶으면 환경변수 `SITE_URL`을 주면 그 값이 가장 먼저 쓰입니다.
-
-### 네이버 검색에 등록하기
-
-[네이버 서치어드바이저](https://searchadvisor.naver.com)에 사이트를 등록하고 (소유 확인 메타 태그는 `web/index.html`에 들어 있음) 아래 두 주소를 제출합니다.
-
-- 요청 → 사이트맵 제출: `https://www.refrirecipe.kr/sitemap.xml`
-- 요청 → RSS 제출: `https://www.refrirecipe.kr/rss.xml`
-
-### 구글 검색에 등록하기
-
-1. [Google Search Console](https://search.google.com/search-console)에서 사이트(도메인)를 추가하고 소유권을 확인합니다.
-2. **Sitemaps** 메뉴에 `https://내주소/sitemap.xml`을 제출합니다.
-3. [리치 결과 테스트](https://search.google.com/test/rich-results)에 레시피 페이지 주소를 넣어 "레시피"로 인식되는지 확인합니다.
-
-검색 결과에 실제로 반영되기까지는 보통 며칠에서 몇 주가 걸립니다.
-
-## 폴더 구조
-
+```bash
+curl -H "Authorization: Bearer <CRON_SECRET>" https://내도메인/api/prices   # 바로 갱신
 ```
-package.json            npm run dev / npm run build
-.env / .env.example     AI 셰프 설정 (OPENAI_API_KEY · OPENAI_MODEL 또는 GEMINI_API_KEY · GEMINI_MODEL). .env는 git에 올리지 않음
-api/chef.js             AI 셰프 서버리스 함수 (Gemini 호출, 셰프 프롬프트, 캐시, 요청 제한)
-api/login.js            아이디 로그인 (아이디 → 이메일은 서버에서만)
-api/prices.js           재료 시세 새로고침 (KAMIS → Supabase, Vercel Cron 매일)
-scripts/dev.mjs         로컬 개발 서버 (web/ + /api/chef)
-vercel.json             Vercel 배포 설정 (빌드 명령, 배포 폴더, cleanUrls)
-scripts/build.mjs       레시피별 · 재료별 페이지 · 전체 목록 · sitemap · rss · robots 생성기
-supabase/schema.sql     즐겨찾기 · 사용자 레시피 · 추천 · 후기 테이블 + 사진 저장소 + RLS 정책 (SQL Editor에서 실행)
-web/                    ← 실제 웹사이트 (이 폴더만 배포됨)
-├─ index.html           앱 화면 (재료 드롭다운, 추천·필터, 즐겨찾기, 모두의 레시피, 내 부엌, 레시피·요리 모드·작성·로그인·뽑기·공유 팝업)
-├─ og.png               공유 미리보기 이미지 (1200×630)
-├─ css/style.css        색상 토큰(라이트/다크), 레이아웃, 모바일 규칙
-├─ js/
-│  ├─ config.js         Supabase URL / 키
-│  ├─ data.js           재료 · 카테고리 · 레시피(계량 · 칼로리 · 조리도구 · 셰프 팁)  ← 데이터는 여기만
-│  ├─ recipe-core.js    계량 · 칼로리 · 타이머 계산 (앱 · 레시피 페이지 · 생성기가 같이 씀)
-│  ├─ store.js          로그인 · 즐겨찾기 · 사용자 레시피 · 추천 · 후기 (Supabase / 데모 모드)
-│  ├─ main.js           앱 동작 (추천 → 필터 → 레시피 → 요리 모드 → 즐겨찾기)
-│  ├─ kitchen.js        내 부엌(요리 도장판 · 장보기 · 오늘의 세 끼) · 오늘 뭐 먹지? · 결과 이미지 공유 · 재료 묶음
-│  ├─ community.js      모두의 레시피 목록 · 작성 / 수정 / 삭제 · 공유 링크(/?u=…) · 추천 · 후기 · 챌린지 · 인기 · 이달의 셰프
-│  ├─ ai-chef.js        AI 셰프 칸 (재료 입력 → /api/chef → 레시피 팝업, 최근 추천 요리 기억)
-│  ├─ recipe-page.js    레시피 페이지의 인분 바꾸기 · 공유
-│  └─ theme.js          테마 바꾸기 (모든 페이지 <head>에서 먼저 실행)
-├─ img/recipes/        레시피 사진 (선택, data.js의 photo)
-└─ (생성됨) recipe/*.html, ingredient/*.html, recipes.html, sitemap.xml, rss.xml, robots.txt
+
+</details>
+
+<details>
+<summary><b>관리자 지정하기</b></summary>
+
+`schema.sql`을 실행한 뒤 SQL Editor에서 내 계정을 관리자로 지정하고 `/admin`으로 들어갑니다.
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'me@example.com'
+on conflict do nothing;
 ```
+
+관리자 여부는 요청마다 서버([`api/admin.js`](api/admin.js))가 확인하고, 모든 관리 작업은 `admin_logs`에 남아요.
+
+</details>
+
+<details>
+<summary><b>배포와 검색 등록</b></summary>
+
+- GitHub `main`에 push하면 Vercel이 `npm run build`를 실행하고 `web/` 폴더를 배포해요 ([`vercel.json`](vercel.json)). `.html` 없는 주소(cleanUrls)를 쓰고, 없는 주소에는 `404.html`이 나와요.
+- 빌드 결과물(`web/recipe/`, `web/ingredient/`, `web/guide/`, `sitemap.xml` 등)은 git에 올리지 않고 배포할 때마다 새로 만들어요. 내용이 바뀐 페이지만 수정일이 갱신되도록 [`page-dates.json`](scripts/content/page-dates.json)을 함께 커밋해 주세요.
+- 사이트 주소는 Vercel에서는 `https://www.refrirecipe.kr`, 로컬에서는 `http://localhost:3000`을 쓰고, `SITE_URL` 환경변수로 바꿀 수 있어요.
+- **네이버 서치어드바이저**와 **Google Search Console**에 `/sitemap.xml`을 제출하고, 네이버에는 `/rss.xml`도 제출하세요.
+- 방문 통계는 Vercel 프로젝트의 **Analytics**를 켜야 모여요. Google 애널리틱스 이벤트(`ingredient_first_pick`, `results_view`, `recipe_open`, `share_open` 등)는 Google 태그 관리자에서 트리거를 만들어 GA4로 보내 주세요.
+
+</details>
+
+<br />
 
 ## 레시피 추가하기
 
-[`web/js/data.js`](web/js/data.js)의 `RECIPES`에 항목을 넣고 `npm run build`를 실행하면 앱과 레시피 페이지에 반영됩니다.
+[`web/js/data.js`](web/js/data.js)의 `RECIPES`에 항목을 넣고 `npm run build`를 실행하면 앱과 레시피 페이지에 모두 반영돼요.
 
 ```js
 {
   id: 'corn-cheese', name: '콘치즈', emoji: '🌽', cuisine: 'western', time: 10, level: 1, tools: ['micro'],
   items: [
-    // [재료 id, 1인분 양, 단위, 1인분 kcal, 선택 재료 여부, 메모]
+    // [재료 id, 1인분 양, 단위, 1인분 kcal, 선택 재료 여부]
     ['corn', 0.5, '종이컵', 80],
     ['mayo', 1, '밥숟가락', 80],
     ['mozz', 1, '줌', 90],
     ['sugar', 0.5, '밥숟가락', 20, OPT],
   ],
   steps: [
-    // {재료 id} 자리에 인분에 맞춘 양이 들어감. "2분" 같은 시간은 요리 모드에서 타이머 버튼이 됨
+    // {재료 id} 자리에 인분에 맞춘 양이 들어가고, "2분" 같은 시간은 요리 모드에서 타이머가 돼요
     '콘({corn})의 물기를 빼고 마요네즈({mayo}), 설탕({sugar})과 섞는다.',
     '피자치즈({mozz})를 올려 전자레인지에 2분 돌린다.',
   ],
@@ -288,14 +245,76 @@ web/                    ← 실제 웹사이트 (이 폴더만 배포됨)
 },
 ```
 
-- `id`는 레시피 페이지 주소(`/recipe/corn-cheese`)가 되니 영문 소문자와 `-`만 쓰세요.
-- 재료 id는 `INGREDIENTS`에 있어야 합니다. 새 재료(`corn` 등)는 `INGREDIENTS`에 먼저 추가하세요.
-- `tools`: `'pan'` 프라이팬, `'pot'` 냄비, `'micro'` 전자레인지, `'none'` 불 없이. 필터에 쓰입니다.
-- 양이 0이면 인분과 관계없이 단위 글자를 그대로 보여줍니다. (`['pepper', 0, '약간', 0, OPT]`)
-- 칼로리는 일반적인 식품 영양 정보를 바탕으로 한 대략적인 추정치입니다.
+- `id`는 페이지 주소(`/recipe/corn-cheese`)가 되니 영문 소문자와 `-`만 써 주세요.
+- 재료 id는 `INGREDIENTS`에 있어야 해요. `tools`는 `pan` · `pot` · `micro` · `none` 중에서 골라요.
+- 사진은 `web/img/recipes/`에 넣고 `photo: '파일이름.jpg'`를 적으면 카드, 팝업, 검색 미리보기에 쓰여요.
+- 어떤 레시피를 먼저 추가할지는 관리자 대시보드의 **결과 0건 재료 조합**을 참고하세요.
 
-## 다음 단계 아이디어
+<br />
 
-- "이것만 사면" 장보기 힌트 (부족한 재료 하나로 열리는 요리 수)
-- "오늘 뭐 먹지?" 랜덤 뽑기
-- 레시피마다 다른 공유 미리보기 이미지
+## 폴더 구조
+
+```
+api/                    Vercel 서버리스 함수
+├─ chef.js              AI 셰프 · 오늘의 세 끼 (프롬프트, 캐시, 사용량 제한, 검색 기록)
+├─ login.js             아이디 로그인 (아이디 → 이메일 변환은 서버에서만)
+├─ delete-account.js    회원 탈퇴 (사진 정리 + 계정 삭제)
+├─ admin.js             관리자 대시보드 · 회원 · 레시피 · 후기 · 신고
+└─ prices.js            재료 시세 수집 (KAMIS → Supabase, 매일)
+scripts/
+├─ build.mjs            레시피 · 재료 · 가이드 · 정책 · 404 페이지, sitemap, RSS 생성
+├─ dev.mjs              로컬 개발 서버 (web/ + /api)
+└─ content/             가이드, 재료 설명, 페이지 날짜
+supabase/schema.sql     테이블 · RLS 정책 · 저장소 · 함수 (SQL Editor에서 실행)
+docs/                   리뷰 기록, 설계 메모, README 이미지
+web/                    실제 배포되는 사이트
+├─ index.html           앱 화면 (요리 찾기 · AI 셰프 · 즐겨찾기 · 내 부엌 · 모두의 레시피)
+├─ admin.html           관리자 페이지
+├─ css/                 style.css(토큰 · 레이아웃) · editorial.css · pop-accent.css · admin.css
+├─ js/
+│  ├─ data.js           재료 · 카테고리 · 레시피 데이터  ← 레시피는 여기만 고치면 됨
+│  ├─ recipe-core.js    계량 · 칼로리 · 영양 계산, 최근 본 레시피 (앱과 빌드가 같이 씀)
+│  ├─ main.js           재료 선택 → 추천 → 필터 → 레시피 → 요리 모드 → 즐겨찾기
+│  ├─ kitchen.js        내 부엌 · 오늘 뭐 먹지? · 결과 이미지 공유 · 재료 묶음
+│  ├─ community.js      모두의 레시피 · 추천 · 후기 · 신고 · 챌린지
+│  ├─ ai-chef.js        AI 셰프 입력과 결과
+│  ├─ store.js          Supabase 연동 (데모 모드 포함)
+│  ├─ auth.js           회원가입 · 로그인 · 내 정보
+│  ├─ consent.js        쿠키 안내와 방문 통계 동의
+│  └─ theme.js          테마 바꾸기
+├─ img/recipes/         레시피 사진
+├─ sw.js · manifest     PWA (홈 화면 추가, 오프라인)
+└─ (빌드 시 생성) recipe/ · ingredient/ · guide/ · recipes.html · 404.html · sitemap.xml · rss.xml
+```
+
+<br />
+
+## 보안과 개인정보
+
+- **비밀값 분리**: AI · Supabase secret · KAMIS 키는 `.env`(git 제외)와 Vercel 환경변수에만 있어요.
+- **RLS**: 모든 테이블에 행 단위 보안 정책을 걸어, 본인 데이터만 고치거나 지울 수 있어요. 작성자 이름은 DB 트리거가 프로필 닉네임으로 덮어써서 사칭을 막아요.
+- **최소 수집**: AI에는 재료 이름만 보내고, 검색 기록은 누가 했는지 없이 재료 이름만 저장해 180일 뒤 지워요. 방문 통계는 동의한 경우에만 불러와요.
+- **보안 헤더**: 다른 사이트에 몰래 띄우기, MIME 추측을 막고 HSTS를 적용했어요 ([`vercel.json`](vercel.json)).
+- **요청 제한**: AI 셰프와 아이디 로그인에 IP 기준 요청 제한이 있어요.
+
+<br />
+
+## 개발 기록
+
+- **리뷰와 개선**: [`docs/review/`](docs/review/)에 기능 검증(QA), 디자인 리뷰, 코드 리뷰, Lighthouse 성능 측정을 1차(초기 분석)와 2차(수정 후)로 나눠 기록했어요.
+- **멘토 피드백 반영**: 서비스 이름 통일, 404 페이지, 재료 패널 스크롤, 쿠키 배너 크기를 고쳤어요. 취향 반영 추천, 검색 기록 수집, 공유 이미지 형식, 단계별 이탈 분석도 추가했어요.
+
+### 앞으로 할 일
+
+- [ ] 결과 0건 재료 조합 데이터를 바탕으로 레시피 추가
+- [ ] 단계별 이탈 데이터를 보고 이탈이 많은 화면부터 개선
+- [ ] 에브리타임 · 인스타그램 공유 형식별 유입 효과 비교
+- [ ] 요청 제한을 서버 메모리에서 DB로 옮기기, 외부 스크립트 무결성(SRI) 적용
+
+<br />
+
+<div align="center">
+
+만든 사람: **황제호** · [GitHub](https://github.com/hwangjeho) · 문의 jeho0809@naver.com
+
+</div>
