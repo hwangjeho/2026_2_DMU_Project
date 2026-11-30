@@ -119,6 +119,19 @@ async function rpc(fn, args) {
   return res.status === 204 ? null : res.json();
 }
 
+// AI 셰프에 들어온 재료 조합 기록 (재료 이름만, 누가 보냈는지는 남기지 않음). 레시피 추가 우선순위를 정하는 데 씀
+async function logSearch(ingredients) {
+  if (!SB_URL || !SB_SECRET || !ingredients.length) return;
+  try {
+    await fetch(`${SB_URL}/rest/v1/ingredient_searches`, {
+      method: 'POST',
+      headers: { ...adminHeaders(), prefer: 'return=minimal' },
+      body: JSON.stringify({ kind: 'ai', ingredients: ingredients.slice(0, 25) }),
+      signal: AbortSignal.timeout(3000),
+    });
+  } catch {}
+}
+
 async function whoIs(req, ip) {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (token) {
@@ -445,6 +458,8 @@ module.exports = async function handler(req, res) {
   const input = isPlan ? readPlanInput(body) : readInput(body);
   if (isPlan && input.candidates.length < 3) return send(res, 400, { error: '식단을 짤 요리 후보가 부족해요. 냉장고 재료를 더 골라 주세요.' });
   if (!isPlan && !input.ingredients.length) return send(res, 400, { error: '재료를 하나 이상 적어 주세요.' });
+  // '같은 재료로 다른 요리'는 같은 조합을 두 번 세지 않도록 빼요
+  if (!isPlan && !body?.more) await logSearch(input.ingredients);
 
   const cacheKey = isPlan
     ? `plan|${input.candidates.map((c) => c.id).join(',')}`

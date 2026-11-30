@@ -580,3 +580,25 @@ do $$ begin
         and photo_path ~ ('^' || user_id::text || '/[A-Za-z0-9_-]+\.(jpg|webp)$'))) not valid;
   end if;
 end $$;
+
+-- ============================================================
+-- 재료 검색 기록 (어떤 레시피부터 추가할지 정하는 데이터)
+-- kind = 'ai'    : AI 셰프에 넣은 재료 (api/chef.js가 서버에서 기록)
+-- kind = 'empty' : 요리 찾기에서 만들 수 있는 요리가 0건이었던 재료 조합 (방문 통계를 허용한 브라우저만 기록)
+-- 누가 검색했는지는 남기지 않고 재료 이름만 저장. 관리자 화면만 읽을 수 있고 180일 지나면 지움
+-- ============================================================
+create table if not exists public.ingredient_searches (
+  id          bigint generated always as identity primary key,
+  kind        text not null check (kind in ('ai', 'empty')),
+  ingredients text[] not null check (cardinality(ingredients) between 1 and 25 and public.max_text_len(ingredients) <= 40),
+  created_at  timestamptz not null default now()
+);
+create index if not exists ingredient_searches_created_idx on public.ingredient_searches (kind, created_at desc);
+
+alter table public.ingredient_searches enable row level security;
+
+-- 브라우저에서는 '0건 조합'만 넣을 수 있고 읽을 수는 없음 (관리자 API가 secret key로 읽음)
+drop policy if exists "ingredient_searches: insert empty" on public.ingredient_searches;
+create policy "ingredient_searches: insert empty" on public.ingredient_searches
+  for insert to anon, authenticated
+  with check (kind = 'empty' and created_at > now() - interval '1 minute');

@@ -711,7 +711,8 @@ body {
   .topbar .nav-count { top: 6px; right: calc(50% - 22px); }
   /* 바닥에 붙는 알림, 동의 창, 타이머는 탭바 위로 */
   .toast, .cook-timer { bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
-  .consent-banner { bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom)); }
+  .consent-banner { bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom)); }
+  body.has-consent-banner { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--consent-h, 0px) + 16px); }
 }
 
 /* ================= 모바일 터치 영역 =================

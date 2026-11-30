@@ -494,8 +494,16 @@ small { color: var(--text-faint); font-weight: 400; }
 .search-wrap { position: relative; }
 .search-wrap .ph { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-faint); }
 
-.dd-body { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 14px; margin-top: 12px; min-height: 300px; }
-.dd-cats { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 12px; border-right: 1px solid var(--line); }
+/* 왼쪽 카테고리와 오른쪽 재료 목록을 같은 높이로 맞추고 각자 스크롤 (재료 목록이 중간에서 잘려 보이지 않게) */
+.dd-body {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 12px;
+  height: clamp(280px, calc(100dvh - 420px), 460px);
+}
+.dd-cats { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 12px; border-right: 1px solid var(--line); }
 .dd-cat {
   display: flex;
   align-items: center;
@@ -516,8 +524,13 @@ small { color: var(--text-faint); font-weight: 400; }
 .dd-cat-name { flex: 1; }
 .dd-cat-count { font-size: 0.78rem; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.dd-items { min-width: 0; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; }
-.dd-items-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding-left: 4px; font-size: 0.93rem; }
+.dd-items { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* 아래에 재료가 더 있으면 끝을 흐리게 해서 스크롤할 수 있다는 걸 알림 (main.js가 has-more를 붙임) */
+.dd-items.has-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
+.dd-items-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 2px 0 6px 4px; background: var(--surface); font-size: 0.93rem; }
+.dd-more { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding-top: 8px; color: var(--text-faint); font-size: 0.8rem; }
+.dd-more[hidden] { display: none; }
+.dd-foot .dd-more { margin-right: auto; padding-top: 0; }
 
 .ing-grid { list-style: none; margin: 0; padding: 4px 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .ing-tile { position: relative; display: block; cursor: pointer; }
@@ -572,7 +585,7 @@ small { color: var(--text-faint); font-weight: 400; }
 .ing-tile input:checked + .ing-tile-face .ing-tile-name { color: var(--text); font-weight: 700; }
 .ing-tile input:checked + .ing-tile-face .ing-tile-check { opacity: 1; transform: scale(1); }
 
-.dd-foot { display: flex; justify-content: flex-end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dd-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 
 .tags { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tag {
@@ -977,24 +990,33 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .ai-privacy { font-size: 0.78rem; line-height: 1.55; color: var(--text-faint); }
 .ai-privacy a { color: inherit; }
 
+/* 쿠키 안내: 데스크톱은 왼쪽 아래 작은 카드(가운데 버튼을 가리지 않게), 모바일은 낮은 띠.
+   떠 있는 동안 body 아래에 배너 높이만큼 여백을 줘서 끝까지 내리면 가려진 내용이 다 보이게 함 */
 .consent-banner {
   position: fixed;
   z-index: calc(var(--z-toast) - 1);
   left: 16px;
-  right: 16px;
   bottom: 16px;
-  max-width: 760px;
-  margin-inline: auto;
+  width: min(380px, calc(100vw - 32px));
   border: 1px solid var(--text);
   border-radius: var(--r-card);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-lg);
 }
-.consent-banner-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; }
-.consent-banner-text { flex: 1 1 320px; font-size: 0.9rem; line-height: 1.6; }
+.consent-banner-inner { display: grid; gap: 10px; padding: 14px 16px; }
+.consent-banner-text { margin: 0; font-size: 0.84rem; line-height: 1.55; color: var(--text-sub); }
 .consent-banner-text a { color: var(--text-sub); text-underline-offset: 3px; }
 .consent-banner-actions { display: flex; gap: 8px; }
+.consent-banner-actions .btn { flex: 1; }
+body.has-consent-banner { padding-bottom: calc(var(--consent-h, 0px) + 24px); }
+@media (max-width: 767px) {
+  .consent-banner { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  .consent-banner-inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 10px 12px; }
+  .consent-banner-text { font-size: 0.78rem; line-height: 1.45; }
+  .consent-banner-actions { flex-direction: column; gap: 6px; }
+  .consent-banner-actions .btn { min-height: 36px; padding-inline: 12px; font-size: 0.8rem; }
+}
 .consent-banner [aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
 .footer-btn { padding: 0; border: 0; background: none; color: var(--text-sub); font-size: inherit; font-weight: 600; text-align: left; }
 .footer-btn:hover { color: var(--accent); }
@@ -1049,6 +1071,13 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .footer-bottom a { font-weight: 500; }
 
 .policy-page { max-width: 760px; padding-top: 24px; padding-bottom: 64px; }
+
+/* 404 */
+.not-found { max-width: 760px; padding-top: 56px; padding-bottom: 72px; }
+.not-found-code { margin: 0 0 4px; font-size: clamp(4rem, 14vw, 7rem); font-weight: 800; line-height: 1; letter-spacing: -0.05em; color: var(--accent); }
+.not-found-lead { color: var(--text-sub); line-height: 1.7; }
+.not-found-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.not-found-picks { margin-top: 56px; }
 .policy-lead { color: var(--text-sub); }
 .policy-section { margin-top: 32px; }
 .policy-section h2 { margin-bottom: 10px; font-size: 1.1rem; font-weight: 720; }
@@ -1411,13 +1440,16 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
 .pick-name { font-size: 1.8rem; font-weight: 780; letter-spacing: -0.035em; }
 .pick-result .meta { justify-content: center; }
 .pick-why { color: var(--text-sub); font-size: 0.93rem; }
+.pick-taste { display: inline-flex; align-items: center; gap: 6px; margin-top: -4px; color: var(--accent); font-size: 0.86rem; font-weight: 650; }
 .pick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 10px; }
 
 .share-dialog { width: min(480px, calc(100% - 32px)); }
 .share-dialog h2 { font-size: 1.3rem; font-weight: 740; }
-.share-preview { margin: 16px 0; }
-.share-preview img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-input); }
+.share-format { margin-top: 14px; }
+.share-preview { margin: 14px 0 16px; }
+.share-preview img { display: block; width: auto; max-width: 100%; max-height: min(56vh, 520px); margin-inline: auto; border: 1px solid var(--line); border-radius: var(--r-input); }
 .share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.share-actions .share-copy { grid-column: 1 / -1; }
 
 /* ================= 내 부엌 ================= */
 .kitchen-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
@@ -1585,8 +1617,8 @@ input[readonly] { background: var(--surface-2) !important; color: var(--text-sub
   .picker { padding: 18px; }
 
   .dd-panel { left: 0; width: auto; }
-  .dd-body { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .dd-cats { flex-direction: row; overflow-x: auto; padding: 0 0 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .dd-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: auto; }
+  .dd-cats { flex-direction: row; overflow-x: auto; overflow-y: visible; padding: 0 0 10px; border-right: 0; border-bottom: 1px solid var(--line); }
   .dd-cat { flex: none; }
   .dd-items { max-height: 45dvh; }
   .ing-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }

@@ -204,6 +204,28 @@
       </figure>`;
   }
 
+  // 재료 검색 기록: 어떤 레시피부터 추가할지 정할 때 봄
+  function searchPanels(s, list) {
+    if (!s) {
+      return `
+        <section class="admin-panel" aria-labelledby="search-title">
+          <h2 id="search-title">레시피 추가 우선순위</h2>
+          <p class="admin-empty">재료 검색 기록 표가 없어요. supabase/schema.sql을 다시 실행해 주세요.</p>
+        </section>`;
+    }
+    const row = (x) => `<li><span class="li-main">${esc(x.name)}</span><span class="li-meta">${num(x.count)}번</span></li>`;
+    return `
+        <section class="admin-panel" aria-labelledby="empty-combos-title">
+          <h2 id="empty-combos-title">결과 0건 재료 조합 <small>최근 30일 ${num(s.emptyTotal)}번</small></h2>
+          ${list(s.emptyCombos, row, '아직 결과가 0건이었던 조합이 없어요.')}
+          ${s.emptyIngs.length ? `<p class="admin-note">0건 조합에 자주 나온 재료: ${s.emptyIngs.map((x) => `${esc(x.name)} ${num(x.count)}`).join(', ')}</p>` : ''}
+        </section>
+        <section class="admin-panel" aria-labelledby="ai-ings-title">
+          <h2 id="ai-ings-title">AI 셰프에 자주 넣은 재료 <small>최근 30일 ${num(s.aiTotal)}번</small></h2>
+          ${list(s.aiTop, row, '아직 AI 셰프 기록이 없어요.')}
+        </section>`;
+  }
+
   function renderDashboard(d) {
     const s = d.stats;
     $('#dash-updated').textContent = `${dateTime(new Date())} 기준`;
@@ -244,6 +266,7 @@
           <h2 id="top-recipes-title">추천 많은 레시피</h2>
           ${list(d.topRecipes, (r) => `<li><a class="li-main" href="/?recipe=u:${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="li-meta">추천 ${num(r.likes)}, ${esc(r.author)}</span></li>`, '아직 추천받은 레시피가 없어요.')}
         </section>
+        ${searchPanels(d.searches, list)}
         <section class="admin-panel" aria-labelledby="logs-title">
           <h2 id="logs-title">최근 관리 기록</h2>
           ${list(d.logs, (l) => `<li><span class="li-main">${esc(l.action)} <small>${esc(l.target || '')}</small></span><span class="li-meta">${esc(l.admin || '관리자')}, ${dateTime(l.created_at)}</span></li>`, '아직 관리 기록이 없어요.')}

@@ -203,7 +203,7 @@ const AiChef = (() => {
   }
 
   /* ---------- 요청 ---------- */
-  async function ask(exclude = []) {
+  async function ask(exclude = [], more = false) {
     if (location.protocol === 'file:') {
       msg.textContent = 'AI 셰프는 npm run dev로 연 사이트나 배포된 사이트에서 동작해요.';
       return;
@@ -212,7 +212,7 @@ const AiChef = (() => {
     const res = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ ingredients: sendList(), exclude: [...new Set([...exclude, ...recentNames()])].slice(0, 8) }),
+      body: JSON.stringify({ ingredients: sendList(), exclude: [...new Set([...exclude, ...recentNames()])].slice(0, 8), ...(more ? { more: true } : {}) }),
     });
     const data = await res.json().catch(() => ({}));
     if (data.usage) showQuota(data.usage);
@@ -267,7 +267,8 @@ const AiChef = (() => {
     renderCta();
     try {
       const exclude = more ? ai.results.map((r) => r.name).slice(0, 5) : [];
-      const raw = await ask(exclude);
+      track('ai_chef_request', { more, ingredient_count: names().length });
+      const raw = await ask(exclude, more);
       if (!raw) return;
       const r = toRecipe(raw);
       ai.results = more ? [r, ...ai.results].slice(0, 6) : [r];

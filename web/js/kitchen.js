@@ -522,10 +522,88 @@ const Kitchen = (() => {
     return { list: RECIPES.map((recipe) => ({ recipe, missing: [] })), why: () => '지금 재료로 맞는 요리가 없어서 전체 요리 중에서 뽑았어요.' };
   }
 
+  /* 취향 반영: 설문 대신 즐겨찾기, 최근 본 레시피, 요리 기록에서 짐작해 뽑을 확률을 조정
+   * - 자주 보는 요리 종류(한식, 양식...)와 겹치는 재료가 많을수록 잘 나옴
+   * - 같은 요리를 자주 다시 해 먹는 사람이면 즐겨찾기, 최근 요리도 잘 나오고,
+   *   금방 질리는 사람이면 최근 며칠 안에 만든 요리는 잘 안 나옴 */
+  const DAY = 86400000;
+  let lastPickId = null;
+
+  function mainIngs(r) {
+    return (r.lines || []).filter((l) => l.id && !l.opt && !ALWAYS[l.id]).map((l) => l.id);
+  }
+
+  function tasteProfile() {
+    const cuisine = new Map();
+    const ings = new Map();
+    let total = 0;
+    const add = (id, w) => {
+      const r = getRecipe(id);
+      if (!r || r.ai) return;
+      cuisine.set(r.cuisine, (cuisine.get(r.cuisine) || 0) + w);
+      mainIngs(r).forEach((i) => ings.set(i, (ings.get(i) || 0) + w));
+      total += w;
+    };
+    const now = Date.now();
+    state.favorites.forEach((_, id) => add(id, 3));
+    k.log.slice(0, 60).forEach((e) => add(e.recipeId, 2));
+    recentViews().forEach((v) => add(v.id, now - v.at < 14 * DAY ? 1 : 0.5));
+
+    const lastCooked = new Map();
+    k.log.forEach((e) => {
+      const t = new Date(e.at).getTime();
+      if (!(lastCooked.get(e.recipeId) >= t)) lastCooked.set(e.recipeId, t);
+    });
+    const cooks = [...k.log].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30);
+    // 최근 요리 기록 중 같은 요리를 다시 만든 비율. 기록이 적으면 판단하지 않음
+    const repeatRate = cooks.length >= 4 ? 1 - new Set(cooks.map((e) => e.recipeId)).size / cooks.length : null;
+    const topCuisine = [...cuisine].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+    return { cuisine, ings, total, lastCooked, tolerant: repeatRate !== null && repeatRate >= 0.35, topCuisine };
+  }
+
+  function tasteScore(r, p) {
+    if (!p.total) return { w: 1, note: '' };
+    const cShare = (p.cuisine.get(r.cuisine) || 0) / p.total;
+    const ingHit = mainIngs(r).reduce((s, i) => s + (p.ings.get(i) || 0), 0) / p.total;
+    const fav = state.favorites.has(r.id);
+    const last = p.lastCooked.get(r.id);
+    const days = last ? (Date.now() - last) / DAY : Infinity;
+
+    let w = 1 + cShare * 2 + Math.min(ingHit, 3) * 0.5;
+    if (fav) w += p.tolerant ? 2 : 0.8;
+    if (days < 3) w *= p.tolerant ? 0.7 : 0.15;
+    else if (days < 7) w *= p.tolerant ? 0.9 : 0.5;
+
+    let note = '';
+    if (fav) note = '즐겨찾기해 둔 요리예요.';
+    else if (days < 7 && p.tolerant) note = '요즘 자주 해 먹는 요리예요.';
+    else if (r.cuisine === p.topCuisine && cShare >= 0.4) note = `자주 보는 ${CUISINE[r.cuisine]?.name || ''} 위주로 골랐어요.`;
+    else if (ingHit >= 1) note = '자주 보는 요리와 재료가 비슷해요.';
+    return { w, note };
+  }
+
+  function weightedPick(list) {
+    const p = tasteProfile();
+    const scored = list.map((x) => {
+      const s = tasteScore(x.recipe, p);
+      // 다시 뽑기에서 방금 나온 요리는 빼기
+      return { x, note: s.note, w: list.length > 1 && x.recipe.id === lastPickId ? 0 : s.w };
+    });
+    const sum = scored.reduce((acc, y) => acc + y.w, 0);
+    let t = Math.random() * sum;
+    for (const y of scored) {
+      t -= y.w;
+      if (t < 0) return y;
+    }
+    return scored.find((y) => y.w > 0) || scored[0];
+  }
+
   function pickRandom() {
     clearTimeout(pickTimer);
     const { list, why } = pickPool();
-    const choice = list[Math.floor(Math.random() * list.length)];
+    const picked = weightedPick(list);
+    const choice = picked.x;
+    lastPickId = choice.recipe.id;
     const body = $('#pick-body');
     if (!pickDialog.open) pickDialog.showModal();
 
@@ -537,6 +615,7 @@ const Kitchen = (() => {
           <h2 id="pick-title" class="pick-name" aria-live="polite">${esc(adapted(r).name)}</h2>
           ${metaHTML(r, recipeKcal(r))}
           <p class="pick-why">${esc(why(choice))}</p>
+          ${picked.note ? `<p class="pick-taste">${icon('heart')}${esc(picked.note)}</p>` : ''}
           <div class="pick-actions">
             <button type="button" class="btn btn-ghost" data-pick="again">${icon('arrows-clockwise')}다시 뽑기</button>
             <button type="button" class="btn btn-primary" data-pick="open" data-id="${r.id}">${icon('book-open-text')}레시피 보기</button>
@@ -603,9 +682,19 @@ const Kitchen = (() => {
     else ctx.rect(x, y, w, h);
   }
 
-  async function drawShareImage() {
-    const W = 1080;
-    const H = 1350;
+  // 공유 이미지 모양: 인스타 스토리(9:16)와 에브리타임, 카톡, 피드용 게시물(4:5)
+  // 스토리는 위아래가 인스타 화면 요소(프로필, 답장 칸)에 가리므로 내용을 가운데 안전 영역에만 그림
+  const SHARE_FORMATS = {
+    story: { W: 1080, H: 1920, top: 250, bottom: 270, h1: 88, cardH: 214, gap: 238 },
+    post: { W: 1080, H: 1350, top: 84, bottom: 84, h1: 70, cardH: 186, gap: 206 },
+  };
+  const SHARE_URL = 'https://www.refrirecipe.kr/?utm_source=share&utm_medium=image';
+  let shareFormat = 'story';
+
+  async function drawShareImage(format = 'story') {
+    const L = SHARE_FORMATS[format] || SHARE_FORMATS.story;
+    const story = format === 'story';
+    const { W, H } = L;
     const P = 84;
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -621,17 +710,19 @@ const Kitchen = (() => {
 
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = c.accent;
-    ctx.font = f(700, 32);
-    ctx.fillText('냉장고 퍼먹기', P, P + 30);
+    ctx.font = f(700, story ? 36 : 32);
+    ctx.fillText('냉장고 퍼먹기', P, L.top + 30);
     ctx.fillStyle = c.text;
-    ctx.font = f(760, 70);
-    ctx.fillText('내 냉장고로', P, P + 140);
-    ctx.fillText('만들 수 있는 요리', P, P + 226);
+    ctx.font = f(760, L.h1);
+    const line1 = L.top + Math.round(L.h1 * 2);
+    const line2 = line1 + Math.round(L.h1 * 1.23);
+    ctx.fillText('내 냉장고로', P, line1);
+    ctx.fillText('만들 수 있는 요리', P, line2);
 
     const ings = INGREDIENTS.filter((i) => state.selected.has(i.id));
     ctx.font = f(600, 30);
     let x = P;
-    let y = P + 290;
+    let y = line2 + 64;
     let row = 0;
     let shown = 0;
     for (const ing of ings) {
@@ -642,7 +733,7 @@ const Kitchen = (() => {
         x = P;
         y += 76;
       }
-      if (row > 1) break;
+      if (row > (story ? 2 : 1)) break;
       roundRect(ctx, x, y, w, 60, 30);
       ctx.fillStyle = c.soft;
       ctx.fill();
@@ -658,62 +749,89 @@ const Kitchen = (() => {
 
     const all = matchRecipes();
     const top = [...all.ready, ...all.almost].slice(0, 3);
-    y += 130;
+    y += story ? 150 : 130;
     ctx.fillStyle = c.sub;
-    ctx.font = f(650, 32);
+    ctx.font = f(650, story ? 34 : 32);
     ctx.fillText(all.ready.length ? `지금 바로 만들 수 있는 요리 ${all.ready.length}가지` : '재료 1~2개만 더 있으면', P, y);
     y += 30;
+    const nameY = Math.round(L.cardH * 0.44);
+    const metaY = Math.round(L.cardH * 0.71);
     top.forEach((x2, i) => {
       const r = x2.recipe;
-      const top2 = y + i * 206;
-      roundRect(ctx, P, top2, W - P * 2, 186, 32);
+      const top2 = y + i * L.gap;
+      roundRect(ctx, P, top2, W - P * 2, L.cardH, 32);
       ctx.fillStyle = c.surface;
       ctx.fill();
       ctx.strokeStyle = c.line;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(P + 74, top2 + 93, 38, 0, Math.PI * 2);
+      ctx.arc(P + 74, top2 + L.cardH / 2, 38, 0, Math.PI * 2);
       ctx.fillStyle = i === 0 ? c.accent : c.soft;
       ctx.fill();
       ctx.fillStyle = i === 0 ? c.onAccent : c.accent;
       ctx.font = f(760, 38);
       ctx.textAlign = 'center';
-      ctx.fillText(String(i + 1), P + 74, top2 + 107);
+      ctx.fillText(String(i + 1), P + 74, top2 + L.cardH / 2 + 14);
       ctx.textAlign = 'left';
       ctx.fillStyle = c.text;
-      ctx.font = f(740, 46);
-      ctx.fillText(fitText(ctx, adapted(r).name, W - P * 2 - 180), P + 144, top2 + 82);
+      ctx.font = f(740, story ? 50 : 46);
+      ctx.fillText(fitText(ctx, adapted(r).name, W - P * 2 - 180), P + 144, top2 + nameY);
       ctx.font = f(550, 30);
       if (x2.missing.length) {
         ctx.fillStyle = c.warn;
-        ctx.fillText(fitText(ctx, `${x2.missing.map((id) => info(id).name).join(', ')}만 더 있으면`, W - P * 2 - 180), P + 144, top2 + 132);
+        ctx.fillText(fitText(ctx, `${x2.missing.map((id) => info(id).name).join(', ')}만 더 있으면`, W - P * 2 - 180), P + 144, top2 + metaY);
       } else {
         ctx.fillStyle = c.sub;
-        ctx.fillText(`${r.time}분, ${levelText(r.level)}, ${recipeKcal(r)}kcal`, P + 144, top2 + 132);
+        ctx.fillText(`${r.time}분, ${levelText(r.level)}, ${recipeKcal(r)}kcal`, P + 144, top2 + metaY);
       }
     });
 
-    ctx.fillStyle = c.accent;
-    ctx.font = f(700, 34);
-    ctx.fillText('www.refrirecipe.kr', P, H - P);
-    ctx.fillStyle = c.sub;
-    ctx.font = f(550, 28);
-    ctx.textAlign = 'right';
-    ctx.fillText('냉장고 재료만 고르면 오늘 한 끼 추천', W - P, H - P);
-    ctx.textAlign = 'left';
+    const bottom = H - L.bottom;
+    if (story) {
+      // 스토리: 아래쪽에 눈에 띄는 주소 띠 (링크 스티커를 붙일 자리 바로 위)
+      roundRect(ctx, P, bottom - 150, W - P * 2, 150, 36);
+      ctx.fillStyle = c.accent;
+      ctx.fill();
+      ctx.fillStyle = c.onAccent;
+      ctx.font = f(600, 30);
+      ctx.fillText('냉장고 재료만 고르면 오늘 한 끼 추천', P + 44, bottom - 88);
+      ctx.font = f(760, 42);
+      ctx.fillText('www.refrirecipe.kr', P + 44, bottom - 36);
+    } else {
+      ctx.fillStyle = c.accent;
+      ctx.font = f(700, 34);
+      ctx.fillText('www.refrirecipe.kr', P, bottom);
+      ctx.fillStyle = c.sub;
+      ctx.font = f(550, 28);
+      ctx.textAlign = 'right';
+      ctx.fillText('냉장고 재료만 고르면 오늘 한 끼 추천', W - P, bottom);
+      ctx.textAlign = 'left';
+    }
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  }
+
+  async function renderSharePreview() {
+    shareBlob = await drawShareImage(shareFormat);
+    const old = $('#share-preview img');
+    if (old) URL.revokeObjectURL(old.src);
+    const url = URL.createObjectURL(shareBlob);
+    $('#share-preview').innerHTML = `<img src="${url}" alt="내 냉장고 재료와 만들 수 있는 요리 순위가 담긴 ${shareFormat === 'story' ? '세로형 스토리' : '게시물'} 이미지" />`;
+    shareDialog.querySelectorAll('[data-share-format]').forEach((b) => {
+      const on = b.dataset.shareFormat === shareFormat;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
   }
 
   async function openShareImage() {
     const btn = $('#share-image-btn');
     btn.disabled = true;
     try {
-      shareBlob = await drawShareImage();
-      const url = URL.createObjectURL(shareBlob);
-      $('#share-preview').innerHTML = `<img src="${url}" alt="내 냉장고 재료와 만들 수 있는 요리 순위가 담긴 이미지" />`;
+      await renderSharePreview();
       shareDialog.showModal();
+      track('share_open', { format: shareFormat });
     } catch {
       toast('이미지를 만들지 못했어요. 다시 시도해 주세요.');
     } finally {
@@ -721,11 +839,47 @@ const Kitchen = (() => {
     }
   }
 
+  shareDialog.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-share-format]');
+    if (!b || b.dataset.shareFormat === shareFormat) return;
+    shareFormat = b.dataset.shareFormat;
+    try {
+      await renderSharePreview();
+    } catch {
+      toast('이미지를 만들지 못했어요. 다시 시도해 주세요.');
+    }
+  });
+
+  // 에브리타임처럼 글과 함께 올리는 곳에 붙여 넣을 문구
+  function shareText() {
+    const names = INGREDIENTS.filter((i) => state.selected.has(i.id)).map((i) => i.name.replace(/\s*\(.*\)$/, ''));
+    const all = matchRecipes();
+    const top = [...all.ready, ...all.almost].slice(0, 3).map((x) => adapted(x.recipe).name);
+    const ingText = names.length > 4 ? `${names.slice(0, 4).join(', ')} 외 ${names.length - 4}개` : names.join(', ');
+    return [
+      `냉장고에 남은 재료(${ingText})로 만들 수 있는 요리를 찾아봤어요.`,
+      all.ready.length ? `바로 만들 수 있는 요리만 ${all.ready.length}가지! ${top.join(', ')}` : `재료 한두 개만 더 있으면: ${top.join(', ')}`,
+      `재료만 고르면 오늘 한 끼 골라 주는 사이트예요 👉 ${SHARE_URL.replace('medium=image', 'medium=text')}`,
+    ].join('\n');
+  }
+
+  async function copyShareText() {
+    const text = shareText();
+    track('share_copy_text');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('글과 링크를 복사했어요. 에브리타임 글쓰기에 붙여 넣고 이미지도 함께 올려 보세요.');
+    } catch {
+      window.prompt('아래 글을 복사하세요', text);
+    }
+  }
+
   function shareFile() {
-    return new File([shareBlob], '냉장고퍼먹기-내냉장고.png', { type: 'image/png' });
+    return new File([shareBlob], `냉장고퍼먹기-내냉장고-${shareFormat === 'story' ? '스토리' : '게시물'}.png`, { type: 'image/png' });
   }
 
   function saveImage() {
+    track('share_save', { format: shareFormat });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(shareBlob);
     a.download = shareFile().name;
@@ -735,7 +889,8 @@ const Kitchen = (() => {
 
   async function sendImage() {
     const file = shareFile();
-    const data = { files: [file], title: '내 냉장고로 만들 수 있는 요리', text: '냉장고 재료로 오늘 한 끼 골라 봤어요 🍳 www.refrirecipe.kr' };
+    const data = { files: [file], title: '내 냉장고로 만들 수 있는 요리', text: `냉장고 재료로 오늘 한 끼 골라 봤어요 🍳 ${SHARE_URL}` };
+    track('share_send', { format: shareFormat });
     if (navigator.canShare?.(data)) {
       try {
         await navigator.share(data);
@@ -777,6 +932,7 @@ const Kitchen = (() => {
     if (!el) return;
     switch (el.dataset.action) {
       case 'pick-random':
+        track('pick_random', { has_ingredients: state.selected.size > 0 });
         pickRandom();
         break;
       case 'share-image':
@@ -787,6 +943,9 @@ const Kitchen = (() => {
         break;
       case 'share-send':
         sendImage();
+        break;
+      case 'share-copy':
+        copyShareText();
         break;
       case 'add-bundle': {
         const b = BUNDLES[Number(el.dataset.i)];

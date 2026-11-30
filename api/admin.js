@@ -152,10 +152,38 @@ async function writeLog(adminId, action, target) {
   await soft(rest('admin_logs', { method: 'POST', body: { admin_id: adminId, action, target: String(target || '').slice(0, 200) }, prefer: 'return=minimal' }));
 }
 
+/* ---------- 재료 검색 기록: 어떤 레시피부터 추가할지 ----------
+ * 최근 30일 AI 셰프 재료 순위, 요리 찾기 결과가 0건이었던 재료 조합과 그 안에 자주 나온 재료 */
+async function searchInsights() {
+  // 180일 지난 기록은 지움 (개인정보처리방침에 적은 보관 기간)
+  soft(rest(`ingredient_searches?created_at=lt.${new Date(since(180)).toISOString()}`, { method: 'DELETE' }));
+  const rows = await soft(rest(`ingredient_searches?select=kind,ingredients&created_at=gte.${new Date(since(30)).toISOString()}&order=created_at.desc&limit=5000`));
+  if (!rows) return null;
+  const top = (counts, n) => Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, count]) => ({ name, count }));
+  const ai = rows.filter((r) => r.kind === 'ai');
+  const empty = rows.filter((r) => r.kind === 'empty');
+  const aiIngs = {};
+  ai.forEach((r) => new Set(r.ingredients).forEach((x) => (aiIngs[x] = (aiIngs[x] || 0) + 1)));
+  const combos = {};
+  const emptyIngs = {};
+  empty.forEach((r) => {
+    const key = [...new Set(r.ingredients)].sort().join(', ');
+    combos[key] = (combos[key] || 0) + 1;
+    new Set(r.ingredients).forEach((x) => (emptyIngs[x] = (emptyIngs[x] || 0) + 1));
+  });
+  return {
+    aiTotal: ai.length,
+    emptyTotal: empty.length,
+    aiTop: top(aiIngs, 15),
+    emptyCombos: top(combos, 10),
+    emptyIngs: top(emptyIngs, 10),
+  };
+}
+
 /* ---------- 대시보드 ---------- */
 async function dashboard() {
   const days = lastDays(14);
-  const [users, profiles, recipes, reviews, likes, ai, logs, top, openReports] = await Promise.all([
+  const [users, profiles, recipes, reviews, likes, ai, logs, top, openReports, searches] = await Promise.all([
     authUsers(),
     profilesById(),
     soft(rest('user_recipes?select=id,name,author_name,created_at,hidden&order=created_at.desc&limit=10000')),
@@ -165,6 +193,7 @@ async function dashboard() {
     soft(rest('admin_logs?select=action,target,created_at,admin_id&order=created_at.desc&limit=8')),
     soft(rest('recipe_like_counts?select=recipe_id,likes&recipe_id=like.u:*&order=likes.desc&limit=5')),
     count('reports', 'status=eq.open'),
+    searchInsights(),
   ]);
   const today = kstDay(Date.now());
   const recipeList = recipes || [];
@@ -205,6 +234,7 @@ async function dashboard() {
       .filter((t) => recipeById[t.id])
       .map((t) => ({ ...t, name: recipeById[t.id].name, author: recipeById[t.id].author_name })),
     logs: (logs || []).map((l) => ({ action: l.action, target: l.target, created_at: l.created_at, admin: nick(l.admin_id) })),
+    searches,
   };
 }
 

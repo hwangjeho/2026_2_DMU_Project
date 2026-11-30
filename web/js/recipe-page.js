@@ -2,6 +2,7 @@
   const page = document.querySelector('[data-recipe]');
   const r = page && RECIPE[page.dataset.recipe];
   if (!r) return;
+  rememberView(r.id);
 
   const MAX_SERVINGS = 10;
   const $ = (sel) => document.querySelector(sel);

@@ -23,7 +23,7 @@ const SITE = (
   'http://localhost:3000'
 ).replace(/\/+$/, '');
 const SITE_NAME = '냉장고 퍼먹기';
-const OG_IMAGE = `${SITE}/og.png?v=2`;
+const OG_IMAGE = `${SITE}/og.png?v=3`;
 const TODAY = new Date().toISOString().slice(0, 10);
 
 // 레시피별 평균 별점 (Supabase recipe_rating_summary). 연결이 안 되면 별점 없이 빌드
@@ -188,7 +188,7 @@ function head({ title, description, url, type = 'website', ld, image = OG_IMAGE,
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap" /></noscript>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=REFRIRECIPE&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=REFRIRECIPE&display=swap" /></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=%EB%83%89%EC%9E%A5%EA%B3%A0%ED%8D%BC%EB%A8%B9%EA%B8%B0&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&text=%EB%83%89%EC%9E%A5%EA%B3%A0%ED%8D%BC%EB%A8%B9%EA%B8%B0&display=swap" /></noscript>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/editorial.css" />
   <link rel="stylesheet" href="/css/pop-accent.css" />
@@ -204,7 +204,7 @@ function topbar(active) {
     <div class="wrap topbar-row">
       <a class="brand" href="/" aria-label="${SITE_NAME} 홈">
         <svg class="brand-mark" viewBox="0 0 72 78" aria-hidden="true"><g fill="currentColor"><ellipse cx="41.1" cy="5.5" rx="3.4" ry="4.2"/><ellipse cx="17.8" cy="15.8" rx="3.4" ry="4.2"/><ellipse cx="59" cy="15.3" rx="3.4" ry="4.2"/><ellipse cx="9.2" cy="23.6" rx="3.4" ry="4.2"/><ellipse cx="33.9" cy="27.6" rx="3.4" ry="4.2"/><ellipse cx="47.6" cy="30.3" rx="3.4" ry="4.2"/><ellipse cx="66.2" cy="33" rx="3.4" ry="4.2"/><ellipse cx="17.8" cy="36.9" rx="3.4" ry="4.2"/><ellipse cx="34.2" cy="41.2" rx="3.4" ry="4.2"/><ellipse cx="5" cy="45.6" rx="3.4" ry="4.2"/><ellipse cx="55" cy="49.7" rx="3.4" ry="4.2"/><ellipse cx="43.4" cy="50.3" rx="3.4" ry="4.2"/><ellipse cx="24.4" cy="53.3" rx="3.4" ry="4.2"/><ellipse cx="10.7" cy="62.8" rx="3.4" ry="4.2"/><ellipse cx="52" cy="62.1" rx="3.4" ry="4.2"/><ellipse cx="32.2" cy="73" rx="3.4" ry="4.2"/></g></svg>
-        <span class="brand-word">REFRIRECIPE</span>
+        <span class="brand-word">냉장고 퍼먹기</span>
       </a>
       <nav class="nav" aria-label="메뉴">
         ${link('/', 'magnifying-glass', '요리 찾기', 'home')}
@@ -629,7 +629,7 @@ function ingredientPage(ing) {
 }
 
 /* ---------- 개인정보처리방침 ---------- */
-const PRIVACY_DATE = '2026년 11월 25일';
+const PRIVACY_DATE = '2026년 11월 30일';
 function privacyPage() {
   const title = `개인정보처리방침 | ${SITE_NAME}`;
   const description = `${SITE_NAME}가 어떤 정보를 왜 저장하고 언제 지우는지 안내해요.`;
@@ -652,7 +652,8 @@ function privacyPage() {
         <li><b>직접 남기는 정보</b>: 즐겨찾기(레시피, 인분, 그때 고른 재료), 직접 올린 레시피와 레시피 사진, 닉네임, 추천, 후기와 후기 사진.</li>
         <li><b>방문 통계</b>: 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Vercel Web Analytics로 페이지 방문 수 같은 익명 통계를 모아요. 쿠키를 쓰지 않고 개인을 알아보는 정보는 저장하지 않아요. 바닥글의 <b>쿠키 설정</b>에서 언제든 바꿀 수 있어요.</li>
         <li><b>Google 애널리틱스</b>: Google 애널리틱스로 방문 기록을 모읍니다. 화면 아래 안내에서 <b>모두 허용</b>을 고른 경우에만 Google 태그 관리자(Google Tag Manager)를 통해 불러오며, 어떤 페이지를 언제 봤는지, 기기와 브라우저 종류, 대략적인 지역 같은 정보를 쿠키(_ga 등)로 모아요. 이름, 이메일 같은 계정 정보는 보내지 않아요. <b>필수만 허용</b>으로 바꾸면 더 이상 불러오지 않고 이 쿠키를 지워요.</li>
-        <li><b>내 기기에 저장</b>: 고른 재료, 테마, 인분, 장보기 목록 등은 브라우저 저장소(localStorage)에만 남아요. 요리 기록은 로그인했을 때 계정에도 저장돼 다른 기기에서도 보여요. 자세한 목록은 <a href="/cookies">쿠키 정책</a>에 있어요.</li>
+        <li><b>재료 검색 기록</b>: 어떤 레시피부터 추가할지 정하려고, AI 셰프에 넣은 재료 이름과 (방문 통계를 <b>모두 허용</b>한 경우) 요리 찾기에서 만들 수 있는 요리가 없었던 재료 조합을 저장해요. 재료 이름만 남기고 누가 검색했는지는 저장하지 않으며, 180일이 지나면 지워요.</li>
+        <li><b>내 기기에 저장</b>: 고른 재료, 테마, 인분, 장보기 목록, 최근 본 레시피 등은 브라우저 저장소(localStorage)에만 남아요. 요리 기록은 로그인했을 때 계정에도 저장돼 다른 기기에서도 보여요. 자세한 목록은 <a href="/cookies">쿠키 정책</a>에 있어요.</li>
       </ul>`)}
     ${section('2. 광고', `
       <p>서비스는 운영비를 마련하기 위해 Google AdSense 광고를 보여 줘요.</p>
@@ -805,7 +806,7 @@ function familyPage() {
 }
 
 /* ---------- 쿠키 정책 ---------- */
-const COOKIES_DATE = '2026년 11월 23일';
+const COOKIES_DATE = '2026년 11월 30일';
 function cookiesPage() {
   return policyPage({
     slug: 'cookies',
@@ -818,7 +819,7 @@ function cookiesPage() {
       <p>이 값이 없으면 로그인이나 재료 고르기 같은 기본 기능이 동작하지 않아서, 동의 여부와 관계없이 써요.</p>
       <ul>
         <li><b>로그인 상태</b>: 로그인 서비스(Supabase)가 저장하는 로그인 정보. 로그아웃하면 지워져요.</li>
-        <li><b>화면 설정</b>: 테마, 고른 재료, 인분</li>
+        <li><b>화면 설정</b>: 테마, 고른 재료, 인분, 최근 본 레시피 30개(<b>오늘 뭐 먹지?</b>가 취향에 맞는 요리를 고를 때 써요. 서버로 보내지 않아요)</li>
         <li><b>내 부엌</b>: 요리 기록, 장보기 목록, 이번 주 식단</li>
         <li><b>빠르게 보여 주기 위한 임시 저장</b>: 재료 시세(6시간), AI 셰프가 최근 추천한 요리 이름(같은 요리를 다시 추천하지 않으려고)</li>
         <li><b>동의 기록</b>: 이 안내에서 고른 값과 고른 시각</li>
@@ -1198,6 +1199,41 @@ function homeGuideHTML() {
       </section>`;
 }
 
+/* ---------- 404 (없는 주소) ----------
+ * Vercel은 없는 주소에 web/404.html을 보여 줘요. 검색에 잡히지 않도록 noindex, 사이트맵에도 넣지 않아요. */
+function notFoundPage() {
+  const picks = ['egg-rice', 'kimchi-fried-rice', 'gyeran-jjim'].map((id) => D.RECIPE[id]).filter(Boolean);
+  const html = head({
+    title: `페이지를 찾을 수 없어요 | ${SITE_NAME}`,
+    description: '주소가 바뀌었거나 없어진 페이지예요. 홈에서 냉장고 재료로 다시 찾아보세요.',
+    url: `${SITE}/`,
+    ads: false,
+  }).replace(/\s*<link rel="canonical"[^>]*>/, '\n  <meta name="robots" content="noindex" />');
+  return `${html}
+<body>
+  ${topbar('')}
+
+  <main class="wrap not-found">
+    <p class="not-found-code" aria-hidden="true">404</p>
+    <h1 class="page-title">찾으시는 페이지가 없어요</h1>
+    <p class="not-found-lead">주소가 바뀌었거나 없어진 페이지예요. 냉장고 문을 다시 열어 볼까요?</p>
+    <div class="not-found-actions">
+      <a class="btn btn-primary btn-lg" href="/">${icon('house')}홈으로 가기</a>
+      <a class="btn btn-ghost btn-lg" href="/recipes">${icon('book-open-text')}전체 레시피 보기</a>
+    </div>
+    ${picks.length ? `
+    <section class="not-found-picks" aria-labelledby="nf-picks">
+      <h2 id="nf-picks" class="home-guide-sub">이런 요리는 어때요?</h2>
+      <ul class="cards">${picks.map((r, i) => cardHTML(r, i)).join('')}
+      </ul>
+    </section>` : ''}
+  </main>
+  ${footer}
+</body>
+</html>
+`;
+}
+
 /* ---------- 파일 쓰기 ---------- */
 function write(rel, content) {
   const file = path.join(WEB, rel);
@@ -1221,6 +1257,7 @@ write('cookies.html', cookiesPage());
 write('about.html', aboutPage());
 write('faq.html', faqPage());
 write('family.html', familyPage());
+fs.writeFileSync(path.join(WEB, '404.html'), notFoundPage());
 const ingDir = path.join(WEB, 'ingredient');
 fs.mkdirSync(ingDir, { recursive: true });
 ING_PAGES.forEach((ing) => write(`ingredient/${ing.id}.html`, ingredientPage(ing)));

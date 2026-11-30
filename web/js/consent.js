@@ -1,3 +1,11 @@
+// 화면 흐름 이벤트 (어느 단계에서 떠나는지 보려고). dataLayer에만 쌓고,
+// 방문 통계를 허용해서 Google Tag Manager가 불러와졌을 때만 실제로 전송돼요
+window.track = (event, params = {}) => {
+  try {
+    (window.dataLayer = window.dataLayer || []).push({ event, ...params });
+  } catch {}
+};
+
 (() => {
   const KEY = 'fridge:consent';
   const deployed = !/^(localhost|127\.|\[::1\])/.test(location.hostname) && location.protocol !== 'file:';
@@ -45,9 +53,23 @@
 
   /* ---------- 배너 ---------- */
   let banner;
+  let resizeObs = null;
   function hide() {
     banner?.remove();
     banner = null;
+    resizeObs?.disconnect();
+    document.body.classList.remove('has-consent-banner');
+  }
+
+  // 배너 높이만큼 페이지 아래에 여백을 줘서, 끝까지 내리면 배너에 가린 내용이 보이게 함
+  function reserveSpace() {
+    const set = () => banner && document.documentElement.style.setProperty('--consent-h', `${banner.offsetHeight}px`);
+    set();
+    document.body.classList.add('has-consent-banner');
+    if ('ResizeObserver' in window) {
+      resizeObs = new ResizeObserver(set);
+      resizeObs.observe(banner);
+    }
   }
 
   function choose(v) {
@@ -71,9 +93,9 @@
     const now = read()?.v;
     banner.innerHTML = `
       <div class="consent-banner-inner">
-        <p class="consent-banner-text">로그인과 고른 재료를 기억하려고 브라우저 저장소를 써요. 방문 통계(Vercel, Google 애널리틱스)는 허용할 때만 모아요. <a href="/cookies">쿠키 정책</a></p>
+        <p class="consent-banner-text">고른 재료와 로그인을 기억하려고 브라우저 저장소를 써요. 방문 통계는 허용할 때만 모아요. <a href="/cookies">쿠키 정책</a></p>
         <div class="consent-banner-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-consent="essential"${now === 'essential' ? ' aria-pressed="true"' : ''}>필수만 허용</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-consent="essential"${now === 'essential' ? ' aria-pressed="true"' : ''}>필수만</button>
           <button type="button" class="btn btn-primary btn-sm" data-consent="all"${now === 'all' ? ' aria-pressed="true"' : ''}>모두 허용</button>
         </div>
       </div>`;
@@ -82,6 +104,7 @@
       if (b) choose(b.dataset.consent);
     });
     document.body.appendChild(banner);
+    reserveSpace();
   }
 
   function mount() {

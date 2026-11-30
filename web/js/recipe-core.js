@@ -402,3 +402,23 @@ function userRecipeFromRow(row) {
     row,
   };
 }
+
+/* ---------- 최근 본 레시피 ----------
+ * "오늘 뭐 먹지?"가 취향을 짐작할 때 쓰는 기록. 이 브라우저에만 남고 서버로 보내지 않아요. */
+const RECENT_VIEWS_KEY = 'fridge:recent-views';
+const RECENT_VIEWS_MAX = 30;
+function recentViews() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_VIEWS_KEY) || '[]');
+    return Array.isArray(list) ? list.filter((x) => x && typeof x.id === 'string' && Number.isFinite(x.at)) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberView(id) {
+  if (!id) return;
+  try {
+    const list = [{ id, at: Date.now() }, ...recentViews().filter((x) => x.id !== id)].slice(0, RECENT_VIEWS_MAX);
+    localStorage.setItem(RECENT_VIEWS_KEY, JSON.stringify(list));
+  } catch {}
+}

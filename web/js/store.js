@@ -574,6 +574,14 @@ const Store = (() => {
     },
 
     // 신고: target_type 'recipe' | 'review'. 같은 글은 한 번만
+    // 만들 수 있는 요리가 0건이었던 재료 조합 (재료 이름만, 누가 했는지는 남기지 않음). 실패해도 조용히 넘어감
+    async logEmptySearch(names) {
+      if (!sb || !names.length) return;
+      try {
+        await sb.from('ingredient_searches').insert({ kind: 'empty', ingredients: names.slice(0, 25).map((n) => String(n).slice(0, 40)) });
+      } catch {}
+    },
+
     async report({ type, id, reason, detail }) {
       if (!sb) return true;
       if (!user) throw new Error('로그인이 필요해요.');

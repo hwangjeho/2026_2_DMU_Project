@@ -168,7 +168,18 @@ function renderDropdown() {
           </li>`).join('')}
       </ul>` : '<p class="none">찾는 재료가 없어요. 다른 이름으로 검색해 보세요.</p>'}`;
   dd.list = list;
+  updateDropdownMore();
 }
+
+// 재료 목록 아래에 더 있는지 표시 (끝을 흐리게 하고 안내 문구를 보여 줌)
+function updateDropdownMore() {
+  const el = dd.items;
+  const more = el.scrollHeight - el.scrollTop - el.clientHeight > 8;
+  el.classList.toggle('has-more', more);
+  $('#dd-more').hidden = !more;
+}
+dd.items.addEventListener('scroll', updateDropdownMore, { passive: true });
+addEventListener('resize', () => { if (!dd.panel.hidden) updateDropdownMore(); });
 
 dd.trigger.addEventListener('click', () => openDropdown(dd.panel.hidden));
 
@@ -177,6 +188,7 @@ dd.cats.addEventListener('click', (e) => {
   if (!btn) return;
   state.activeCat = btn.dataset.cat;
   dd.search.value = '';
+  dd.items.scrollTop = 0;
   renderDropdown();
 });
 
@@ -202,7 +214,10 @@ dd.items.addEventListener('click', (e) => {
   onSelectionChange();
 });
 
-dd.search.addEventListener('input', renderDropdown);
+dd.search.addEventListener('input', () => {
+  dd.items.scrollTop = 0;
+  renderDropdown();
+});
 $('#dd-done').addEventListener('click', () => {
   openDropdown(false);
   dd.trigger.focus();
@@ -259,7 +274,13 @@ async function syncFridge() {
   if (!owner && next.size !== server.length) Store.saveFridge([...next]).catch(() => {});
 }
 
+// 이번 방문에서 처음 재료를 담았을 때 한 번만 (재료 고르기 단계까지 왔는지 보려고)
+let trackedFirstPick = false;
 function onSelectionChange({ upload = true } = {}) {
+  if (!trackedFirstPick && state.selected.size) {
+    trackedFirstPick = true;
+    track('ingredient_first_pick');
+  }
   save(LS.selected, [...state.selected]);
   if (upload) scheduleFridgeSave();
   if (!dd.panel.hidden) renderDropdown();
@@ -353,6 +374,33 @@ function renderQuickStart() {
     <button type="button" class="chip" data-action="quick-add" data-id="${id}">${icon('plus')}${ING[id].name}</button>`).join('');
 }
 
+/* 만들 수 있는 요리가 0건인 재료 조합을 기록해서, 어떤 레시피부터 추가할지 정하는 데 씀.
+ * 재료를 고르는 도중에는 남기지 않도록 4초 동안 그대로일 때만, 같은 조합은 한 번만, 방문 통계를 허용했을 때만 */
+let emptyLogTimer = null;
+function scheduleEmptyLog() {
+  clearTimeout(emptyLogTimer);
+  emptyLogTimer = setTimeout(() => {
+    try {
+      if (JSON.parse(localStorage.getItem('fridge:consent') || 'null')?.v !== 'all') return;
+    } catch {
+      return;
+    }
+    const names = [...state.selected].map((id) => ING[id]?.name).filter(Boolean).sort();
+    if (!names.length) return;
+    const key = names.join(',');
+    let seen = [];
+    try {
+      seen = JSON.parse(sessionStorage.getItem('fridge:empty-logged') || '[]');
+    } catch {}
+    if (seen.includes(key)) return;
+    try {
+      sessionStorage.setItem('fridge:empty-logged', JSON.stringify([...seen, key].slice(-50)));
+    } catch {}
+    Store.logEmptySearch(names);
+    track('no_results', { ingredient_count: names.length });
+  }, 4000);
+}
+
 function renderResults() {
   const nothing = state.selected.size === 0;
   $('#empty-state').hidden = !nothing;
@@ -364,6 +412,8 @@ function renderResults() {
   }
 
   const all = matchRecipes();
+  if (!all.ready.length && !all.almost.length) scheduleEmptyLog();
+  else clearTimeout(emptyLogTimer);
   const ready = all.ready.filter((r) => passFilters(r.recipe));
   const almost = all.almost.filter((r) => passFilters(r.recipe));
   go.innerHTML = `${icon('cooking-pot')}${ready.length ? `바로 만들 수 있는 요리 ${ready.length}개 보기` : '만들 수 있는 요리 보기'}`;
@@ -446,6 +496,8 @@ const recipeDialog = $('#recipe-dialog');
 
 function openRecipe(id, servings = state.servings, { fromHistory = false } = {}) {
   if (!getRecipe(id)) return;
+  if (!getRecipe(id).ai) rememberView(id);
+  track('recipe_open', { recipe_id: String(id).slice(0, 60), ai: Boolean(getRecipe(id).ai), has_ingredients: state.selected.size > 0 });
   state.dialog = { id, servings: clampServings(servings) };
   renderRecipe();
   if (!recipeDialog.open) recipeDialog.showModal();
@@ -704,6 +756,7 @@ const cook = {
 function openCook() {
   if (!state.dialog) return;
   cook.step = 0;
+  track('cook_mode_start', { recipe_id: String(state.dialog.id).slice(0, 60) });
   renderCook();
   cook.dialog.showModal();
   requestWakeLock();
@@ -1084,6 +1137,7 @@ document.addEventListener('click', async (e) => {
       onSelectionChange();
       break;
     case 'to-results':
+      track('results_view', { ingredient_count: state.selected.size });
       $('.results-section').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       break;
     case 'focus-picker':
